@@ -41,13 +41,13 @@ Each room has three dominoes to earn, in any order and over as many runs as you 
 
 ## The iPhone app
 
-`ios/ToppleHouse.xcodeproj` is the same game as an iPhone and iPad app (iOS 17 and up). Open it in Xcode, plug in a phone, pick it at the top and press Run. The team and bundle ID (`com.samuelling.topplehouse`) are already set.
+**On hold (Dec 2026): written, but not yet compiled or run on a phone.** `ios/ToppleHouse.xcodeproj` is the same game as an iPhone and iPad app (iOS 17 and up). Open it in Xcode, plug in a phone, pick it at the top and press Run. The team and bundle ID (`com.samuelling.topplehouse`) are already set.
 
 - The game itself is a web page inside the app: `ios/ToppleHouse/Game.bundle`, written by `build.py` alongside the website, with fonts and three.js bundled. **Change the game in `src/`, run `python3 build.py`, and both the site and the app get it.** Nothing loads from the network.
 - `GameView.swift` is the shell: it serves the bundle, reopens the page if iOS reclaims it, and keeps a second copy of the save in the app's own files, which iCloud backs up.
 - `Haptics.swift` gives every falling domino a click and every target a knock.
 - Music follows the silent switch and mixes with whatever is already playing.
-- `ToppleHouseUITests` plays the playroom with real touches (Cmd-U). GitHub runs it on a Mac after each change to `ios/` and attaches the screenshots to the run.
+- `ToppleHouseUITests` plays the playroom with real touches (Cmd-U). The "iPhone app" workflow on GitHub does the same on a Mac when started by hand.
 
 ## Music
 
