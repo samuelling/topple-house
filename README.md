@@ -17,6 +17,8 @@ Play it at **https://linglab.org/topple-house/**, or open `index.html` directly 
 | Study | Knock the trophy off the top shelf | Contraption | The room brightens |
 | Whole house | Sandbox | | |
 
+**Freestyle**, the switch above the room list, opens any of these with no goal, every part and up to 3,000 dominoes. Freestyle builds are saved separately from missions, and each room remembers its longest chain.
+
 Each room has three dominoes to earn, in any order and over as many runs as you like: finish the job, make every domino fall, and pull off the bonus trick. There's no prize for using fewer. Runs score 10 a domino, 250 a trick and 500 a target, and the 12 tricks fill a trick book.
 
 ## Controls

@@ -39,7 +39,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 #mTop > * { pointer-events: auto; }
 #mTop h1 { margin: 0; font: 400 clamp(36px, 11vw, 46px)/.92 var(--f-display); color: var(--cream); }
 #mTop p { margin: 8px 0 0; color: #fff; max-width: 30ch; line-height: 1.35; }
-#strip { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; padding: 8px var(--r) calc(var(--b) + 8px) var(--l); scrollbar-width: none; }
+#mBot { position: absolute; left: 0; right: 0; bottom: 0; }
+#menuMode { width: max-content; margin: 0 var(--r) 2px var(--l); }
+#menuMode button { height: 44px; padding: 0 16px; border-radius: 12px; font: 400 14px/1 var(--f-display); color: var(--soft); } #menuMode button[aria-pressed="true"] { background: var(--ink); color: var(--cream); }
+#strip { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; padding: 8px var(--r) calc(var(--b) + 8px) var(--l); scrollbar-width: none; }
 #strip::-webkit-scrollbar { display: none; }
 .card { flex: 0 0 auto; width: 132px; min-height: 100px; padding: 12px 12px 11px; border-radius: 16px; background: var(--c); color: #fff; text-align: left; display: flex; flex-direction: column; box-shadow: var(--drop); scroll-snap-align: center; transition: transform .15s; }
 .card strong { font: 400 16px/1.1 var(--f-display); } .card span { font-size: 13px; line-height: 1.3; margin-top: 4px; }
@@ -52,11 +55,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .card.light b.on, .card[style*="f1b23a"] b.on, .card[style*="8fc7a4"] b.on, .card[style*="f0948f"] b.on, .card[style*="d8693c"] b.on { background: var(--ink); border-color: var(--ink); }
 #playNext { margin-top: 14px; }
 #tally { margin-top: 10px !important; font-size: 13.5px; }
-@media (min-width: 900px) and (min-aspect-ratio: 11/10) { #mTop { padding: 40px 40px 0 48px; } #mTop h1 { font-size: 76px; } #mTop p { font-size: 18px; margin-top: 16px; } #playNext { margin-top: 24px; } #strip { justify-content: center; padding-bottom: 24px; } }
+@media (min-width: 900px) and (min-aspect-ratio: 11/10) { #mTop { padding: 40px 40px 0 48px; } #mTop h1 { font-size: 76px; } #mTop p { font-size: 18px; margin-top: 16px; } #playNext { margin-top: 24px; } #strip { justify-content: center; padding-bottom: 24px; } #menuMode { margin-inline: auto; } }
 
 /* phone on its side */
 @media (max-height: 499px) and (orientation: landscape) {
   #mTop h1 { font-size: 34px; } #mTop p { display: none; } #playNext { margin-top: 12px; height: 48px; font-size: 14px; padding: 0 14px; }
+  #menuMode { position: absolute; bottom: 100%; margin-bottom: 4px; } #menuMode button { height: 40px; font-size: 13px; padding: 0 13px; }
   #strip { padding-bottom: var(--b); } .card { min-height: 0; width: auto; padding: 9px 13px; border-radius: 13px; } .card span { display: none; } .card strong { white-space: nowrap; font-size: 14px; } .card em { padding-top: 6px; } .card b { width: 8px; height: 14px; border-width: 1.5px; }
 }
 /* room */
@@ -92,6 +96,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .topple { height: 56px; padding: 0 20px 0 17px; border-radius: 16px; background: var(--red); color: #fff; font: 400 17px/1 var(--f-display); display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 0 var(--red2); }@media (hover: hover) { .topple:hover { background: #ec4a32; } }
 .topple.ready { animation: ready 1.5s ease-in-out infinite; } @keyframes ready { 50% { transform: scale(1.045); } }
 @media (max-width: 460px) { .tool { min-width: 45px; } #dockRow2 { gap: 6px; } .topple { padding: 0 12px 0 10px; font-size: 15px; gap: 4px; } .topple svg { display: none; } #runBtn { padding: 0 13px; } .ghost { padding: 0 7px; } #playTxt { display: none; } #playBar { padding-left: 16px; } .part { min-width: 54px; padding-inline: 5px; } #count { padding: 0 10px; } }
+/* freestyle has every part: on a narrow screen they get a row of their own */
+@media (max-width: 559px) and (orientation: portrait) { #dockRow1.many { flex-wrap: wrap; justify-content: center; } #dockRow1.many #tray { flex: 1 0 100%; } #dockRow1.many .part { flex: 1 1 0; min-width: 0; padding-inline: 2px; } }
 @media (max-width: 374px) { .ghost span, .tool span, .part span { display: none; } .tool { min-width: 38px; } .part { min-width: 44px; } #dockRow1, #dockRow2, #tray { gap: 5px; } #colorBtn { width: 46px; } #count { padding: 0 8px; } #cntN { font-size: 17px; } #runBtn { padding: 0 11px; font-size: 14px; } }
 @media (min-width: 900px) { #dock { flex-direction: row; justify-content: center; } }
 @media (min-width: 1180px) { #stack { top: var(--t); padding-left: 64px; } }
@@ -151,10 +157,13 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 
   <section id="menu" class="screen" aria-label="Rooms" hidden>
     <div id="mTop">
-      <div><h1>Topple<br>House</h1><p>Line up dominoes through every room, then knock it all down. Finished rooms light up.</p><button class="topple" id="playNext">Start in the playroom</button><p id="tally"></p></div>
+      <div><h1>Topple<br>House</h1><p id="menuTxt">Line up dominoes through every room, then knock it all down. Finished rooms light up.</p><button class="topple" id="playNext">Start in the playroom</button><p id="tally"></p></div>
       <div class="row"><button class="round" id="menuHow" aria-label="How to play and trick book"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.1-1.5 2.3"/><circle cx="12" cy="18.6" r=".6" fill="currentColor"/></svg></button><button class="round" id="menuSet" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h9M18 6h2M4 12h3M12 12h8M4 18h11"/><circle cx="15.5" cy="6" r="2.2"/><circle cx="9.5" cy="12" r="2.2"/><circle cx="17.5" cy="18" r="2.2"/></svg></button></div>
     </div>
-    <nav id="strip" aria-label="Choose a room"></nav>
+    <div id="mBot">
+      <div id="menuMode" class="seg" role="group" aria-label="How to play"><button data-free="0" aria-pressed="true">Missions</button><button data-free="1" aria-pressed="false">Freestyle</button></div>
+      <nav id="strip" aria-label="Choose a room"></nav>
+    </div>
   </section>
 
   <section id="game" class="screen" hidden aria-label="Room">
@@ -220,6 +229,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     <p><strong>Look around.</strong> Two fingers pan, pinch and turn the room; dragging empty space orbits.<span class="desk"> On a computer, right-drag and scroll.</span></p>
     <p><strong>Preview</strong> is a quick test. <strong>Topple</strong> is the show, and the one that scores.</p>
     <p id="installTip" hidden><strong>Full screen.</strong> In Safari, tap Share, then Add to Home Screen. It opens like an app and works offline.</p>
+    <p><strong>Freestyle.</strong> Switch to it above the room list for any room with no goal and no limit on parts. Those builds are saved separately.</p>
     <h3>Trick book</h3><ul class="list" id="trickList"></ul>
   </div></div>
   <canvas id="loupe" hidden aria-hidden="true"></canvas>

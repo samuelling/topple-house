@@ -4,6 +4,8 @@ const PAL = ['#ee4b35', '#ff9a2e', '#ffd02e', '#2fb36d', '#2f86e0', '#8d55d6'];
 const NAMES = ['Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Violet'];
 const SUCCESS = { playroom: 'Timber!', bedroom: 'Good morning!', living: 'Lights out.', kitchen: 'Breakfast is served.', bathroom: 'Splashdown!', hallway: 'Ding-dong!', study: 'Trophy toppled!' };
 const SANDBOX_ID = 'house';
+// Every room can also be opened in freestyle ('free:bedroom'): the same room with no goal, its own saved build, and as many parts as you like.
+const FREE = 'free:', roomOf = id => id.startsWith(FREE) ? id.slice(FREE.length) : id, knownRoom = id => id === SANDBOX_ID || !!levelDef(roomOf(id));
 const ALL_ROOMS = ['bedroom', 'hallway', 'bathroom', 'living', 'kitchen', 'study', 'playroom'];
 const HINTS = {
   playroom: ['Start your line right in front of the marble. The first domino squares itself up.', 'Lines bend, so go round the beanbag. Let go just short of the tower and the line finishes itself.', 'For the third domino, start a second line on top of an existing domino, and run it somewhere far from the first.'],
@@ -30,8 +32,8 @@ function loadSave() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(KEY) || window.__shellSave || 'null'); if (!s) s = fromV1(JSON.parse(localStorage.getItem(OLDKEY) || 'null')); } catch (e) { s = null; }
   s = s || {};
-  s.marks = s.marks || {}; s.best = s.best || {}; s.layouts = s.layouts || {}; s.tricks = s.tricks || {};
-  s.settings = Object.assign({ spacing: 5.6, smart: true, shaky: false, slow: false, music: true, haptics: true, musicVol: .5, sfxVol: .8, follow: true, loose: true, color: -1 }, s.settings || {});
+  s.marks = s.marks || {}; s.best = s.best || {}; s.layouts = s.layouts || {}; s.tricks = s.tricks || {}; s.chain = s.chain || {};
+  s.settings = Object.assign({ spacing: 5.6, smart: true, shaky: false, slow: false, music: true, haptics: true, free: false, musicVol: .5, sfxVol: .8, follow: true, loose: true, color: -1 }, s.settings || {});
   return s;
 }
 // layouts from before the rooms shrank around the dominoes: bring them in with the rooms
@@ -116,19 +118,19 @@ const BOX = { w: 86, d: 52, h: 15, gadW: 30 };
 // a room that's wider than it is deep turns side-on to fill a tall screen
 const TURN = { key: '', az: 0 };
 const homeAz = () => {
-  const own = (THEME[G.id] || {}).az; if (own) return own; const [x0, y0, x1, y1] = G.W.bounds;
-  if (G.sandbox || CW > CH * .8 || x1 - x0 < (y1 - y0) * 1.25) return 0;
+  const own = (THEME[G.room] || {}).az; if (own) return own; const [x0, y0, x1, y1] = G.W.bounds;
+  if (G.house || CW > CH * .8 || x1 - x0 < (y1 - y0) * 1.25) return 0;
   const key = [G.id, CW, CH].join(); // whichever way round shows the room bigger
   if (TURN.key !== key && R && R.box) { TURN.key = key; const d = [-Math.PI / 2, 0].map(a => { TURN.az = a; return fitPose(roomPoints(), a, CAMV[1].el, 10, clearArea()).dist; }); TURN.az = d[0] < d[1] ? -Math.PI / 2 : 0; }
   return TURN.az;
 };
 function boxSpot() { // screen-left of the room when there's width to spare, otherwise just in front of it
   const [x0, y0, x1, y1] = G.W.bounds, a = homeAz(), c = Math.cos(a), n = Math.sin(a), w = (x1 - x0) / 2, h = (y1 - y0) / 2;
-  const hw = Math.abs(c) * w + Math.abs(n) * h, hf = Math.abs(n) * w + Math.abs(c) * h, skew = Math.min(1, Math.abs(n) * 1.6), wide = CW > CH * 1.05 && !G.sandbox;
+  const hw = Math.abs(c) * w + Math.abs(n) * h, hf = Math.abs(n) * w + Math.abs(c) * h, skew = Math.min(1, Math.abs(n) * 1.6), wide = CW > CH * 1.05 && !G.house;
   const k = boxK(), bw = BOX.w * k, bd = BOX.d * k, l = wide ? hw * (1 - skew * .42) + bw / 2 + 34 * k : hw - bw / 2 - 2 - skew * hw * .5, f = wide ? hf * (1 - skew * .35) - bd / 2 - 14 : hf + bd / 2 + 30 * k - skew * hf * .2;
   return [(x0 + x1) / 2 - c * l + n * f, (y0 + y1) / 2 + n * l + c * f];
 }
-const boxK = () => (Math.min(CW, CH) < 500 && !G.sandbox ? .74 : 1);
+const boxK = () => (Math.min(CW, CH) < 500 && !G.house ? .74 : 1);
 function placeBox() { if (R && R.box) { const [x, y] = boxSpot(); R.box.grp.scale.setScalar(boxK()); R.box.grp.position.set(x, -7.2, y); R.box.grp.rotation.y = homeAz(); } }
 function boxLabel(c, w, h, line1, line2) {
   c.fillStyle = '#d8ad78'; c.fillRect(0, 0, w, h);
@@ -199,7 +201,7 @@ function syncBox() {
   });
   // the printed label
   const c = B.cvs.getContext('2d');
-  const gtxt = gl.filter(([, c2]) => c2 > 0).map(([k, c2]) => `${c2} ${GADGETS[k].name.toLowerCase()}${c2 > 1 ? 's' : ''}`).join(' · ');
+  const gtxt = G.sandbox ? 'and as many parts as you like' : gl.filter(([, c2]) => c2 > 0).map(([k, c2]) => `${c2} ${GADGETS[k].name.toLowerCase()}${c2 > 1 ? 's' : ''}`).join(' · ');
   boxLabel(c, B.cvs.width, B.cvs.height, G.sandbox ? `${G.layout.length} dominoes out` : left ? `${left} domino${left === 1 ? '' : 'es'} left` : 'out of dominoes', gtxt);
   B.tex.needsUpdate = true;
 }
@@ -416,7 +418,7 @@ function applyCamera() {
 // the clear part of the screen, between the bars: [left, right, bottom, top] in -1..1
 function clearArea() {
   const s = $('stage').getBoundingClientRect(), b = id => { const e = $(id), r = e.getBoundingClientRect(); return r.height ? r : null; };
-  const inMenu = !$('menu').hidden, top = inMenu ? b('mTop') : b('hudTop'), botH = $(inMenu ? 'strip' : 'dock').offsetHeight, H = s.height || 1; // layout heights, so a dock that's sliding away still counts
+  const inMenu = !$('menu').hidden, top = inMenu ? b('mTop') : b('hudTop'), botH = $(inMenu ? 'mBot' : 'dock').offsetHeight, H = s.height || 1; // layout heights, so a dock that's sliding away still counts
   if (CH < 500 && CW > CH) { // phone on its side: tools on the left, Topple on the right, parts along the bottom
     const w = s.width || 1; if (inMenu) return [-1 + 2 * 250 / w, .97, -1 + 2 * botH / H + .02, .97];
     const l = $('tools').getBoundingClientRect(), r = $('runBtn').getBoundingClientRect(); return [-1 + 2 * (l.right - s.left + 8) / w, 1 - 2 * (s.right - r.left + 8) / w, -1 + 2 * ($('dockRow1').offsetHeight + 18) / H, .95];
@@ -442,13 +444,13 @@ function roomPoints() {
   const [x0, y0, x1, y1] = G.W.bounds, P = [], az = homeAz(), side = Math.abs(Math.sin(az)) > .9, back = Math.cos(az) < -.1 ? y1 : y0, front = back === y0 ? y1 : y0;
   if (side) for (const x of [x0, x1]) for (const y of [y0, y1]) P.push([x, 0, y], [x, Math.sin(az) < 0 === (x === x1) ? TALL * .8 : 44, y]);
   else
-  for (const x of [x0, x1]) { P.push([x, floorAt(G.W, (x0 + x1) / 2, front + (front > back ? -9 : 9)), front], [x, G.sandbox ? 100 : TALL * .8, back], [x, 0, back], [x, G.W.stairs.length || G.sandbox ? 30 : 44, front]); }
+  for (const x of [x0, x1]) { P.push([x, floorAt(G.W, (x0 + x1) / 2, front + (front > back ? -9 : 9)), front], [x, G.house ? 100 : TALL * .8, back], [x, 0, back], [x, G.W.stairs.length || G.house ? 30 : 44, front]); }
   if (R.box) { const [bx, by] = boxSpot(), w = (BOX.w / 2 + 12) * boxK(), d = (BOX.d / 2 + 14) * boxK(); for (const sx of [-1, 1]) for (const sy of [-1, 1]) P.push([bx + sx * w, -5, by + sy * d]); }
   return P;
 }
 function fitCamera(keepAngles) {
-  if (!keepAngles) { cam.az = homeAz(); cam.view = 1; cam.el = G.sandbox ? .92 : CAMV[1].el; }
-  const p = fitPose(roomPoints(), cam.az, cam.el, G.W.stairs.length && !G.sandbox ? 30 : 10, clearArea());
+  if (!keepAngles) { cam.az = homeAz(); cam.view = 1; cam.el = G.house ? .92 : CAMV[1].el; }
+  const p = fitPose(roomPoints(), cam.az, cam.el, G.W.stairs.length && !G.house ? 30 : 10, clearArea());
   Object.assign(cam, p); cam.minD = 50; cam.maxD = cam.dist * 2;
   G.home = p; applyCamera();
 }
@@ -563,11 +565,12 @@ function wipe(color, mid) { // a circle of the next room's colour closes over th
   w.style.background = color; w.classList.remove('open'); w.classList.add('shut');
   setTimeout(() => { mid(); requestAnimationFrame(() => requestAnimationFrame(() => { w.classList.remove('shut'); w.classList.add('open'); setTimeout(() => w.classList.remove('open'), 450); })); }, 330);
 }
-function goRoom(id) { const t = THEME[id] || THEME.house; Sfx.s('click', .3); wipe(t.bg, () => openRoom(id)); }
+function goRoom(id) { const t = THEME[roomOf(id)] || THEME.house; Sfx.s('click', .3); wipe(t.bg, () => openRoom(id)); }
 function openRoom(id) {
-  const sandbox = id === SANDBOX_ID;
-  const W = sandbox ? buildWorld(ALL_ROOMS, true) : buildWorld([id], false);
-  const L = sandbox ? null : levelDef(id);
+  const house = id === SANDBOX_ID, room = roomOf(id), sandbox = house || room !== id; // sandbox: no goal, plenty of parts
+  const W = house ? buildWorld(ALL_ROOMS, true) : buildWorld([room], false);
+  const L = house ? null : levelDef(room);
+  if (sandbox) { W.toolbox = { ...SANDBOX_TOOLBOX }; W.ordered = false; }
   const savedProps = sandbox && SAVE.layouts[id + ':props'];
   const props = W.props.map((p, i) => savedProps && savedProps[i] ? { ...p, x: savedProps[i][0], y: savedProps[i][1], a: savedProps[i][2] } : { ...p });
   const layout = unpackLayout(SAVE.layouts[id]);
@@ -577,18 +580,18 @@ function openRoom(id) {
     if (g.aim[2] == null) { const t = W.targets.find(t => Math.hypot(t.x - g.aim[0], t.y - g.aim[1]) < 4); g.aim = t ? snapAim(W, t.x, t.y, t.mounted ? t.z0 : t.base).aim : [g.aim[0], g.aim[1], layerZ(W, layerAt(W, g.aim[0], g.aim[1]), g.aim[0], g.aim[1])]; }
   }
   G = {
-    id, sandbox, W, L, props, layout, gadgets, gadVer: 1, selGad: -1, gadType: Object.keys(W.toolbox)[0] || 'catapult',
+    id, room, house, sandbox, W, L, props, layout, gadgets, gadVer: 1, selGad: -1, gadType: Object.keys(W.toolbox)[0] || 'catapult',
     budget: sandbox ? 3000 : L.budget,
     undo: [], tool: 'build', mode: 'edit', sim: null,
     sel: new Set(), selProp: -1,
     nextG: layout.reduce((m, d) => Math.max(m, d.g || 0), 0) + 1,
     lastHits: null, spills: 0, time: 0, chk: null, miss: null, hint: 0, touched: false, warp: 1, home: { dist: 600 },
   };
-  $('menu').hidden = true; $('game').hidden = false; $('app').dataset.room = id;
-  $('t1').textContent = sandbox ? 'Whole house' : L.name;
-  $('t2').textContent = sandbox ? 'No goal, no limit, every door open.' : L.goal;
+  $('menu').hidden = true; $('game').hidden = false; $('app').dataset.room = room;
+  $('t1').textContent = house ? 'Whole house' : L.name;
+  $('t2').textContent = house ? 'No goal, no limit, every door open.' : sandbox ? 'Freestyle, no limits.' : L.goal;
   resize();
-  buildRoom3D(W, id); buildProps3D(); buildLabels(); buildPartsBox();
+  buildRoom3D(W, room); buildProps3D(); buildLabels(); buildPartsBox();
   TURN.key = ''; placeBox();
   $('hintBtn').hidden = !HINTS[id]; $('resultCard').hidden = true; $('missBar').hidden = true; $('hintBox').hidden = true; $('colorPop').hidden = true;
   setTool('build'); updateHud(); hideAllBars(); buildTray();
@@ -657,6 +660,7 @@ const ICON = {
 const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 function buildTray() {
   const t = $('tray'); if (!G) return;
+  $('dockRow1').classList.toggle('many', Object.keys(G.W.toolbox).length > 3);
   t.innerHTML = '';
   for (const k of Object.keys(G.W.toolbox)) {
     const left = gadLeft(k), b = document.createElement('button');
@@ -698,7 +702,7 @@ function partDown(e, k, btn) {
 function updateHud() {
   if (!G) return;
   const n = G.layout.length, left = G.budget - n;
-  $('cntN').textContent = G.sandbox ? n : left; $('cntL').textContent = G.sandbox ? (n === 1 ? 'domino out' : 'dominoes out') : 'left';
+  $('cntN').textContent = G.sandbox ? n : left; $('cntL').textContent = G.sandbox ? 'out' : 'left';
   $('count').classList.toggle('empty', !G.sandbox && left <= 0);
   const loose = SAVE.settings.loose && G.chk && n ? G.chk.n : 0, lk = $('link');
   lk.hidden = !n || !G.chk || !SAVE.settings.loose; lk.textContent = loose ? `${loose} not linked` : 'all linked'; lk.classList.toggle('bad', !!loose);
@@ -981,8 +985,10 @@ function evaluate() {
 }
 function showResult() {
   if (G.sandbox) {
-    G.mode = 'spilled'; toWide(); const s = scoreOf(G.sim); SAVE.best.house = Math.max(SAVE.best.house || 0, s); persist();
-    $('spillTxt').textContent = `${G.sim.nFell} of ${G.layout.length} fell. ${s.toLocaleString()} points${G.sim.tricks.length ? `, ${G.sim.tricks.length} trick${G.sim.tricks.length > 1 ? 's' : ''}` : ''}.`;
+    G.mode = 'spilled'; toWide(); const s = scoreOf(G.sim), was = SAVE.chain[G.id] || 0, rec = G.sim.nFell > was; SAVE.best[G.id] = Math.max(SAVE.best[G.id] || 0, s); if (rec) SAVE.chain[G.id] = G.sim.nFell; persist();
+    $('spillTxt').textContent = `${G.sim.nFell} of ${G.layout.length} fell. ${s.toLocaleString()} points${G.sim.tricks.length ? `, ${G.sim.tricks.length} trick${G.sim.tricks.length > 1 ? 's' : ''}` : ''}.${rec && was ? ' Your longest here!' : ''}`;
+    if (rec && was) Sfx.s('star', .3);
+    if (!G.sim.nFell && G.layout.length) $('spillTxt').textContent = 'The marble missed the line. Start one right in front of it.';
     $('spillBar').hidden = false; Music.jingle(G.sim.nFell > 0); return;
   }
   const r = evaluate(), L = G.L;
@@ -1012,12 +1018,12 @@ function openMenu() {
   const W = buildWorld(ALL_ROOMS, true); MENU.W = W; MENU.on = true; resize();
   buildRoom3D(W, SANDBOX_ID); R.topOutlines.visible = false; R.handle.visible = R.handleLine.visible = R.erase.visible = false;
   // your builds are standing in their rooms, and rooms you haven't finished are still dark
-  const doms = [], K0 = R.group; MENU.veils = [];
+  const doms = [], K0 = R.group, free = SAVE.settings.free, pre = free ? FREE : ''; MENU.veils = [];
   for (const r of W.rooms) {
     const [ox, oy] = HOUSE_OFFSETS[r.id];
-    for (const d of unpackLayout(SAVE.layouts[r.id])) { const L = d.L === 'g' ? 'g' : r.id + ':' + d.L, x = d.x + ox, y = d.y + oy; doms.push({ ...d, x, y, L, z: layerZ(W, L, x, y) }); }
-    for (const g of unpackGad(SAVE.layouts[r.id + ':gad'])) { const o = buildGadgetMesh(g), x = g.x + ox, y = g.y + oy; o.grp.position.set(x, layerZ(W, g.L === 'g' ? 'g' : r.id + ':' + g.L, x, y), y); o.grp.rotation.y = -g.a; K0.add(o.grp); }
-    const lit = !!marksOf(r.id).job, st = W.stairs.find(s => s.x >= r.x && s.x < r.x + r.w && s.y >= r.y && s.y < r.y + r.h), e = st ? 0 : r.elev, H = st ? 128 : 64;
+    for (const d of unpackLayout(SAVE.layouts[pre + r.id])) { const L = d.L === 'g' ? 'g' : r.id + ':' + d.L, x = d.x + ox, y = d.y + oy; doms.push({ ...d, x, y, L, z: layerZ(W, L, x, y) }); }
+    for (const g of unpackGad(SAVE.layouts[pre + r.id + ':gad'])) { const o = buildGadgetMesh(g), x = g.x + ox, y = g.y + oy; o.grp.position.set(x, layerZ(W, g.L === 'g' ? 'g' : r.id + ':' + g.L, x, y), y); o.grp.rotation.y = -g.a; K0.add(o.grp); }
+    const lit = free || !!marksOf(r.id).job, st = W.stairs.find(s => s.x >= r.x && s.x < r.x + r.w && s.y >= r.y && s.y < r.y + r.h), e = st ? 0 : r.elev, H = st ? 128 : 64;
     const v = new T3.Mesh(new T3.BoxGeometry(r.w - 1, H, r.h - 1), new T3.MeshBasicMaterial({ color: lin(THEME.house.bg), transparent: true, opacity: lit ? 0 : .62, depthWrite: false, toneMapped: false })); v.position.set(r.x + r.w / 2, e + H / 2, r.y + r.h / 2); v.renderOrder = 8; v.userData = { id: r.id, base: lit ? 0 : .62 }; K0.add(v); MENU.veils.push(v);
     if (lit) glowDisc(K0, r.x + r.w / 2, (st ? 0 : r.elev) + 1.4, r.y + r.h / 2, Math.min(r.w, r.h) * .62, '#ffcf80', .22);
   }
@@ -1035,16 +1041,19 @@ function menuFrame(dt) {
 function menuPick(sx, sy) { const h = rayFrom(sx, sy).intersectObjects(MENU.veils)[0]; return h ? h.object.userData.id : null; }
 const pipsHtml = id => { const m = marksOf(id); return ['job', 'all', 'bonus'].map(k => `<b class="${m[k] ? 'on' : ''}"></b>`).join(''); };
 function renderMenu() {
-  const host = $('strip'); host.innerHTML = ''; const next = LEVELS.find(l => !marksOf(l.id).job);
+  const free = SAVE.settings.free, host = $('strip'); host.innerHTML = ''; const next = !free && LEVELS.find(l => !marksOf(l.id).job);
+  document.querySelectorAll('#menuMode button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.free === '1') === free)));
+  $('menuTxt').textContent = free ? 'No goals and no limits. Pick a room and build the best chain you can.' : 'Line up dominoes through every room, then knock it all down. Finished rooms light up.';
   for (const id of [...LEVELS.map(l => l.id), SANDBOX_ID]) {
     const sb = id === SANDBOX_ID, L = sb ? null : levelDef(id), b = document.createElement('button'); b.className = 'card' + (next && next.id === id ? ' next' : ''); b.style.setProperty('--c', sb ? '#fff8ea' : THEME[id].bg); if (sb) b.classList.add('light');
-    const n = (SAVE.layouts[id] || []).length;
-    b.innerHTML = `<strong></strong><span></span><em>${sb ? '' : pipsHtml(id)}</em>`; b.children[0].textContent = sb ? 'Whole house' : L.name; b.children[1].textContent = sb ? (n ? `Sandbox, ${n} out` : 'Sandbox') : L.mission;
-    b.setAttribute('aria-label', sb ? 'Whole house sandbox' : `${L.name}: ${L.mission}. ${nMarks(id)} of 3.`);
-    b.addEventListener('click', () => goRoom(id)); b.addEventListener('pointerenter', () => { MENU.hover = id; }); b.addEventListener('pointerleave', () => { MENU.hover = null; }); host.append(b);
+    const key = free && !sb ? FREE + id : id, n = (SAVE.layouts[key] || []).length;
+    b.innerHTML = `<strong></strong><span></span><em>${sb || free ? '' : pipsHtml(id)}</em>`; b.children[0].textContent = sb ? 'Whole house' : L.name; b.children[1].textContent = free ? (n ? `${n.toLocaleString()} standing` : 'Empty') + (SAVE.chain[key] ? `. Best ${SAVE.chain[key].toLocaleString()}` : '') : sb ? (n ? `Sandbox, ${n} out` : 'Sandbox') : L.mission;
+    b.setAttribute('aria-label', sb ? 'Whole house sandbox' : free ? `${L.name}, freestyle` : `${L.name}: ${L.mission}. ${nMarks(id)} of 3.`);
+    b.addEventListener('click', () => goRoom(key)); b.addEventListener('pointerenter', () => { MENU.hover = id; }); b.addEventListener('pointerleave', () => { MENU.hover = null; }); host.append(b);
   }
   if (next) { const c = host.children[LEVELS.indexOf(next)]; host.scrollLeft = Math.max(0, c.offsetLeft - 40); $('playNext').textContent = LEVELS.indexOf(next) === 0 && !nMarks(next.id) ? 'Start in the playroom' : `Next: ${next.name}`; } else $('playNext').textContent = 'Open the whole house';
   $('playNext').onclick = () => goRoom(next ? next.id : SANDBOX_ID);
+  if (free) { const all = LEVELS.map(l => FREE + l.id).concat(SANDBOX_ID), top = Math.max(0, ...all.map(k => SAVE.chain[k] || 0)); $('tally').textContent = top ? `Longest chain so far: ${top.toLocaleString()} dominoes` : ''; return; }
   const tot = LEVELS.reduce((s, l) => s + nMarks(l.id), 0); $('tally').textContent = `${tot} of ${LEVELS.length * 3} dominoes earned, ${Object.keys(SAVE.tricks).length} of ${Object.keys(TRICKS).length} tricks found`;
 }
 function renderTricks() { const u = $('trickList'); u.innerHTML = ''; for (const k in TRICKS) { const li = document.createElement('li'); li.className = SAVE.tricks[k] ? 'on' : ''; li.innerHTML = '<b></b><div><strong></strong><span></span></div>'; li.querySelector('strong').textContent = TRICKS[k].name; li.querySelector('span').textContent = TRICKS[k].how; u.append(li); } }
@@ -1365,7 +1374,7 @@ function placeGadget(fp) {
 function onPlaced(i, g, gid) {
   if (G.layout.length > G.budget) {
     G.layout.pop(); g.stroke.placed.pop(); g.full = true;
-    toast(`The box is empty. This room gives you ${G.budget}.`);
+    toast(G.sandbox ? `That's ${G.budget.toLocaleString()} dominoes, as many as the game can hold.` : `The box is empty. This room gives you ${G.budget}.`);
     return;
   }
   const d = G.layout[i], sc = SAVE.settings.color; d.c = sc >= 0 ? sc : i % PAL.length; d.g = gid; d.born = performance.now();
@@ -1726,7 +1735,7 @@ $('resetAll').addEventListener('click', () => {
   const b = $('resetAll');
   if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Tap again to reset'; clearTimeout(resetTimer); resetTimer = setTimeout(() => { b.classList.remove('armed'); b.textContent = 'Reset all rooms'; }, 3500); return; }
   clearTimeout(resetTimer); clearTimeout(saveTimer);
-  SAVE.layouts = {}; SAVE.marks = {}; SAVE.best = {}; SAVE.tricks = {};
+  SAVE.layouts = {}; SAVE.marks = {}; SAVE.best = {}; SAVE.tricks = {}; SAVE.chain = {};
   store(); try { localStorage.removeItem(OLDKEY); } catch (e) { /* storage unavailable */ }
   b.classList.remove('armed'); b.textContent = 'Reset all rooms'; $('settings').hidden = true;
   if (G) { G.layout = []; G.gadgets = []; G.undo = []; changed(); setTool('build'); toast('Every room is back to empty.'); } else openMenu();
@@ -1734,8 +1743,9 @@ $('resetAll').addEventListener('click', () => {
 
 // tapping a room in the model opens it
 let menuDown = null;
+document.querySelectorAll('#menuMode button').forEach(b => b.addEventListener('click', () => { const f = b.dataset.free === '1'; if (f === SAVE.settings.free) return; SAVE.settings.free = f; persist(); Sfx.s('click', .3); wipe(f ? THEME.playroom.bg : THEME.house.bg, openMenu); }));
 cv.addEventListener('pointerdown', e => { if (!G) menuDown = localXY(e); });
-cv.addEventListener('pointerup', e => { if (G || !menuDown) return; const [x, y] = localXY(e), d = Math.hypot(x - menuDown[0], y - menuDown[1]); menuDown = null; const id = d < 12 && menuPick(x, y); if (id) goRoom(id); });
+cv.addEventListener('pointerup', e => { if (G || !menuDown) return; const [x, y] = localXY(e), d = Math.hypot(x - menuDown[0], y - menuDown[1]); menuDown = null; const id = d < 12 && menuPick(x, y); if (id) goRoom(SAVE.settings.free ? FREE + id : id); });
 cv.addEventListener('pointermove', e => { if (G || e.pointerType !== 'mouse' || !MENU.on) return; const [x, y] = localXY(e); MENU.hover = menuPick(x, y); cv.style.cursor = MENU.hover ? 'pointer' : ''; document.querySelectorAll('#strip .card').forEach((c, i) => c.classList.toggle('hot', !!MENU.hover && LEVELS[i] && LEVELS[i].id === MENU.hover)); });
 
 // ---------- living inside Safari ----------
@@ -1757,7 +1767,7 @@ document.documentElement.classList.toggle('touch', TOUCH);
 new ResizeObserver(() => resize()).observe($('stage'));
 function start(data) {
   syncColor(); setPR(PACE.max);
-  if (!(data && data.room)) { try { const r = sessionStorage.getItem('topple-room'); if (r && (r === SANDBOX_ID || levelDef(r))) data = { room: r }; } catch (e) { /* storage unavailable */ } }
+  if (!(data && data.room)) { try { const r = sessionStorage.getItem('topple-room'); if (r && knownRoom(r)) data = { room: r }; } catch (e) { /* storage unavailable */ } }
   if (data && data.room) { resize(); openRoom(data.room); } else openMenu();
   $('load').hidden = true;
   requestAnimationFrame(frame);
