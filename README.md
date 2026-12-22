@@ -51,6 +51,10 @@ Each room has three dominoes to earn, in any order and over as many runs as you 
 - Music follows the silent switch and mixes with whatever is already playing.
 - `ToppleHouseUITests` plays the playroom with real touches (Cmd-U). The "iPhone app" workflow on GitHub does the same on a Mac when started by hand.
 
+## Lessons
+
+New players learn each mode by playing it: Missions in the playroom, Freestyle in the first freestyle room they open. Steps advance when the player does the thing. Both can be replayed from the ? on the house screen; a replay puts the room's current build aside and brings it back afterwards. The steps are in `LESSONS` in `src/ui.js`.
+
 ## Music
 
 An original lo-fi chillhop soundtrack in the spirit of late-90s French space pop: a warm analog-style bass, strummed Rhodes chords, a gliding synth lead with vibrato, a chorused string-machine pad, a soft bell arpeggio, a dusty boom-bap kit at 84 BPM with swing, vinyl crackle and a dark repeating echo.

@@ -32,7 +32,7 @@ function loadSave() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(KEY) || window.__shellSave || 'null'); if (!s) s = fromV1(JSON.parse(localStorage.getItem(OLDKEY) || 'null')); } catch (e) { s = null; }
   s = s || {};
-  s.marks = s.marks || {}; s.best = s.best || {}; s.layouts = s.layouts || {}; s.tricks = s.tricks || {}; s.chain = s.chain || {};
+  s.marks = s.marks || {}; s.best = s.best || {}; s.layouts = s.layouts || {}; s.tricks = s.tricks || {}; s.chain = s.chain || {}; s.learned = s.learned || {};
   s.settings = Object.assign({ spacing: 5.6, smart: true, shaky: false, slow: false, music: true, haptics: true, free: false, musicVol: .5, sfxVol: .8, follow: true, loose: true, color: -1 }, s.settings || {});
   return s;
 }
@@ -421,9 +421,9 @@ function clearArea() {
   const inMenu = !$('menu').hidden, top = inMenu ? b('mTop') : b('hudTop'), botH = $(inMenu ? 'mBot' : 'dock').offsetHeight, H = s.height || 1; // layout heights, so a dock that's sliding away still counts
   if (CH < 500 && CW > CH) { // phone on its side: tools on the left, Topple on the right, parts along the bottom
     const w = s.width || 1; if (inMenu) return [-1 + 2 * 250 / w, .97, -1 + 2 * botH / H + .02, .97];
-    const l = $('tools').getBoundingClientRect(), r = $('runBtn').getBoundingClientRect(); return [-1 + 2 * (l.right - s.left + 8) / w, 1 - 2 * (s.right - r.left + 8) / w, -1 + 2 * ($('dockRow1').offsetHeight + 18) / H, .95];
+    const l = $('tools').getBoundingClientRect(), r = $('runBtn').getBoundingClientRect(); return [-1 + 2 * (l.right - s.left + 8) / w, 1 - 2 * (s.right - r.left + 8) / w, -1 + 2 * ($('dockRow1').offsetHeight + 18) / H, LESSON.on ? 1 - 2 * 84 / H : .95];
   }
-  const tip = !inMenu && CW < 560 && COACHED[G && G.id] && !marksOf(G.id).job ? 62 : 0; // leave room for the tip above the scene
+  const tip = !inMenu && LESSON.on ? (CW < 375 ? 92 : CW < 900 ? 116 : 0) : !inMenu && CW < 560 && COACHED[G && G.id] && !marksOf(G.id).job ? 62 : 0; // leave room for the tip above the scene
   const t = top ? (top.bottom - s.top + tip) / H : 0, m = botH / H;
   return [-.95, .95, -1 + 2 * m + .03, 1 - 2 * t - .03];
 }
@@ -566,7 +566,8 @@ function wipe(color, mid) { // a circle of the next room's colour closes over th
   setTimeout(() => { mid(); requestAnimationFrame(() => requestAnimationFrame(() => { w.classList.remove('shut'); w.classList.add('open'); setTimeout(() => w.classList.remove('open'), 450); })); }, 330);
 }
 function goRoom(id) { const t = THEME[roomOf(id)] || THEME.house; Sfx.s('click', .3); wipe(t.bg, () => openRoom(id)); }
-function openRoom(id) {
+function openRoom(id, lesson) {
+  stopLesson(); unstash(); if (lesson) stash(id);
   const house = id === SANDBOX_ID, room = roomOf(id), sandbox = house || room !== id; // sandbox: no goal, plenty of parts
   const W = house ? buildWorld(ALL_ROOMS, true) : buildWorld([room], false);
   const L = house ? null : levelDef(room);
@@ -594,6 +595,7 @@ function openRoom(id) {
   buildRoom3D(W, room); buildProps3D(); buildLabels(); buildPartsBox();
   TURN.key = ''; placeBox();
   $('hintBtn').hidden = !HINTS[id]; $('resultCard').hidden = true; $('missBar').hidden = true; $('hintBox').hidden = true; $('colorPop').hidden = true;
+  $('resNote').hidden = true; lesson = lesson || lessonFor(id); if (lesson) beginLesson(lesson);
   setTool('build'); updateHud(); hideAllBars(); buildTray();
   fitCamera(false); for (const s of R.sides) s.h = null; updateWalls(1);
   scheduleCheck(0);
@@ -726,6 +728,7 @@ function coach() {
     if (G.id === 'playroom') t = !n ? 'Drag from the marble to the block tower to lay a line.' : G.chk.win ? 'It reaches. Press Topple!' : G.chk.n ? 'Pale dominoes won\'t fall. Start on the last linked one and drag to close the gap.' : 'Carry on: start on the last domino and drag to the tower.';
     else if (G.id === 'bedroom') t = !g ? 'The bell is too high for a line. Drag the catapult into the room.' : g.k === 'catapult' && !lockedTarget(g) && !G.gadgets.some(o => o.k === 'trampoline') ? 'Drag the ring onto the bell to aim.' : G.chk.win ? 'That will do it. Press Topple!' : !n ? 'Now lay a line from the marble into the catapult.' : 'Keep going until the line runs into the catapult.';
   }
+  if (LESSON.on) t = '';
   const c = $('coach'); if (c.textContent !== t) c.textContent = t; c.hidden = !t || !$('selBar').hidden;
 }
 function currentHits() { if (G.sim && G.mode !== 'edit' && G.mode !== 'rewind') return G.sim.hits; return G.lastHits; }
@@ -814,10 +817,7 @@ function updateHelpers(playing) {
   // the note pinned to the spot where the last run stopped
   const mt = $('missTag');
   if (G.miss && (G.mode === 'edit' || G.mode === 'miss')) { const [sx, sy, z] = toScreen(G.miss.x, G.miss.z + 9, G.miss.y), w = Math.min(260, CW - 24) / 2 + 12; mt.hidden = z > 1; mt.style.transform = `translate(${Math.max(w, Math.min(CW - w, sx)).toFixed(1)}px, ${Math.max(150, sy).toFixed(1)}px) translate(-50%, -100%)`; } else mt.hidden = true;
-  // a finger showing how to draw the first line
-  const hd = $('hand'), show = G.id === 'playroom' && G.mode === 'edit' && !G.layout.length && !G.touched && G.tool === 'build' && !gesture && !marksOf('playroom').job;
-  hd.hidden = !show;
-  if (show) { const P = [[33, 132], [70, 135], [120, 132], [152, 108], [166, 70], [178, 52], [200, 47]], q = Math.min(1, (G.time % 3.6) / 2.6) * (P.length - 1), i = Math.min(P.length - 2, Math.floor(q)), f = q - i, [sx, sy] = toScreen(P[i][0] + (P[i + 1][0] - P[i][0]) * f, 2, P[i][1] + (P[i + 1][1] - P[i][1]) * f); hd.style.transform = `translate(${sx}px, ${sy}px)`; hd.style.opacity = G.time % 3.6 > 2.9 ? 0 : 1; }
+  lessonFrame(); lessonHand();
 }
 // world size that covers ~9px on screen at a point
 function handleRadiusWorld(x, y, z) {
@@ -1012,9 +1012,82 @@ function showResult() {
   setTimeout(() => { if (G && G.mode === 'done') { $('resultCard').hidden = false; m.job && Sfx.s('star', .3); } }, REDUCE ? 200 : 1500);
 }
 
+// ---------- lessons: learn each mode by playing it ----------
+// A step is finished when the player has done the thing, not when they've read about it.
+const LESSON = { on: null, at: 0, seen: {}, cam: null, key: '', out: false };
+const starter = () => G.props.find(p => p.start), propZ = p => layerZ(G.W, p.L || 'g', p.x, p.y) + 2;
+const handAt = (x, y, z = 2) => toScreen(x, z, y).slice(0, 2);
+const LESSONS = {
+  mission: { room: 'playroom', steps: [
+    { live: true, done: () => G.chk && G.chk.win,
+      text: () => !G.layout.length ? 'Missions give each room a job. Here, knock down the block tower. Drag from the marble to the tower.' : G.chk && G.chk.n ? 'Pale dominoes won\'t fall. Start on the last linked one and drag to close the gap.' : 'Not there yet. Start on the last domino and carry on to the tower.',
+      hand: () => G.layout.length ? null : [[33, 132], [70, 135], [120, 132], [152, 108], [166, 70], [178, 52], [200, 47]].map(p => handAt(...p)) },
+    { next: true, text: () => TOUCH ? 'That line reaches. Now look around: pinch to zoom, and slide two fingers to move the view.' : 'That line reaches. Now look around: scroll to zoom, and right-drag to turn the room.',
+      done: () => { const c = LESSON.cam || (LESSON.cam = { ...cam }); return !gesture && (Math.abs(cam.dist / c.dist - 1) > .05 || Math.hypot(cam.tx - c.tx, cam.tz - c.tz) > 8 || Math.abs(cam.az - c.az) > .12); } },
+    { glow: 'prevBtn', text: () => 'Preview is a rehearsal, so nothing counts yet. Press it.', done: () => LESSON.seen.preview },
+    { glow: 'runBtn', text: () => 'All set. Press Topple for the real thing.', done: () => LESSON.seen.done },
+  ] },
+  free: { room: 'free:playroom', steps: [
+    { text: () => 'Freestyle has no goal, so the room is yours. First, ' + (TOUCH ? 'tap' : 'click') + ' the marble to pick it up.', done: () => G.selProp >= 0 || LESSON.moved(),
+      hand: () => { const p = starter(); return p && [handAt(p.x, p.y, propZ(p))]; } },
+    { text: () => G.selProp >= 0 ? 'Drag it somewhere new. It can go up on the furniture too.' : (TOUCH ? 'Tap' : 'Click') + ' the marble again, then drag it somewhere new.', done: () => !gesture && LESSON.moved(), end: () => setTool('build'),
+      hand: () => { const p = starter(), T = Object.values(G.W.tops).filter(t => t.build).sort((a, b) => Math.hypot(a.rect[0] + a.rect[2] / 2 - p.x, a.rect[1] + a.rect[3] / 2 - p.y) - Math.hypot(b.rect[0] + b.rect[2] / 2 - p.x, b.rect[1] + b.rect[3] / 2 - p.y))[0]; return T && [handAt(p.x, p.y, propZ(p)), handAt(T.rect[0] + T.rect[2] / 2, T.rect[1] + T.rect[3] / 2, T.z)]; } },
+    { text: () => G.layout.length > 5 && G.chk && G.chk.n === G.layout.length ? 'The marble isn\'t hitting that line. Start one right in front of it.' : 'Lay a line starting at the marble. Anywhere with a dashed edge can hold dominoes.', done: () => !gesture && G.layout.length > 5 && G.chk && G.chk.n < G.layout.length,
+      hand: () => { const p = starter(); return G.layout.length ? null : [10, 28, 46].map(d => handAt(p.x + Math.cos(p.a) * d, p.y + Math.sin(p.a) * d, propZ(p))); } },
+    { next: true, glow: 'tray', text: () => 'You have every part, as many as you like. Drag one out of the tray and put it in the line\'s path.', done: () => !gesture && G.gadgets.length > 0 },
+    { glow: 'runBtn', text: () => 'Press Topple. Each room remembers its longest chain, so there\'s always one to beat.', done: () => LESSON.seen.spilled },
+  ] },
+};
+LESSON.moved = () => { const p = starter(), q = LESSON.from; return !!(p && q && (Math.hypot(p.x - q[0], p.y - q[1]) > 10 || (p.L || 'g') !== q[2])); };
+const isEmpty = id => !(SAVE.layouts[id] || []).length && !(SAVE.layouts[id + ':gad'] || []).length;
+// which lesson, if any, a room should open with
+function lessonFor(id) {
+  if (!isEmpty(id)) return null;
+  if (id === 'playroom') return !SAVE.learned.mission && !marksOf(id).job ? 'mission' : null;
+  return (id === SANDBOX_ID || roomOf(id) !== id) && !SAVE.learned.free && !Object.keys(SAVE.chain).length ? 'free' : null;
+}
+// replaying a lesson borrows the room: whatever was standing there is put aside and comes back afterwards
+const PARTS = ['', ':gad', ':props'];
+function stash(id) { if (!isEmpty(id) || SAVE.layouts[id + ':props']) SAVE.stash = { id, was: PARTS.map(k => SAVE.layouts[id + k] || null) }; for (const k of PARTS) delete SAVE.layouts[id + k]; persist(); }
+function unstash() { const t = SAVE.stash; if (!t) return; PARTS.forEach((k, i) => { if (t.was[i]) SAVE.layouts[t.id + k] = t.was[i]; else delete SAVE.layouts[t.id + k]; }); delete SAVE.stash; persist(); }
+function beginLesson(kind) { $('stack').classList.add('teach'); $('hintBtn').hidden = true; const p = starter(); Object.assign(LESSON, { on: kind, at: 0, seen: {}, cam: null, key: '', out: false, from: p && [p.x, p.y, p.L || 'g'] }); if (kind === 'free') SAVE.settings.marbleTip = 1; }
+function stopLesson() { $('stack').classList.remove('teach'); if (G && LESSON.on) $('hintBtn').hidden = !HINTS[G.id]; LESSON.on = null; LESSON.out = false; LESSON.key = ''; $('lesson').hidden = true; $('hand').toggleAttribute('hidden', true); document.querySelectorAll('.glow').forEach(e => e.classList.remove('glow')); }
+function endLesson() { // finished or skipped
+  if (LESSON.on) { SAVE.learned[LESSON.on] = 1; persist(); }
+  stopLesson(); if (SAVE.stash && G) { const id = G.id; wipe(THEME[G.room] ? THEME[G.room].bg : THEME.house.bg, () => openRoom(id)); } else if (G) coach();
+}
+function replayLesson(kind) { $('howSheet').hidden = true; const id = LESSONS[kind].room; Sfx.s('click', .3); wipe(THEME[roomOf(id)].bg, () => openRoom(id, kind)); }
+function lessonFrame() {
+  if (!LESSON.on) return;
+  const S = LESSONS[LESSON.on].steps; LESSON.seen[G.mode] = 1;
+  if (!LESSON.out) while (LESSON.at < S.length && (S[LESSON.at].done() || LESSON.seen[LESSON.on === 'free' ? 'spilled' : 'done'])) { const st = S[LESSON.at]; if (st.end) st.end(); LESSON.at++; Sfx.s('click', .25, 1.3); buzz(12); }
+  // the first step of the mission has to stay true, or there's nothing to press Topple for
+  let i = LESSON.at; if (i < S.length && S[0].live && G.mode === 'edit' && G.chk && !S[0].done()) i = 0;
+  if (LESSON.at >= S.length && !LESSON.out) {
+    SAVE.learned[LESSON.on] = 1; persist();
+    if (LESSON.on === 'mission') { $('resNote').hidden = false; const back = SAVE.stash; stopLesson(); if (back) SAVE.stash = back; return; }
+    LESSON.out = true;
+  }
+  const st = S[i], show = LESSON.out ? G.mode === 'spilled' || G.mode === 'edit' : G.mode === 'edit', txt = LESSON.out ? 'That\'s freestyle. Stand them up, add more, and go as big as you like.' : st.text(), key = i + txt + show;
+  if (key !== LESSON.key) {
+    LESSON.key = key; $('lesson').hidden = !show; $('lesText').textContent = txt; $('coach').hidden = true;
+    $('lesDots').innerHTML = S.map((_, k) => `<b class="${k < i || LESSON.out ? 'on' : k === i ? 'now' : ''}"></b>`).join('');
+    $('lesSkip').hidden = LESSON.out; $('lesNext').hidden = !(LESSON.out || st.next); $('lesNext').textContent = LESSON.out ? 'Done' : 'Next';
+    document.querySelectorAll('.glow').forEach(e => e.classList.remove('glow')); if (show && !LESSON.out && st.glow) $(st.glow).classList.add('glow');
+  }
+  if (LESSON.on === 'free' && G.selProp >= 0) $('selBar').hidden = true;
+}
+function lessonHand() { // a finger showing the move
+  const hd = $('hand'), st = LESSON.on && !LESSON.out && LESSONS[LESSON.on].steps[LESSON.at], P = st && st.hand && !gesture && G.mode === 'edit' && st.hand(); hd.toggleAttribute('hidden', !P); // (an svg has no .hidden)
+  if (!P) return;
+  if (P.length === 1) { const k = (G.time % 1.6) / 1.6; hd.style.transform = `translate(${P[0][0]}px, ${P[0][1] + (k < .5 ? 10 - 20 * k : 0)}px)`; hd.style.opacity = 1; return; }
+  const q = Math.min(1, (G.time % 3.6) / 2.6) * (P.length - 1), i = Math.min(P.length - 2, Math.floor(q)), f = q - i; hd.style.transform = `translate(${P[i][0] + (P[i + 1][0] - P[i][0]) * f}px, ${P[i][1] + (P[i + 1][1] - P[i][1]) * f}px)`; hd.style.opacity = G.time % 3.6 > 2.9 ? 0 : 1;
+}
+
 // ---------- menu: the house itself ----------
 const MENU = { on: false, veils: [], W: null, home: null, t: 0, az: 0, hover: null };
 function openMenu() {
+  stopLesson(); unstash();
   $('menu').hidden = false;
   const W = buildWorld(ALL_ROOMS, true); MENU.W = W; MENU.on = true; resize();
   buildRoom3D(W, SANDBOX_ID); R.topOutlines.visible = false; R.handle.visible = R.handleLine.visible = R.erase.visible = false;
@@ -1566,7 +1639,7 @@ function onUp(e) {
     }
     const pi = g.moved ? -1 : pickProp(g.sx, g.sy);
     if (pi >= 0 && n0 <= 1 && G.layout.length <= g.before + 1) { // so does a tap on the marble, in freestyle
-      const u = G.undo.pop(); G.layout = u.layout; setTool('move', true); G.selProp = pi; changed(); updateSelBar(); toast('Drag it anywhere, even up onto furniture. The white handle turns it.'); return;
+      const u = G.undo.pop(); G.layout = u.layout; setTool('move', true); G.selProp = pi; changed(); updateSelBar(); if (!LESSON.on) toast('Drag it anywhere, even up onto furniture. The white handle turns it.'); return;
     }
     if (g.wasHolding && n0 <= 1 && G.layout.length <= g.before + 1) { const u = G.undo.pop(); G.layout = u.layout; changed(); return; } // that was just a tap to let go
     if (!g.full && g.stroke.finish()) buzz(12);
@@ -1686,7 +1759,7 @@ $('stopBtn').addEventListener('click', stopPlayback);
 $('slowBtn').addEventListener('click', () => { SAVE.settings.slow = !SAVE.settings.slow; persist(); $('slowBtn').textContent = SAVE.settings.slow ? 'Full speed' : 'Slow motion'; $('slow').checked = SAVE.settings.slow; });
 $('restandBtn').addEventListener('click', () => { restand(); toWide(); });
 $('fixBtn').addEventListener('click', restand);
-$('resBack').addEventListener('click', () => { restand(); toWide(); });
+$('resBack').addEventListener('click', () => { if (SAVE.stash) { goRoom(G.id); return; } $('resNote').hidden = true; restand(); toWide(); });
 $('resAgain').addEventListener('click', () => { $('resultCard').hidden = true; G.mode = 'edit'; G.sim = null; G.lastHits = null; FX.clear(); setDone(false, true); play('run'); });
 $('resNext').addEventListener('click', () => { const idx = LEVELS.findIndex(l => l.id === G.id); saveLayout(); goRoom(idx < LEVELS.length - 1 ? LEVELS[idx + 1].id : SANDBOX_ID); });
 $('flipBtn').addEventListener('click', () => { pushUndo(); flipSel(); });
@@ -1708,6 +1781,9 @@ $('testBtn').addEventListener('click', () => {
   if (!G.sel.size) return;
   play('preview', [...G.sel].sort((a, b) => a - b)[0]);
 });
+$('lesSkip').addEventListener('click', endLesson);
+$('lesNext').addEventListener('click', () => { if (LESSON.out) endLesson(); else { LESSON.at++; LESSON.key = ''; } });
+$('learnMission').addEventListener('click', () => replayLesson('mission')); $('learnFree').addEventListener('click', () => replayLesson('free'));
 $('viewBtn').addEventListener('click', () => { cam.view = (cam.view + 1) % CAMV.length; cam.el = CAMV[cam.view].el; if (G.dir) G.dir.user = true; fitCamera(true); toast(CAMV[cam.view].name + ' view'); });
 $('fitBtn').addEventListener('click', () => { if (G.dir) G.dir.user = true; fitCamera(false); });
 $('hintBtn').addEventListener('click', () => { const h = HINTS[G.id]; if (!h) return; $('hintTxt').textContent = h[G.hint % h.length]; $('hintNo').textContent = `Hint ${G.hint % h.length + 1} of ${h.length}`; $('hintBox').hidden = false; });
@@ -1753,7 +1829,7 @@ $('resetAll').addEventListener('click', () => {
   const b = $('resetAll');
   if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Tap again to reset'; clearTimeout(resetTimer); resetTimer = setTimeout(() => { b.classList.remove('armed'); b.textContent = 'Reset all rooms'; }, 3500); return; }
   clearTimeout(resetTimer); clearTimeout(saveTimer);
-  SAVE.layouts = {}; SAVE.marks = {}; SAVE.best = {}; SAVE.tricks = {}; SAVE.chain = {};
+  SAVE.layouts = {}; SAVE.marks = {}; SAVE.best = {}; SAVE.tricks = {}; SAVE.chain = {}; SAVE.learned = {}; delete SAVE.stash;
   store(); try { localStorage.removeItem(OLDKEY); } catch (e) { /* storage unavailable */ }
   b.classList.remove('armed'); b.textContent = 'Reset all rooms'; $('settings').hidden = true;
   if (G) { G.layout = []; G.gadgets = []; G.undo = []; changed(); setTool('build'); toast('Every room is back to empty.'); } else openMenu();
