@@ -659,10 +659,14 @@ function liftRelease(sim, g) {
   sim.events.push({ t: sim.t, type: 'release', g }); gadgetUsed(sim, g, 'goingup');
   return b;
 }
-// A springboard throws whatever lands on it up and forward along its facing.
+// A springboard throws whatever lands on it up and forward along its facing. The first bounce has the full spring;
+// every time the same marble comes back it gets less, and in the end it just rolls off the front.
+const BOUNCE_KEEP = .6, BOUNCE_MIN = 95;
 function trampLaunch(sim, b, g) {
-  const S = GADGETS[g.k];
-  b.vx = Math.cos(g.a) * g.power * Math.cos(S.angle); b.vy = Math.sin(g.a) * g.power * Math.cos(S.angle); b.vz = g.power * Math.sin(S.angle);
+  const S = GADGETS[g.k], n = (b.hops = b.hops || new Map()).get(g) || 0, v = g.power * Math.pow(BOUNCE_KEEP, n);
+  b.hops.set(g, n + 1);
+  if (n && v < BOUNCE_MIN) { b.vx = Math.cos(g.a) * 45; b.vy = Math.sin(g.a) * 45; b.vz = 0; b.spent = g; return; }
+  b.vx = Math.cos(g.a) * v * Math.cos(S.angle); b.vy = Math.sin(g.a) * v * Math.cos(S.angle); b.vz = v * Math.sin(S.angle);
   b.x = g.x; b.y = g.y; b.src = g; b.born = sim.t; b.moving = true;
   g.fired = sim.t;
   sim.events.push({ t: sim.t, type: 'bounce', g }); gadgetUsed(sim, g, 'bounce');
@@ -810,7 +814,7 @@ function stepBall(sim, r, dt) {
   const glued = GS && GS.kind === 'ramp' && r.vz <= 0 && nz - r.r - sz < 4; // stay on the slope instead of skipping down it
   if (nz - r.r <= sz || glued) {
     nz = sz + r.r;
-    if (GS && GS.kind === 'tramp' && r.vz < -30 && !(r.src === gref && sim.t - r.born < 0.15)) { r.x = nx; r.y = ny; r.z = nz; trampLaunch(sim, r, gref); return; }
+    if (GS && GS.kind === 'tramp' && r.spent !== gref && r.vz < -30 && !(r.src === gref && sim.t - r.born < 0.15)) { r.x = nx; r.y = ny; r.z = nz; trampLaunch(sim, r, gref); return; }
     if (r.vz < -70) { sim.events.push({ t: sim.t, type: 'thud', v: -r.vz, x: nx, y: ny, z: sz }); r.vz = -r.vz * 0.3; r.vx *= 0.5; r.vy *= 0.5; } else { r.vz = 0; onGround = true; }
   }
   r.x = nx; r.y = ny; r.z = nz;
@@ -1076,4 +1080,4 @@ function diagnose(sim) {
   return { x: last.x, y: last.y, z: last.z, text: 'The line ends here with nothing in front of it.' };
 }
 // ===ENGINE END===
-if (typeof module !== 'undefined') module.exports = { TRICKS, ROOM_SCALE, dryRun, diagnose, launchPlan, snapAim, LEVELS, GADGETS, gadgetSurface, buildWorld, makeSim, startRun, stepSim, runToEnd, makeStroke, placeProblem, placeGadgetProblem, predictArc, floorAt, layerZ, layerAt, supportAt, gadgetPoly, fireGadget, DH, DW, DT };
+if (typeof module !== 'undefined') module.exports = { TRICKS, ROOM_SCALE, dryRun, diagnose, launchPlan, snapAim, LEVELS, GADGETS, gadgetSurface, buildWorld, makeSim, startRun, stepSim, runToEnd, makeStroke, placeProblem, placeGadgetProblem, predictArc, floorAt, layerZ, layerAt, supportAt, gadgetPoly, fireGadget, simDone, DH, DW, DT };
