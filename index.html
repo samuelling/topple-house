@@ -1647,9 +1647,16 @@ const REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)
 
 // ---------- save ----------
 const KEY = 'topple-house-v2', OLDKEY = 'topple-house-v1';
+// Inside the iPhone app (ios/), the page can talk to the shell: haptics, and a second copy of the save in the app's own files.
+const SHELL = (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.haptic && window.webkit.messageHandlers) || null;
+function store() {
+  const j = JSON.stringify(SAVE);
+  try { localStorage.setItem(KEY, j); } catch (e) { /* storage unavailable */ }
+  try { if (SHELL) SHELL.save.postMessage(j); } catch (e) { /* no shell */ }
+}
 function loadSave() {
   let s = null;
-  try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!s) s = fromV1(JSON.parse(localStorage.getItem(OLDKEY) || 'null')); } catch (e) { s = null; }
+  try { s = JSON.parse(localStorage.getItem(KEY) || window.__shellSave || 'null'); if (!s) s = fromV1(JSON.parse(localStorage.getItem(OLDKEY) || 'null')); } catch (e) { s = null; }
   s = s || {};
   s.marks = s.marks || {}; s.best = s.best || {}; s.layouts = s.layouts || {}; s.tricks = s.tricks || {};
   s.settings = Object.assign({ spacing: 5.6, smart: true, shaky: false, slow: false, music: true, haptics: true, musicVol: .5, sfxVol: .8, follow: true, loose: true, color: -1 }, s.settings || {});
@@ -1666,7 +1673,7 @@ const SAVE = loadSave();
 let saveTimer = 0;
 function persist() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) { /* storage unavailable */ } }, 300);
+  saveTimer = setTimeout(store, 300);
 }
 const packLayout = l => l.map(d => [Math.round(d.x * 10) / 10, Math.round(d.y * 10) / 10, Math.round(d.a * 1000) / 1000, d.c, d.g, d.L && d.L !== 'g' ? d.L : 0]);
 const unpackLayout = a => (a || []).map(([x, y, ang, c, g, L]) => ({ x, y, a: ang, c: c || 0, g: g || 0, L: L || 'g' }));
@@ -2837,15 +2844,15 @@ function direct(dt) {
 // ---------- phone help ----------
 const TOUCH = !!(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
 const IOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const HOMEAPP = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+const HOMEAPP = !!SHELL || navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
 // A small tap you can feel. Android vibrates; on iPhones, flipping a native switch gives the system tick (iOS 18 and on);
-// a native wrapper can listen for the 'haptic' message instead.
+// the app has the real thing, so there you also feel every domino land.
 const buzz = (() => {
   let lab = null, last = 0;
-  return (ms = 8) => {
-    if (!SAVE.settings.haptics) return; const now = performance.now(); if (now - last < 28) return; last = now;
+  return (ms = 8, kind = 'tap') => {
+    if (!SAVE.settings.haptics || (kind === 'fall' && !SHELL)) return; const now = performance.now(); if (now - last < 28) return; last = now;
     try {
-      const w = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.haptic; if (w) { w.postMessage(ms); return; }
+      if (SHELL) { SHELL.haptic.postMessage({ kind, ms }); return; }
       if (navigator.vibrate) { navigator.vibrate(ms); return; }
       if (!IOS) return;
       if (!lab) { lab = document.createElement('label'); lab.setAttribute('aria-hidden', 'true'); lab.style.cssText = 'position:fixed;left:-99px;top:0;opacity:0;pointer-events:none'; const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; lab.append(i); document.body.append(lab); }
@@ -3217,8 +3224,8 @@ function drainEvents() {
   const S = G.sim, quiet = G.mode === 'preview';
   for (; G.evp < S.events.length; G.evp++) {
     const e = S.events[G.evp], g = e.g, pan = g ? panOf(g.x, g.y, g.z) : 0;
-    if (e.type === 'target') buzz(20); else if (e.type === 'fire' || e.type === 'bounce') buzz(12);
-    if (e.type === 'fall') { const d = S.d[e.i]; Sfx.domino(d.c, panOf(d.x, d.y, d.z), quiet ? .16 : .3); }
+    if (e.type === 'target') buzz(20, 'hit'); else if (e.type === 'fire' || e.type === 'bounce') buzz(12);
+    if (e.type === 'fall') { const d = S.d[e.i]; if (!quiet) buzz(4, 'fall'); Sfx.domino(d.c, panOf(d.x, d.y, d.z), quiet ? .16 : .3); }
     else if (e.type === 'fire') { Sfx.s('creak', .7, g.k === 'trebuchet' ? .75 : 1.05, pan); FX.dust(g.x, g.z + 6, g.y); }
     else if (e.type === 'lift') { for (let k = 0; k < g.power / GADGETS.lift.speed * 11; k++) Sfx.s('ratchet', .22, 1 + k * .02, pan, k / 11); }
     else if (e.type === 'release') Sfx.s('click', .4, 1, pan);
@@ -4078,7 +4085,7 @@ $('resetAll').addEventListener('click', () => {
   if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Tap again to reset'; clearTimeout(resetTimer); resetTimer = setTimeout(() => { b.classList.remove('armed'); b.textContent = 'Reset all rooms'; }, 3500); return; }
   clearTimeout(resetTimer); clearTimeout(saveTimer);
   SAVE.layouts = {}; SAVE.marks = {}; SAVE.best = {}; SAVE.tricks = {};
-  try { localStorage.setItem(KEY, JSON.stringify(SAVE)); localStorage.removeItem(OLDKEY); } catch (e) { /* storage unavailable */ }
+  store(); try { localStorage.removeItem(OLDKEY); } catch (e) { /* storage unavailable */ }
   b.classList.remove('armed'); b.textContent = 'Reset all rooms'; $('settings').hidden = true;
   if (G) { G.layout = []; G.gadgets = []; G.undo = []; changed(); setTool('build'); toast('Every room is back to empty.'); } else openMenu();
 });
@@ -4095,7 +4102,7 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 cv.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
 document.addEventListener('dblclick', e => e.preventDefault());
 // iOS can drop a page in the background without warning, so write the save at once and come back to the same room
-const flush = () => { if (G) saveLayout(); clearTimeout(saveTimer); try { localStorage.setItem(KEY, JSON.stringify(SAVE)); if (G) sessionStorage.setItem('topple-room', G.id); else sessionStorage.removeItem('topple-room'); } catch (e) { /* storage unavailable */ } };
+const flush = () => { if (G) saveLayout(); clearTimeout(saveTimer); store(); try { if (G) sessionStorage.setItem('topple-room', G.id); else sessionStorage.removeItem('topple-room'); } catch (e) { /* storage unavailable */ } };
 window.addEventListener('pagehide', flush);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else { lastT = performance.now(); PACE.busy = lastT; shadeFor = Math.max(shadeFor, .3); } });
 let lost = false;

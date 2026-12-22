@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble the single-file game (index.html) from src/.
+"""Assemble the single-file game (index.html, and the copy inside the iPhone app) from src/.
 
 src/page.html  markup and styles, with /*__ENGINE__*/ and /*__UI3D__*/ slots
 src/engine.js  physics, rooms and gadgets (no DOM; also runs under Node for the tools)
@@ -26,7 +26,7 @@ head, rest = body[:split], body[split:]
 
 reset = "<style>body { margin: 0; }</style>"
 
-import hashlib, sys
+import hashlib, re, sys
 def page_html(site):
     """site=True adds what only works on our own domain: home-screen app, icon, offline copy."""
     extra = """<link rel="manifest" href="manifest.webmanifest">
@@ -54,7 +54,17 @@ def page_html(site):
 </body>
 </html>
 """
+def app_html():
+    """The copy inside the iPhone app: nothing comes from the network, so fonts and three.js sit beside it."""
+    h = re.sub(r'<link[^>]*fonts\.g[^>]*>\n?', '', page_html(False))
+    h, n = re.subn(r'https://cdnjs[^"]*three\.min\.js', 'three.min.js', h)
+    faces = [('Dela Gothic One', 400, 'dela-gothic-one-400')] + [('Figtree', w, f'figtree-{w}') for w in (500, 600, 700, 800)]
+    css = ''.join(f'@font-face {{ font-family: "{f}"; font-weight: {w}; src: url("fonts/{n}.woff2") format("woff2"); }}\n' for f, w, n in faces)
+    h = h.replace('<style>', '<style>\n' + css, 1)
+    assert n == 1 and not re.search(r'(src|href)="https?:', h), 'the app copy must not load anything from the network'
+    return h
 html = page_html(True)
+(root / 'ios/ToppleHouse/Game.bundle/index.html').write_text(app_html())
 (root / 'index.html').write_text(html)
 ver = hashlib.sha256(html.encode()).hexdigest()[:10]
 (root / 'sw.js').write_text((src / 'sw.js').read_text().replace('__VERSION__', ver))
