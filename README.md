@@ -39,6 +39,7 @@ Each room has three dominoes to earn, in any order and over as many runs as you 
 - **Linked**: the game quietly plays the run after every change. Dominoes it won't reach turn pale, and a cross marks where one that falls off the furniture will land.
 - **Gadgets**: drag one out of the tray (or tap it, then tap the room). Catapults and trebuchets throw to wherever you drop their ring; the ring turns green on a target, red when the shot can't be made.
 - **Truck and firecracker**: the truck drives straight ahead when something hits it, over things dominoes won't stand on, and jumps if there's a ramp in its way. The firecracker's ring shows how far its blast reaches, up onto furniture too.
+- **Clear**, under the Home button, empties the room in one tap, from a finished or missed run too. Undo brings it all back, and dominoes you've earned stay earned.
 - **Turn a piece**: two fingers on it and twist; on a computer `[` / `]`, option-scroll, or a trackpad twist in Safari.
 - **Preview** is a double-speed test. **Topple** is the show: the camera rides along (touch to take over), hits play in slow motion, and it counts. After a miss the camera goes to where the run stopped and says why.
 - **Colours**: every domino colour is a note, so the order you lay them is the tune the line plays.

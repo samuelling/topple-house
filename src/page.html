@@ -122,7 +122,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 #lesson button { color: inherit; height: 44px; padding: 0 12px; border-radius: 12px; font-size: 14px; opacity: .8; } #lesNext { font: 400 14px var(--f-display) !important; opacity: 1 !important; color: var(--sun) !important; }
 .glow { animation: glow 1.3s ease-in-out infinite !important; border-radius: 16px; } @keyframes glow { 0%, 100% { box-shadow: 0 0 0 3px var(--cream), 0 0 0 5px rgba(255,248,234,.4); } 50% { box-shadow: 0 0 0 3px var(--cream), 0 0 0 13px rgba(255,248,234,.28); } }
 #resNote { margin: 10px 0 0; line-height: 1.35; font-size: 14px; }
-@media (min-width: 900px) and (min-height: 500px) { #stack.teach { align-items: flex-start; top: calc(var(--t) + 92px); padding-left: 12px; } #lesson { width: 330px; } }
+@media (min-width: 900px) and (min-height: 500px) { #stack.teach { align-items: flex-start; top: calc(var(--t) + 112px); padding-left: 12px; } #lesson { width: 330px; } }
 @media (max-width: 899px) and (orientation: portrait) { #stack.teach { padding: 12px 12px 0; } }
 @media (max-width: 374px) { #lesson { display: flex; align-items: center; padding: 8px 4px 8px 14px; font-size: 14px; } #lesText { flex: 1; line-height: 1.3; margin-right: 2px; } #lesson button { padding: 0 9px; } #lesDots { display: none; } } .learn { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
 #toast { background: var(--ink); color: var(--cream); border-radius: 12px; padding: 9px 15px; max-width: 340px; text-align: center; opacity: 0; transition: opacity .2s; width: max-content; line-height: 1.35; } #toast.on { opacity: 1; }
@@ -146,6 +146,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .pill.armed { background: var(--red); color: #fff; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 #loupe { position: absolute; left: 0; top: 0; width: 132px; height: 132px; border-radius: 50%; border: 4px solid var(--cream); box-shadow: 0 5px 0 rgba(43,29,42,.28); pointer-events: none; background: var(--room); }
+#clearBtn { position: absolute; left: var(--l); top: calc(var(--t) + 54px); width: 46px; height: 48px; border-radius: 14px; background: var(--cream); color: var(--red2); box-shadow: var(--drop); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 13px; line-height: 1.1; } #clearBtn svg { width: 22px; height: 22px; display: block; } #clearBtn:disabled { color: var(--soft); opacity: .5; cursor: default; } #clearBtn:not(:disabled):active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(43,29,42,.22); }
 .touch .desk { display: none; }
 .touch #viewBtn { display: none; } .touch #fitBtn:not(.away) { display: none; }
 @media (max-width: 560px) { #t2 { font-size: 13.5px; } #side { top: calc(var(--t) + 54px); } }
@@ -186,6 +187,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
       <span class="spring"></span>
       <button class="round" id="setBtn" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h9M18 6h2M4 12h3M12 12h8M4 18h11"/><circle cx="15.5" cy="6" r="2.2"/><circle cx="9.5" cy="12" r="2.2"/><circle cx="17.5" cy="18" r="2.2"/></svg></button>
     </header>
+    <button id="clearBtn" aria-label="Clear the room"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.500 3.500 13 11"/><path d="M9.800 9.300 14.700 14.200c-1 3.200-3.200 5.300-6.400 6.300L3.500 15.700c1-3.200 3.100-5.400 6.300-6.400z"/><path d="m7.500 19.600 2.300-2.800M4.500 16.600l2.800-2.300"/></svg><span>Clear</span></button>
     <div id="side">
       <button class="round" id="viewBtn" aria-label="Change camera angle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3 20.5 7.5v9L12 21l-8.500-4.500v-9z"/><path d="M3.500 7.500 12 12l8.500-4.500M12 12v9"/></svg></button>
       <button class="round" id="fitBtn" aria-label="Show the whole room"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -233,7 +235,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     <label class="set">Domino spacing<output id="spVal"></output><input type="range" id="spacing" min="3.6" max="7" step="0.2"></label>
     <label class="set">Stretch down the stairs<em>Lines space themselves out on steps.</em><input type="checkbox" class="sw" id="smart"></label>
     <label class="set">Shaky hands<em>Like real life: setting one down can knock the line over.</em><input type="checkbox" class="sw" id="shaky"></label>
-    <div class="acts"><button class="pill warn" id="clearBtn">Clear this room</button><button class="pill warn" id="resetAll">Reset all rooms</button></div>
+    <div class="acts"><button class="pill warn" id="resetAll">Reset all rooms</button></div>
   </div></div>
   <div class="scrim" id="howSheet" hidden><div class="sheet" role="dialog" aria-label="How to play">
     <header><h2>How to play</h2><button class="pill dark close">Done</button></header>

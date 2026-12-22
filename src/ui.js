@@ -761,6 +761,7 @@ function updateHud() {
   $('goals').hidden = G.sandbox;
   const busy = G.mode !== 'edit';
   $('dock').classList.toggle('busy', busy); document.querySelectorAll('.tool, .part').forEach(b => { if (busy) b.disabled = true; else if (b.classList.contains('tool')) b.disabled = false; else b.disabled = gadLeft(b.dataset.k) <= 0; });
+  $('clearBtn').disabled = RUNNING.includes(G.mode) || nothingOut();
   $('undoBtn').disabled = busy || !G.undo.length; $('prevBtn').disabled = busy; $('runBtn').disabled = busy;
   $('runBtn').classList.toggle('ready', !busy && !!(G.chk && G.chk.win));
   coach();
@@ -1873,7 +1874,7 @@ const pct = v => +v === 0 ? 'off' : Math.round(v * 100) + '%';
 function openSheet(id) {
   const s = SAVE.settings; $('spacing').value = s.spacing; spLabel(); $('musicVol').value = s.music ? s.musicVol : 0; $('sfxVol').value = s.sfxVol; $('mvVal').textContent = pct($('musicVol').value); $('svVal').textContent = pct(s.sfxVol);
   for (const k of ['smart', 'shaky', 'slow', 'follow', 'loose', 'haptics']) $(k).checked = s[k];
-  $('clearBtn').textContent = 'Clear this room'; $('clearBtn').dataset.arm = ''; $('clearBtn').hidden = !G; renderTricks(); $(id).hidden = false; $(id).querySelector('.close').focus({ preventScroll: true });
+  renderTricks(); $(id).hidden = false; $(id).querySelector('.close').focus({ preventScroll: true });
 }
 $('setBtn').addEventListener('click', () => { if (G.mode === 'edit') openSheet('settings'); });
 $('menuSet').addEventListener('click', () => openSheet('settings')); $('menuHow').addEventListener('click', () => openSheet('howSheet'));
@@ -1891,12 +1892,18 @@ $('musicVol').addEventListener('input', () => {
 let armed = true;
 function firstGesture() { Sfx.start(); Music.wake(); if (!armed) return; armed = false; Sfx.volume(SAVE.settings.sfxVol); if (SAVE.settings.music && SAVE.settings.musicVol > 0) Music.start(SAVE.settings.musicVol); }
 for (const ev of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(ev, firstGesture, true);
-let clearTimer = 0;
+// Clear: one tap empties the room, and Undo brings it all back. Works from a finished or missed run too.
+const RUNNING = ['preview', 'run', 'rewind', 'spill'];
+const nothingOut = () => !G.layout.length && !G.gadgets.length && !(G.sandbox && G.props.some((p, i) => { const q = G.W.props[i]; return Math.hypot(p.x - q.x, p.y - q.y) > .2 || (p.L || 'g') !== (q.L || 'g'); }));
 $('clearBtn').addEventListener('click', () => {
-  const b = $('clearBtn');
-  if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = 'Tap again to clear'; clearTimeout(clearTimer); clearTimer = setTimeout(() => { b.dataset.arm = ''; b.textContent = 'Clear this room'; }, 3000); return; }
+  if (!G || RUNNING.includes(G.mode) || nothingOut()) return;
+  if (G.mode !== 'edit') { // back from the result first
+    for (const id of ['spillBar', 'resultCard', 'missBar', 'playBar']) $(id).hidden = true;
+    G.mode = 'edit'; G.sim = null; G.dir = null; G.lastHits = null; G.warp = 1; $('resNote').hidden = true; FX.clear(); setDone(false, true); Music.setMood('build'); fitCamera(false);
+  }
+  const step = Math.ceil(G.layout.length / 40); G.layout.forEach((d, i) => { if (i % step === 0) FX.dust(d.x, layerZ(G.W, d.L, d.x, d.y) + 2, d.y); });
   pushUndo(); G.layout = []; G.gadgets = []; if (G.sandbox) G.props = G.W.props.map(p => ({ ...p })); G.selProp = -1; G.sel.clear(); G.selGad = -1; changed(); setTool('build');
-  b.dataset.arm = ''; $('settings').hidden = true; toast('Room cleared. Undo brings it back.');
+  $('hintBox').hidden = true; $('colorPop').hidden = true; Sfx.s('blocks', .4, 1.25); buzz(12); toast('Cleared. Undo brings it all back.');
 });
 let resetTimer = 0;
 $('resetAll').addEventListener('click', () => {
