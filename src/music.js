@@ -118,9 +118,11 @@ const Music = (() => {
   const HATV = [.5, .22, .38, .2, .48, .22, .36, .26];
   const SONG_STEPS = SONG.length * 64;
 
+  // the instruments are made in a quiet moment on the menu, so the first tap doesn't stall
+  let made = null; setTimeout(() => { try { const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!made && O) made = renderInstruments(new O(1, 1, SR)); } catch (e) { made = null; } }, 1800);
   // ---------- engine: a graph on any AudioContext plus a step scheduler ----------
   function makeEngine(ctx, dest) {
-    const S = renderInstruments(ctx);
+    const S = made || renderInstruments(ctx);
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3.5; comp.attack.value = .01; comp.release.value = .2;
     const master = ctx.createGain(); master.gain.value = .6;
     const tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 2600; tone.Q.value = .8;
@@ -226,12 +228,13 @@ const Music = (() => {
   document.addEventListener('visibilitychange', () => { if (!ctx || !on) return; if (document.hidden) ctx.suspend(); else { ctx.resume(); gridT = Math.max(gridT, ctx.currentTime + .05); } });
 
   // Render a stretch of the song offline (for checking the mix); resolves to an AudioBuffer
+  function wake() { if (ctx && on && ctx.state !== 'running') { ctx.resume(); gridT = Math.max(gridT, ctx.currentTime + .05); } } // iOS stops audio for calls, Siri and locking
   function renderOffline(seconds, moodName) {
     const oc = new OfflineAudioContext(2, Math.ceil(seconds * 44100), 44100), e = makeEngine(oc, oc.destination);
     e.master.gain.value = .6; e.setMood(moodName || 'run', 0);
     for (let k = 0, t = .05; t < seconds - .2; k++, t += STEP) e.step(k, t + swingAt(k));
     return oc.startRendering();
   }
-  return { start, stop, setVolume, setMood, jingle, isOn: () => on, renderOffline, BPM };
+  return { wake, start, stop, setVolume, setMood, jingle, isOn: () => on, renderOffline, BPM };
 })();
 // ===MUSIC END===

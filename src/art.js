@@ -651,7 +651,9 @@ function mergeStatic(root, cellOf) {
 
 // ---------- room ----------
 function buildRoom3D(W, id) {
-  if (R && R.group) { scene.remove(R.group); R.group.traverse(n => { if (n.geometry) n.geometry.dispose(); }); for (const m of R.mats) { ENVMATS.delete(m); m.dispose(); } }
+  if (R && R.group) { scene.remove(R.group); R.group.traverse(n => { if (n.geometry) n.geometry.dispose(); }); for (const m of R.mats) { ENVMATS.delete(m); m.dispose(); }
+    R.group.traverse(n => { for (const m of n.material ? (Array.isArray(n.material) ? n.material : [n.material]) : []) for (const k of ['map', 'emissiveMap']) if (m[k]) m[k].dispose(); }); // cached ones upload again if the next room needs them
+    for (const gl of R.glass) gl.t.dispose(); }
   R = { group: new T3.Group(), pick: [], lamps: [], tvs: [], targets: [], props: [], labels: [], pools: [], glass: [], sides: [], mats: [], id };
   const g = R.group; scene.add(g);
   const [bx0, by0, bx1, by1] = W.bounds, L = levelDef(id), th = THEME[id] || THEME.house;

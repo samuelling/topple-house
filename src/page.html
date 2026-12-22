@@ -15,7 +15,7 @@
 html { height: 100%; box-sizing: border-box; }
 *, *::before, *::after { box-sizing: inherit; }
 [hidden] { display: none !important; }
-body { height: 100%; margin: 0; overflow: hidden; background: #3f58a0; color: var(--ink); font: 600 15px/1.4 var(--f-body); -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+body { height: 100%; margin: 0; overflow: hidden; background: #3f58a0; color: var(--ink); font: 600 15px/1.4 var(--f-body); -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
 button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px var(--cream); }
 #app { position: fixed; inset: 0; background: var(--room); overflow: hidden; --l: max(12px, env(safe-area-inset-left, 0px)); --r: max(12px, env(safe-area-inset-right, 0px)); --t: max(12px, env(safe-area-inset-top, 0px)); --b: max(12px, env(safe-area-inset-bottom, 0px)); }
@@ -27,7 +27,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .row { display: flex; align-items: center; gap: 8px; }
 .round { width: 46px; height: 46px; border-radius: 14px; background: var(--cream); box-shadow: var(--drop); display: grid; place-items: center; flex: none; }
 .round svg, .part svg, .tool svg, .topple svg, .ghost svg { width: 23px; height: 23px; display: block; }
-.round:hover, .ghost:hover { background: #fff; }
+@media (hover: hover) { .round:hover, .ghost:hover { background: #fff; } }
 .round:active, .ghost:active, .topple:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(43,29,42,.22); }
 #wipe { position: absolute; inset: 0; z-index: 30; pointer-events: none; clip-path: circle(0 at 50% 50%); }
 #wipe.shut { clip-path: circle(75vmax at 50% 50%); transition: clip-path .32s cubic-bezier(.6,0,.8,.4); }
@@ -45,7 +45,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .card strong { font: 400 16px/1.1 var(--f-display); } .card span { font-size: 13px; line-height: 1.3; margin-top: 4px; }
 .card em { margin-top: auto; padding-top: 10px; display: flex; gap: 5px; }
 .card.light, .card[style*="f1b23a"], .card[style*="8fc7a4"], .card[style*="f0948f"], .card[style*="d8693c"] { color: var(--ink); }
-.card.hot, .card:hover { transform: translateY(-5px); }
+@media (hover: hover) { .card.hot, .card:hover { transform: translateY(-5px); } }
 .card.next { outline: 3px solid var(--cream); outline-offset: -3px; }
 .card b, #goals b, .list b { width: 11px; height: 21px; border-radius: 3px; border: 2px solid currentColor; opacity: .55; flex: none; display: block; }
 .card b.on, #goals .on b, .list .on b { background: var(--cream); opacity: 1; position: relative; border-color: var(--cream); }
@@ -54,6 +54,11 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 #tally { margin-top: 10px !important; font-size: 13.5px; }
 @media (min-width: 900px) and (min-aspect-ratio: 11/10) { #mTop { padding: 40px 40px 0 48px; } #mTop h1 { font-size: 76px; } #mTop p { font-size: 18px; margin-top: 16px; } #playNext { margin-top: 24px; } #strip { justify-content: center; padding-bottom: 24px; } }
 
+/* phone on its side */
+@media (max-height: 499px) and (orientation: landscape) {
+  #mTop h1 { font-size: 34px; } #mTop p { display: none; } #playNext { margin-top: 12px; height: 48px; font-size: 14px; padding: 0 14px; }
+  #strip { padding-bottom: var(--b); } .card { min-height: 0; width: auto; padding: 9px 13px; border-radius: 13px; } .card span { display: none; } .card strong { white-space: nowrap; font-size: 14px; } .card em { padding-top: 6px; } .card b { width: 8px; height: 14px; border-width: 1.5px; }
+}
 /* room */
 #hudTop { position: absolute; left: 0; right: 0; top: 0; padding: var(--t) var(--r) 0 var(--l); display: flex; align-items: flex-start; gap: 8px; pointer-events: none; }
 #hudTop > * { pointer-events: auto; }
@@ -84,10 +89,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .tool { height: 48px; min-width: 50px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; line-height: 1.1; color: var(--soft); }
 .tool[aria-pressed="true"] { background: var(--ink); color: var(--cream); }
 .ghost { height: 56px; padding: 0 13px; border-radius: 16px; background: var(--cream); box-shadow: var(--drop); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; line-height: 1.1; } .ghost:disabled { opacity: .5; cursor: default; }
-.topple { height: 56px; padding: 0 20px 0 17px; border-radius: 16px; background: var(--red); color: #fff; font: 400 17px/1 var(--f-display); display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 0 var(--red2); } .topple:hover { background: #ec4a32; }
+.topple { height: 56px; padding: 0 20px 0 17px; border-radius: 16px; background: var(--red); color: #fff; font: 400 17px/1 var(--f-display); display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 0 var(--red2); }@media (hover: hover) { .topple:hover { background: #ec4a32; } }
 .topple.ready { animation: ready 1.5s ease-in-out infinite; } @keyframes ready { 50% { transform: scale(1.045); } }
 @media (max-width: 460px) { .tool { min-width: 45px; } #dockRow2 { gap: 6px; } .topple { padding: 0 12px 0 10px; font-size: 15px; gap: 4px; } .topple svg { display: none; } #runBtn { padding: 0 13px; } .ghost { padding: 0 7px; } #playTxt { display: none; } #playBar { padding-left: 16px; } .part { min-width: 54px; padding-inline: 5px; } #count { padding: 0 10px; } }
-@media (max-width: 374px) { .ghost span, .tool span { display: none; } .tool { min-width: 40px; } }
+@media (max-width: 374px) { .ghost span, .tool span, .part span { display: none; } .tool { min-width: 38px; } .part { min-width: 44px; } #dockRow1, #dockRow2, #tray { gap: 5px; } #colorBtn { width: 46px; } #count { padding: 0 8px; } #cntN { font-size: 17px; } #runBtn { padding: 0 11px; font-size: 14px; } }
 @media (min-width: 900px) { #dock { flex-direction: row; justify-content: center; } }
 @media (min-width: 1180px) { #stack { top: var(--t); padding-left: 64px; } }
 
@@ -121,6 +126,24 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .sw { appearance: none; width: 50px; height: 30px; border-radius: 15px; background: #cdbda3; position: relative; cursor: pointer; margin: 0; grid-row: span 2; grid-column: 2; grid-row-start: 1; } .sw::after { content: ""; position: absolute; inset: 4px auto 4px 4px; width: 22px; border-radius: 50%; background: #fff; transition: transform .15s; } .sw:checked { background: var(--go); } .sw:checked::after { transform: translateX(20px); }
 .pill.armed { background: var(--red); color: #fff; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+#loupe { position: absolute; left: 0; top: 0; width: 132px; height: 132px; border-radius: 50%; border: 4px solid var(--cream); box-shadow: 0 5px 0 rgba(43,29,42,.28); pointer-events: none; background: var(--room); }
+.touch .desk { display: none; }
+.touch #viewBtn { display: none; } .touch #fitBtn:not(.away) { display: none; }
+@media (max-width: 560px) { #t2 { font-size: 13.5px; } #side { top: calc(var(--t) + 54px); } }
+/* phone on its side: a thumb each. Tools left, Topple right, parts along the bottom. */
+@media (max-height: 499px) and (orientation: landscape) {
+  .plate { padding: 6px 12px 7px; } #t2 { display: none; } #goals { margin-top: 4px; gap: 4px; } #goals span:nth-child(n) { font-size: 0; gap: 0; } #goals b { width: 9px; height: 16px; }
+  .round { width: 44px; height: 44px; }
+  #dock { flex-direction: row; justify-content: center; } #dock.busy { transform: translateY(20px); visibility: hidden; }
+  #dockRow2 { display: contents; }
+  #tools { position: absolute; left: var(--l); bottom: var(--b); flex-direction: column; } .tool { min-width: 54px; height: 46px; }
+  #runBtn { position: absolute; right: var(--r); bottom: var(--b); width: 108px; height: 60px; padding: 0; justify-content: center; } #runBtn svg { display: none; }
+  #prevBtn, #undoBtn { position: absolute; bottom: calc(var(--b) + 70px); width: 50px; height: 50px; padding: 0; } #prevBtn span, #undoBtn span { display: none; } #prevBtn { right: var(--r); } #undoBtn { right: calc(var(--r) + 58px); }
+  #side { flex-direction: row-reverse; top: var(--t); right: calc(var(--r) + 52px); }
+  #stack { top: var(--t); padding: 0 170px 0 210px; } #coach { padding: 7px 14px; font-size: 14px; }
+  #hintBox { top: calc(var(--t) + 54px); right: var(--r); }
+  .cardsheet { max-height: calc(100% - 24px); overflow-y: auto; bottom: auto; top: 50%; transform: translateY(-50%); animation: none; padding: 14px 16px; } #resBig { font-size: 22px; } .list { gap: 6px; margin-top: 8px; } .acts { margin-top: 10px; }
+}
 </style>
 
 <div id="app">
@@ -155,7 +178,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     <div id="dock">
       <div id="dockRow1"><div style="position:relative"><button id="colorBtn" aria-label="Domino colour"></button></div><div id="count"><div><b id="cntN">0</b> <span id="cntL">left</span></div><span id="link" hidden></span></div><div id="tray"></div></div>
       <div id="dockRow2">
-        <div class="seg" role="group" aria-label="Tool">
+        <div class="seg" id="tools" role="group" aria-label="Tool">
           <button class="tool" data-tool="build" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="4" height="13" rx="1"/><rect x="10" y="6" width="4" height="13" rx="1"/><path d="m17 18.500 3-12 2.400.6-3 12z"/></svg><span>Build</span></button>
           <button class="tool" data-tool="move" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/><path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg><span>Move</span></button>
           <button class="tool" data-tool="erase" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="m15 4 6 6-9.500 9.500H6L3 16.500z"/><path d="m9 10 6 6"/></svg><span>Erase</span></button>
@@ -182,6 +205,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     <label class="set">Sound effects<output id="svVal"></output><input type="range" id="sfxVol" min="0" max="1" step="0.05"></label>
     <label class="set">Camera follows the run<em>Rides along with whatever is falling. Touch the screen to take over.</em><input type="checkbox" class="sw" id="follow"></label>
     <label class="set">Show what isn't linked<em>Dominoes the run won't reach turn pale while you build.</em><input type="checkbox" class="sw" id="loose"></label>
+    <label class="set">Haptics<em>A small tap as pieces go down and hits land, on phones that support it.</em><input type="checkbox" class="sw" id="haptics"></label>
     <label class="set">Slow motion<em>Runs play at quarter speed.</em><input type="checkbox" class="sw" id="slow"></label>
     <label class="set">Domino spacing<output id="spVal"></output><input type="range" id="spacing" min="3.6" max="7" step="0.2"></label>
     <label class="set">Stretch down the stairs<em>Lines space themselves out on steps.</em><input type="checkbox" class="sw" id="smart"></label>
@@ -192,11 +216,13 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     <header><h2>How to play</h2><button class="pill dark close">Done</button></header>
     <p><strong>Lay a line.</strong> Drag across the floor, or any tabletop with a dashed edge. Start on a standing domino to branch off it.</p>
     <p><strong>Use the parts.</strong> Drag a gadget out of the tray. Catapults and trebuchets throw to wherever you drop their ring.</p>
-    <p><strong>Turn things.</strong> Put two fingers on a piece and twist. On a computer, press [ and ] or hold option and scroll.</p>
-    <p><strong>Look around.</strong> Two fingers pan, pinch and turn the room; dragging empty space orbits. On a computer, right-drag and scroll.</p>
+    <p><strong>Turn things.</strong> Put two fingers on a piece and twist.<span class="desk"> On a computer, press [ and ] or hold option and scroll.</span></p>
+    <p><strong>Look around.</strong> Two fingers pan, pinch and turn the room; dragging empty space orbits.<span class="desk"> On a computer, right-drag and scroll.</span></p>
     <p><strong>Preview</strong> is a quick test. <strong>Topple</strong> is the show, and the one that scores.</p>
+    <p id="installTip" hidden><strong>Full screen.</strong> In Safari, tap Share, then Add to Home Screen. It opens like an app and works offline.</p>
     <h3>Trick book</h3><ul class="list" id="trickList"></ul>
   </div></div>
+  <canvas id="loupe" hidden aria-hidden="true"></canvas>
   <div id="wipe"></div>
   <div id="load">Topple House</div>
 </div>

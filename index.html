@@ -3,8 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Topple House">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
 <meta name="theme-color" content="#3f58a0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
 <style>body { margin: 0; }</style>
 <title>Topple House</title>
 <meta name="claude:search" content="A 3D domino-toppling puzzle game set in a model house. Lay lines of colourful dominoes through seven rooms, send marbles flying with catapults, trampolines, lifts and ramps, then topple the lot to ring a bell, flip a lamp or tip a duck into the bath. Each domino colour plays a note, and there is a whole-house sandbox. A physics toy like a Rube Goldberg machine builder.">
@@ -23,7 +30,7 @@
 html { height: 100%; box-sizing: border-box; }
 *, *::before, *::after { box-sizing: inherit; }
 [hidden] { display: none !important; }
-body { height: 100%; margin: 0; overflow: hidden; background: #3f58a0; color: var(--ink); font: 600 15px/1.4 var(--f-body); -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+body { height: 100%; margin: 0; overflow: hidden; background: #3f58a0; color: var(--ink); font: 600 15px/1.4 var(--f-body); -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
 button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px var(--cream); }
 #app { position: fixed; inset: 0; background: var(--room); overflow: hidden; --l: max(12px, env(safe-area-inset-left, 0px)); --r: max(12px, env(safe-area-inset-right, 0px)); --t: max(12px, env(safe-area-inset-top, 0px)); --b: max(12px, env(safe-area-inset-bottom, 0px)); }
@@ -35,7 +42,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .row { display: flex; align-items: center; gap: 8px; }
 .round { width: 46px; height: 46px; border-radius: 14px; background: var(--cream); box-shadow: var(--drop); display: grid; place-items: center; flex: none; }
 .round svg, .part svg, .tool svg, .topple svg, .ghost svg { width: 23px; height: 23px; display: block; }
-.round:hover, .ghost:hover { background: #fff; }
+@media (hover: hover) { .round:hover, .ghost:hover { background: #fff; } }
 .round:active, .ghost:active, .topple:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(43,29,42,.22); }
 #wipe { position: absolute; inset: 0; z-index: 30; pointer-events: none; clip-path: circle(0 at 50% 50%); }
 #wipe.shut { clip-path: circle(75vmax at 50% 50%); transition: clip-path .32s cubic-bezier(.6,0,.8,.4); }
@@ -53,7 +60,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .card strong { font: 400 16px/1.1 var(--f-display); } .card span { font-size: 13px; line-height: 1.3; margin-top: 4px; }
 .card em { margin-top: auto; padding-top: 10px; display: flex; gap: 5px; }
 .card.light, .card[style*="f1b23a"], .card[style*="8fc7a4"], .card[style*="f0948f"], .card[style*="d8693c"] { color: var(--ink); }
-.card.hot, .card:hover { transform: translateY(-5px); }
+@media (hover: hover) { .card.hot, .card:hover { transform: translateY(-5px); } }
 .card.next { outline: 3px solid var(--cream); outline-offset: -3px; }
 .card b, #goals b, .list b { width: 11px; height: 21px; border-radius: 3px; border: 2px solid currentColor; opacity: .55; flex: none; display: block; }
 .card b.on, #goals .on b, .list .on b { background: var(--cream); opacity: 1; position: relative; border-color: var(--cream); }
@@ -62,6 +69,11 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 #tally { margin-top: 10px !important; font-size: 13.5px; }
 @media (min-width: 900px) and (min-aspect-ratio: 11/10) { #mTop { padding: 40px 40px 0 48px; } #mTop h1 { font-size: 76px; } #mTop p { font-size: 18px; margin-top: 16px; } #playNext { margin-top: 24px; } #strip { justify-content: center; padding-bottom: 24px; } }
 
+/* phone on its side */
+@media (max-height: 499px) and (orientation: landscape) {
+  #mTop h1 { font-size: 34px; } #mTop p { display: none; } #playNext { margin-top: 12px; height: 48px; font-size: 14px; padding: 0 14px; }
+  #strip { padding-bottom: var(--b); } .card { min-height: 0; width: auto; padding: 9px 13px; border-radius: 13px; } .card span { display: none; } .card strong { white-space: nowrap; font-size: 14px; } .card em { padding-top: 6px; } .card b { width: 8px; height: 14px; border-width: 1.5px; }
+}
 /* room */
 #hudTop { position: absolute; left: 0; right: 0; top: 0; padding: var(--t) var(--r) 0 var(--l); display: flex; align-items: flex-start; gap: 8px; pointer-events: none; }
 #hudTop > * { pointer-events: auto; }
@@ -92,10 +104,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .tool { height: 48px; min-width: 50px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; line-height: 1.1; color: var(--soft); }
 .tool[aria-pressed="true"] { background: var(--ink); color: var(--cream); }
 .ghost { height: 56px; padding: 0 13px; border-radius: 16px; background: var(--cream); box-shadow: var(--drop); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; line-height: 1.1; } .ghost:disabled { opacity: .5; cursor: default; }
-.topple { height: 56px; padding: 0 20px 0 17px; border-radius: 16px; background: var(--red); color: #fff; font: 400 17px/1 var(--f-display); display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 0 var(--red2); } .topple:hover { background: #ec4a32; }
+.topple { height: 56px; padding: 0 20px 0 17px; border-radius: 16px; background: var(--red); color: #fff; font: 400 17px/1 var(--f-display); display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 0 var(--red2); }@media (hover: hover) { .topple:hover { background: #ec4a32; } }
 .topple.ready { animation: ready 1.5s ease-in-out infinite; } @keyframes ready { 50% { transform: scale(1.045); } }
 @media (max-width: 460px) { .tool { min-width: 45px; } #dockRow2 { gap: 6px; } .topple { padding: 0 12px 0 10px; font-size: 15px; gap: 4px; } .topple svg { display: none; } #runBtn { padding: 0 13px; } .ghost { padding: 0 7px; } #playTxt { display: none; } #playBar { padding-left: 16px; } .part { min-width: 54px; padding-inline: 5px; } #count { padding: 0 10px; } }
-@media (max-width: 374px) { .ghost span, .tool span { display: none; } .tool { min-width: 40px; } }
+@media (max-width: 374px) { .ghost span, .tool span, .part span { display: none; } .tool { min-width: 38px; } .part { min-width: 44px; } #dockRow1, #dockRow2, #tray { gap: 5px; } #colorBtn { width: 46px; } #count { padding: 0 8px; } #cntN { font-size: 17px; } #runBtn { padding: 0 11px; font-size: 14px; } }
 @media (min-width: 900px) { #dock { flex-direction: row; justify-content: center; } }
 @media (min-width: 1180px) { #stack { top: var(--t); padding-left: 64px; } }
 
@@ -129,6 +141,24 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .sw { appearance: none; width: 50px; height: 30px; border-radius: 15px; background: #cdbda3; position: relative; cursor: pointer; margin: 0; grid-row: span 2; grid-column: 2; grid-row-start: 1; } .sw::after { content: ""; position: absolute; inset: 4px auto 4px 4px; width: 22px; border-radius: 50%; background: #fff; transition: transform .15s; } .sw:checked { background: var(--go); } .sw:checked::after { transform: translateX(20px); }
 .pill.armed { background: var(--red); color: #fff; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+#loupe { position: absolute; left: 0; top: 0; width: 132px; height: 132px; border-radius: 50%; border: 4px solid var(--cream); box-shadow: 0 5px 0 rgba(43,29,42,.28); pointer-events: none; background: var(--room); }
+.touch .desk { display: none; }
+.touch #viewBtn { display: none; } .touch #fitBtn:not(.away) { display: none; }
+@media (max-width: 560px) { #t2 { font-size: 13.5px; } #side { top: calc(var(--t) + 54px); } }
+/* phone on its side: a thumb each. Tools left, Topple right, parts along the bottom. */
+@media (max-height: 499px) and (orientation: landscape) {
+  .plate { padding: 6px 12px 7px; } #t2 { display: none; } #goals { margin-top: 4px; gap: 4px; } #goals span:nth-child(n) { font-size: 0; gap: 0; } #goals b { width: 9px; height: 16px; }
+  .round { width: 44px; height: 44px; }
+  #dock { flex-direction: row; justify-content: center; } #dock.busy { transform: translateY(20px); visibility: hidden; }
+  #dockRow2 { display: contents; }
+  #tools { position: absolute; left: var(--l); bottom: var(--b); flex-direction: column; } .tool { min-width: 54px; height: 46px; }
+  #runBtn { position: absolute; right: var(--r); bottom: var(--b); width: 108px; height: 60px; padding: 0; justify-content: center; } #runBtn svg { display: none; }
+  #prevBtn, #undoBtn { position: absolute; bottom: calc(var(--b) + 70px); width: 50px; height: 50px; padding: 0; } #prevBtn span, #undoBtn span { display: none; } #prevBtn { right: var(--r); } #undoBtn { right: calc(var(--r) + 58px); }
+  #side { flex-direction: row-reverse; top: var(--t); right: calc(var(--r) + 52px); }
+  #stack { top: var(--t); padding: 0 170px 0 210px; } #coach { padding: 7px 14px; font-size: 14px; }
+  #hintBox { top: calc(var(--t) + 54px); right: var(--r); }
+  .cardsheet { max-height: calc(100% - 24px); overflow-y: auto; bottom: auto; top: 50%; transform: translateY(-50%); animation: none; padding: 14px 16px; } #resBig { font-size: 22px; } .list { gap: 6px; margin-top: 8px; } .acts { margin-top: 10px; }
+}
 </style>
 </head>
 <body>
@@ -164,7 +194,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     <div id="dock">
       <div id="dockRow1"><div style="position:relative"><button id="colorBtn" aria-label="Domino colour"></button></div><div id="count"><div><b id="cntN">0</b> <span id="cntL">left</span></div><span id="link" hidden></span></div><div id="tray"></div></div>
       <div id="dockRow2">
-        <div class="seg" role="group" aria-label="Tool">
+        <div class="seg" id="tools" role="group" aria-label="Tool">
           <button class="tool" data-tool="build" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="4" height="13" rx="1"/><rect x="10" y="6" width="4" height="13" rx="1"/><path d="m17 18.500 3-12 2.400.6-3 12z"/></svg><span>Build</span></button>
           <button class="tool" data-tool="move" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/><path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg><span>Move</span></button>
           <button class="tool" data-tool="erase" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="m15 4 6 6-9.500 9.500H6L3 16.500z"/><path d="m9 10 6 6"/></svg><span>Erase</span></button>
@@ -191,6 +221,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     <label class="set">Sound effects<output id="svVal"></output><input type="range" id="sfxVol" min="0" max="1" step="0.05"></label>
     <label class="set">Camera follows the run<em>Rides along with whatever is falling. Touch the screen to take over.</em><input type="checkbox" class="sw" id="follow"></label>
     <label class="set">Show what isn't linked<em>Dominoes the run won't reach turn pale while you build.</em><input type="checkbox" class="sw" id="loose"></label>
+    <label class="set">Haptics<em>A small tap as pieces go down and hits land, on phones that support it.</em><input type="checkbox" class="sw" id="haptics"></label>
     <label class="set">Slow motion<em>Runs play at quarter speed.</em><input type="checkbox" class="sw" id="slow"></label>
     <label class="set">Domino spacing<output id="spVal"></output><input type="range" id="spacing" min="3.6" max="7" step="0.2"></label>
     <label class="set">Stretch down the stairs<em>Lines space themselves out on steps.</em><input type="checkbox" class="sw" id="smart"></label>
@@ -201,11 +232,13 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     <header><h2>How to play</h2><button class="pill dark close">Done</button></header>
     <p><strong>Lay a line.</strong> Drag across the floor, or any tabletop with a dashed edge. Start on a standing domino to branch off it.</p>
     <p><strong>Use the parts.</strong> Drag a gadget out of the tray. Catapults and trebuchets throw to wherever you drop their ring.</p>
-    <p><strong>Turn things.</strong> Put two fingers on a piece and twist. On a computer, press [ and ] or hold option and scroll.</p>
-    <p><strong>Look around.</strong> Two fingers pan, pinch and turn the room; dragging empty space orbits. On a computer, right-drag and scroll.</p>
+    <p><strong>Turn things.</strong> Put two fingers on a piece and twist.<span class="desk"> On a computer, press [ and ] or hold option and scroll.</span></p>
+    <p><strong>Look around.</strong> Two fingers pan, pinch and turn the room; dragging empty space orbits.<span class="desk"> On a computer, right-drag and scroll.</span></p>
     <p><strong>Preview</strong> is a quick test. <strong>Topple</strong> is the show, and the one that scores.</p>
+    <p id="installTip" hidden><strong>Full screen.</strong> In Safari, tap Share, then Add to Home Screen. It opens like an app and works offline.</p>
     <h3>Trick book</h3><ul class="list" id="trickList"></ul>
   </div></div>
+  <canvas id="loupe" hidden aria-hidden="true"></canvas>
   <div id="wipe"></div>
   <div id="load">Topple House</div>
 </div>
@@ -1412,9 +1445,11 @@ const Music = (() => {
   const HATV = [.5, .22, .38, .2, .48, .22, .36, .26];
   const SONG_STEPS = SONG.length * 64;
 
+  // the instruments are made in a quiet moment on the menu, so the first tap doesn't stall
+  let made = null; setTimeout(() => { try { const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!made && O) made = renderInstruments(new O(1, 1, SR)); } catch (e) { made = null; } }, 1800);
   // ---------- engine: a graph on any AudioContext plus a step scheduler ----------
   function makeEngine(ctx, dest) {
-    const S = renderInstruments(ctx);
+    const S = made || renderInstruments(ctx);
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3.5; comp.attack.value = .01; comp.release.value = .2;
     const master = ctx.createGain(); master.gain.value = .6;
     const tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 2600; tone.Q.value = .8;
@@ -1520,13 +1555,14 @@ const Music = (() => {
   document.addEventListener('visibilitychange', () => { if (!ctx || !on) return; if (document.hidden) ctx.suspend(); else { ctx.resume(); gridT = Math.max(gridT, ctx.currentTime + .05); } });
 
   // Render a stretch of the song offline (for checking the mix); resolves to an AudioBuffer
+  function wake() { if (ctx && on && ctx.state !== 'running') { ctx.resume(); gridT = Math.max(gridT, ctx.currentTime + .05); } } // iOS stops audio for calls, Siri and locking
   function renderOffline(seconds, moodName) {
     const oc = new OfflineAudioContext(2, Math.ceil(seconds * 44100), 44100), e = makeEngine(oc, oc.destination);
     e.master.gain.value = .6; e.setMood(moodName || 'run', 0);
     for (let k = 0, t = .05; t < seconds - .2; k++, t += STEP) e.step(k, t + swingAt(k));
     return oc.startRendering();
   }
-  return { start, stop, setVolume, setMood, jingle, isOn: () => on, renderOffline, BPM };
+  return { wake, start, stop, setVolume, setMood, jingle, isOn: () => on, renderOffline, BPM };
 })();
 // ===MUSIC END===
 
@@ -1536,38 +1572,43 @@ const Music = (() => {
 const Sfx = (() => {
   let ctx = null, out = null, vol = .8, on = true, B = {}, roll = null, last = 0, count = 0;
   const NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5]; // C5 D5 E5 G5 A5 C6
-  function buf(sec, f) { const n = Math.ceil(sec * ctx.sampleRate), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let mx = 0; for (let i = 0; i < n; i++) { d[i] = f(i / ctx.sampleRate, i); mx = Math.max(mx, Math.abs(d[i])); } const e = Math.min(300, n >> 2); for (let i = 0; i < n; i++) { d[i] /= mx || 1; if (n - i < e) d[i] *= (n - i) / e; } return b; }
+  const SR = 44100;
+  function buf(sec, f) { const n = Math.ceil(sec * SR), d = new Float32Array(n); let mx = 0; for (let i = 0; i < n; i++) { d[i] = f(i / SR, i); mx = Math.max(mx, Math.abs(d[i])); } const e = Math.min(300, n >> 2); for (let i = 0; i < n; i++) { d[i] /= mx || 1; if (n - i < e) d[i] *= (n - i) / e; } return d; }
+  const real = d => { if (!d._b) { d._b = ctx.createBuffer(1, d.length, SR); d._b.getChannelData(0).set(d); } return d._b; };
   const W = 2 * Math.PI, sin = Math.sin, ex = Math.exp, noise = () => Math.random() * 2 - 1;
   function bell(f, sec, parts) { return buf(sec, t => parts.reduce((s, [r, a, d]) => s + a * sin(W * f * r * t) * ex(-t * d), 0)); }
-  function render() {
+  function* render() {
     // wooden tap: a struck bar (its overtones sit at 1, 2.76 and 5.4 times the note) with a bright knock at the front
-    B.dom = NOTES.map(f => { let lp = 0; return buf(.24, t => { lp += (noise() - lp) * .55; return sin(W * f * t) * ex(-t * 24) * .8 + sin(W * f * 2.76 * t) * ex(-t * 60) * .34 + sin(W * f * 5.4 * t) * ex(-t * 120) * .16 + lp * ex(-t * 420) * .85; }); });
-    let l1 = 0; B.thud = buf(.2, t => { l1 += (noise() - l1) * .12; return sin(W * (120 - t * 200) * t) * ex(-t * 26) + l1 * ex(-t * 40) * 1.4; });
-    let l2 = 0; B.creak = buf(.5, t => { l2 += (noise() - l2) * .2; return sin(W * (90 + 260 * ex(-t * 9)) * t) * ex(-t * 10) + l2 * ex(-t * 22) * 1.6 + sin(W * 310 * t) * ex(-Math.max(0, t - .02) * 30) * .4; });
-    B.boing = buf(.6, t => sin(W * (150 * t + 9 * sin(t * 30) * ex(-t * 5) + 90 * t * t)) * ex(-t * 6) + .3 * sin(W * 420 * t) * ex(-t * 14));
-    let l3 = 0; B.ratchet = buf(.09, t => { l3 += (noise() - l3) * .5; return l3 * ex(-t * 120) + sin(W * 1400 * t) * ex(-t * 90) * .5; });
-    B.bell = bell(1318.5, 2.6, [[1, 1, 1.6], [2.01, .55, 2.6], [2.98, .4, 4], [5.2, .2, 9], [.5, .25, 1.4]]);
-    B.glass = bell(2093, 1.6, [[1, 1, 3], [2.7, .5, 6], [4.9, .25, 11]]);
-    B.trophy = bell(740, 1.7, [[1, .8, 3], [1.52, .7, 4], [2.6, .5, 6], [4.1, .3, 10]]);
-    B.ding = bell(784, 1.6, [[1, 1, 2.4], [2, .3, 4], [3, .2, 7]]); B.dong = bell(622.25, 2.2, [[1, 1, 1.9], [2, .3, 3.4], [3, .2, 6]]);
-    let l4 = 0, l5 = 0; B.splash = buf(.9, t => { const c = .5 * ex(-t * 5) + .04; l4 += (noise() - l4) * c; return l4 * ex(-t * 4.6) * 2 + sin(W * (260 + 900 * t) * t) * ex(-t * 16) * .5 + (t > .16 ? sin(W * (520 + 1700 * (t - .16)) * (t - .16)) * ex(-(t - .16) * 26) * .3 : 0); });
-    B.shake = buf(.9, t => { l5 += (noise() - l5) * .6; return (noise() - l5) * ex(-t * 5) * (.5 + .5 * sin(W * 21 * t)); });
-    let l6 = 0; const hits = [0, .05, .11, .16, .24, .33, .41, .5]; B.blocks = buf(.8, t => { let s = 0; hits.forEach((h, k) => { const q = t - h; if (q > 0) s += (sin(W * (420 + (k * 137 % 330)) * q) * ex(-q * 42) + sin(W * (1180 + (k * 211 % 500)) * q) * ex(-q * 80) * .5) * (1 - k * .09); }); l6 += (noise() - l6) * .3; return s + l6 * ex(-t * 12) * .4; });
-    B.click = buf(.07, t => sin(W * 1900 * t) * ex(-t * 130) + noise() * ex(-t * 700) * .8);
-    B.star = buf(.7, t => [0, .07, .14].reduce((s, h, k) => { const q = t - h; return q > 0 ? s + sin(W * [1046.5, 1318.5, 1568][k] * q) * ex(-q * 9) * .7 + sin(W * [2093, 2637, 3136][k] * q) * ex(-q * 18) * .2 : s; }, 0));
-    let b1 = 0, b2 = 0; B.roll = buf(1.4, (t, i) => { b1 += (noise() - b1) * .2; b2 += (b1 - b2) * .04; return (b1 - b2) * (1 + .4 * sin(W * 9 * t / 1.4 * 1.4)); });
+    B.dom = []; for (const f of NOTES) { let lp = 0; B.dom.push(buf(.24, t => { lp += (noise() - lp) * .55; return sin(W * f * t) * ex(-t * 24) * .8 + sin(W * f * 2.76 * t) * ex(-t * 60) * .34 + sin(W * f * 5.4 * t) * ex(-t * 120) * .16 + lp * ex(-t * 420) * .85; })); yield; }
+    yield; let l1 = 0; B.thud = buf(.2, t => { l1 += (noise() - l1) * .12; return sin(W * (120 - t * 200) * t) * ex(-t * 26) + l1 * ex(-t * 40) * 1.4; });
+    yield; let l2 = 0; B.creak = buf(.5, t => { l2 += (noise() - l2) * .2; return sin(W * (90 + 260 * ex(-t * 9)) * t) * ex(-t * 10) + l2 * ex(-t * 22) * 1.6 + sin(W * 310 * t) * ex(-Math.max(0, t - .02) * 30) * .4; });
+    yield; B.boing = buf(.6, t => sin(W * (150 * t + 9 * sin(t * 30) * ex(-t * 5) + 90 * t * t)) * ex(-t * 6) + .3 * sin(W * 420 * t) * ex(-t * 14));
+    yield; let l3 = 0; B.ratchet = buf(.09, t => { l3 += (noise() - l3) * .5; return l3 * ex(-t * 120) + sin(W * 1400 * t) * ex(-t * 90) * .5; });
+    yield; B.bell = bell(1318.5, 2.6, [[1, 1, 1.6], [2.01, .55, 2.6], [2.98, .4, 4], [5.2, .2, 9], [.5, .25, 1.4]]);
+    yield; B.glass = bell(2093, 1.6, [[1, 1, 3], [2.7, .5, 6], [4.9, .25, 11]]);
+    yield; B.trophy = bell(740, 1.7, [[1, .8, 3], [1.52, .7, 4], [2.6, .5, 6], [4.1, .3, 10]]);
+    yield; B.ding = bell(784, 1.6, [[1, 1, 2.4], [2, .3, 4], [3, .2, 7]]); B.dong = bell(622.25, 2.2, [[1, 1, 1.9], [2, .3, 3.4], [3, .2, 6]]);
+    yield; let l4 = 0, l5 = 0; B.splash = buf(.9, t => { const c = .5 * ex(-t * 5) + .04; l4 += (noise() - l4) * c; return l4 * ex(-t * 4.6) * 2 + sin(W * (260 + 900 * t) * t) * ex(-t * 16) * .5 + (t > .16 ? sin(W * (520 + 1700 * (t - .16)) * (t - .16)) * ex(-(t - .16) * 26) * .3 : 0); });
+    yield; B.shake = buf(.9, t => { l5 += (noise() - l5) * .6; return (noise() - l5) * ex(-t * 5) * (.5 + .5 * sin(W * 21 * t)); });
+    yield; let l6 = 0; const hits = [0, .05, .11, .16, .24, .33, .41, .5]; B.blocks = buf(.8, t => { let s = 0; hits.forEach((h, k) => { const q = t - h; if (q > 0) s += (sin(W * (420 + (k * 137 % 330)) * q) * ex(-q * 42) + sin(W * (1180 + (k * 211 % 500)) * q) * ex(-q * 80) * .5) * (1 - k * .09); }); l6 += (noise() - l6) * .3; return s + l6 * ex(-t * 12) * .4; });
+    yield; B.click = buf(.07, t => sin(W * 1900 * t) * ex(-t * 130) + noise() * ex(-t * 700) * .8);
+    yield; B.star = buf(.7, t => [0, .07, .14].reduce((s, h, k) => { const q = t - h; return q > 0 ? s + sin(W * [1046.5, 1318.5, 1568][k] * q) * ex(-q * 9) * .7 + sin(W * [2093, 2637, 3136][k] * q) * ex(-q * 18) * .2 : s; }, 0));
+    yield; let b1 = 0, b2 = 0; B.roll = buf(1.4, (t, i) => { b1 += (noise() - b1) * .2; b2 += (b1 - b2) * .04; return (b1 - b2) * (1 + .4 * sin(W * 9 * t / 1.4 * 1.4)); });
   }
+  // made while you're looking at the menu, so the first tap doesn't stall
+  const job = render(); let ready = false;
+  (function next() { const t = performance.now(); while (!ready && performance.now() - t < 6) ready = job.next().done; if (!ready) setTimeout(next, 30); })();
   function start() {
     if (ctx) { if (ctx.state !== 'running') ctx.resume(); return; }
     try {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      ctx = new AC(); render(); const cp = ctx.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; out = ctx.createGain(); out.gain.value = on ? vol : 0; out.connect(cp); cp.connect(ctx.destination);
-      const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = B.roll; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(out); s.start(); roll = { s, g }; ctx.resume();
+      ctx = new AC(); while (!ready) ready = job.next().done; const cp = ctx.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; out = ctx.createGain(); out.gain.value = on ? vol : 0; out.connect(cp); cp.connect(ctx.destination);
+      const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = real(B.roll); s.loop = true; g.gain.value = 0; s.connect(g); g.connect(out); s.start(); roll = { s, g }; ctx.resume();
     } catch (e) { ctx = null; }
   }
   function play(b, v = 1, rate = 1, pan = 0, when = 0) {
     if (!ctx || !on || !b || ctx.state !== 'running') return;
-    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = v; s.connect(g);
+    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = real(b); s.playbackRate.value = rate; g.gain.value = v; s.connect(g);
     if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-.8, Math.min(.8, pan)); g.connect(p); p.connect(out); } else g.connect(out);
     s.start(ctx.currentTime + when);
   }
@@ -1611,7 +1652,7 @@ function loadSave() {
   try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!s) s = fromV1(JSON.parse(localStorage.getItem(OLDKEY) || 'null')); } catch (e) { s = null; }
   s = s || {};
   s.marks = s.marks || {}; s.best = s.best || {}; s.layouts = s.layouts || {}; s.tricks = s.tricks || {};
-  s.settings = Object.assign({ spacing: 5.6, smart: true, shaky: false, slow: false, music: true, musicVol: .5, sfxVol: .8, follow: true, loose: true, color: -1 }, s.settings || {});
+  s.settings = Object.assign({ spacing: 5.6, smart: true, shaky: false, slow: false, music: true, haptics: true, musicVol: .5, sfxVol: .8, follow: true, loose: true, color: -1 }, s.settings || {});
   return s;
 }
 // layouts from before the rooms shrank around the dominoes: bring them in with the rooms
@@ -2291,7 +2332,9 @@ function mergeStatic(root, cellOf) {
 
 // ---------- room ----------
 function buildRoom3D(W, id) {
-  if (R && R.group) { scene.remove(R.group); R.group.traverse(n => { if (n.geometry) n.geometry.dispose(); }); for (const m of R.mats) { ENVMATS.delete(m); m.dispose(); } }
+  if (R && R.group) { scene.remove(R.group); R.group.traverse(n => { if (n.geometry) n.geometry.dispose(); }); for (const m of R.mats) { ENVMATS.delete(m); m.dispose(); }
+    R.group.traverse(n => { for (const m of n.material ? (Array.isArray(n.material) ? n.material : [n.material]) : []) for (const k of ['map', 'emissiveMap']) if (m[k]) m[k].dispose(); }); // cached ones upload again if the next room needs them
+    for (const gl of R.glass) gl.t.dispose(); }
   R = { group: new T3.Group(), pick: [], lamps: [], tvs: [], targets: [], props: [], labels: [], pools: [], glass: [], sides: [], mats: [], id };
   const g = R.group; scene.add(g);
   const [bx0, by0, bx1, by1] = W.bounds, L = levelDef(id), th = THEME[id] || THEME.house;
@@ -2422,14 +2465,22 @@ function syncBalls(list, playing) {
 // and small models of the gadgets. Parts vanish from it as you use them; tap it to pick a part up.
 const BOX = { w: 86, d: 52, h: 15, gadW: 30 };
 // a room that's wider than it is deep turns side-on to fill a tall screen
-const homeAz = () => { const [x0, y0, x1, y1] = G.W.bounds; return (THEME[G.id] || {}).az || (!G.sandbox && CW < CH * .8 && x1 - x0 > (y1 - y0) * 1.25 ? -Math.PI / 2 : 0); };
+const TURN = { key: '', az: 0 };
+const homeAz = () => {
+  const own = (THEME[G.id] || {}).az; if (own) return own; const [x0, y0, x1, y1] = G.W.bounds;
+  if (G.sandbox || CW > CH * .8 || x1 - x0 < (y1 - y0) * 1.25) return 0;
+  const key = [G.id, CW, CH].join(); // whichever way round shows the room bigger
+  if (TURN.key !== key && R && R.box) { TURN.key = key; const d = [-Math.PI / 2, 0].map(a => { TURN.az = a; return fitPose(roomPoints(), a, CAMV[1].el, 10, clearArea()).dist; }); TURN.az = d[0] < d[1] ? -Math.PI / 2 : 0; }
+  return TURN.az;
+};
 function boxSpot() { // screen-left of the room when there's width to spare, otherwise just in front of it
   const [x0, y0, x1, y1] = G.W.bounds, a = homeAz(), c = Math.cos(a), n = Math.sin(a), w = (x1 - x0) / 2, h = (y1 - y0) / 2;
   const hw = Math.abs(c) * w + Math.abs(n) * h, hf = Math.abs(n) * w + Math.abs(c) * h, skew = Math.min(1, Math.abs(n) * 1.6), wide = CW > CH * 1.05 && !G.sandbox;
-  const l = wide ? hw * (1 - skew * .42) + BOX.w / 2 + 34 : hw - BOX.w / 2 - 2 - skew * hw * .5, f = wide ? hf * (1 - skew * .35) - BOX.d / 2 - 14 : hf + BOX.d / 2 + 30 - skew * hf * .2;
+  const k = boxK(), bw = BOX.w * k, bd = BOX.d * k, l = wide ? hw * (1 - skew * .42) + bw / 2 + 34 * k : hw - bw / 2 - 2 - skew * hw * .5, f = wide ? hf * (1 - skew * .35) - bd / 2 - 14 : hf + bd / 2 + 30 * k - skew * hf * .2;
   return [(x0 + x1) / 2 - c * l + n * f, (y0 + y1) / 2 + n * l + c * f];
 }
-function placeBox() { if (R && R.box) { const [x, y] = boxSpot(); R.box.grp.position.set(x, -7.2, y); R.box.grp.rotation.y = homeAz(); } }
+const boxK = () => (Math.min(CW, CH) < 500 && !G.sandbox ? .74 : 1);
+function placeBox() { if (R && R.box) { const [x, y] = boxSpot(); R.box.grp.scale.setScalar(boxK()); R.box.grp.position.set(x, -7.2, y); R.box.grp.rotation.y = homeAz(); } }
 function boxLabel(c, w, h, line1, line2) {
   c.fillStyle = '#d8ad78'; c.fillRect(0, 0, w, h);
   for (let i = 0; i < 900; i++) { c.fillStyle = Math.random() < .5 ? 'rgba(120,80,40,.06)' : 'rgba(255,240,210,.06)'; c.fillRect(Math.random() * w, Math.random() * h, 3, 1); }
@@ -2704,6 +2755,7 @@ function syncDominoes(doms, sel, bad, loose) {
 }
 
 // ---------- camera ----------
+const COACHED = { playroom: 1, bedroom: 1 };
 const CAMV = [{ name: 'Overhead', el: 1.36 }, { name: 'Angled', el: 0.86 }, { name: 'Low', el: 0.42 }];
 const cam = { tx: 0, ty: 0, tz: 0, dist: 600, az: 0, el: 0.86, view: 1, minD: 60, maxD: 3000 };
 function applyCamera() {
@@ -2716,7 +2768,12 @@ function applyCamera() {
 function clearArea() {
   const s = $('stage').getBoundingClientRect(), b = id => { const e = $(id), r = e.getBoundingClientRect(); return r.height ? r : null; };
   const inMenu = !$('menu').hidden, top = inMenu ? b('mTop') : b('hudTop'), botH = $(inMenu ? 'strip' : 'dock').offsetHeight, H = s.height || 1; // layout heights, so a dock that's sliding away still counts
-  const t = top ? (top.bottom - s.top) / H : 0, m = botH / H;
+  if (CH < 500 && CW > CH) { // phone on its side: tools on the left, Topple on the right, parts along the bottom
+    const w = s.width || 1; if (inMenu) return [-1 + 2 * 250 / w, .97, -1 + 2 * botH / H + .02, .97];
+    const l = $('tools').getBoundingClientRect(), r = $('runBtn').getBoundingClientRect(); return [-1 + 2 * (l.right - s.left + 8) / w, 1 - 2 * (s.right - r.left + 8) / w, -1 + 2 * ($('dockRow1').offsetHeight + 18) / H, .95];
+  }
+  const tip = !inMenu && CW < 560 && COACHED[G && G.id] && !marksOf(G.id).job ? 62 : 0; // leave room for the tip above the scene
+  const t = top ? (top.bottom - s.top + tip) / H : 0, m = botH / H;
   return [-.95, .95, -1 + 2 * m + .03, 1 - 2 * t - .03];
 }
 // Pull back just far enough that every point fits in the clear part of the screen
@@ -2737,7 +2794,7 @@ function roomPoints() {
   if (side) for (const x of [x0, x1]) for (const y of [y0, y1]) P.push([x, 0, y], [x, Math.sin(az) < 0 === (x === x1) ? TALL * .8 : 44, y]);
   else
   for (const x of [x0, x1]) { P.push([x, floorAt(G.W, (x0 + x1) / 2, front + (front > back ? -9 : 9)), front], [x, G.sandbox ? 100 : TALL * .8, back], [x, 0, back], [x, G.W.stairs.length || G.sandbox ? 30 : 44, front]); }
-  if (R.box) { const [bx, by] = boxSpot(), w = BOX.w / 2 + 12, d = BOX.d / 2 + 14; for (const sx of [-1, 1]) for (const sy of [-1, 1]) P.push([bx + sx * w, -5, by + sy * d]); }
+  if (R.box) { const [bx, by] = boxSpot(), w = (BOX.w / 2 + 12) * boxK(), d = (BOX.d / 2 + 14) * boxK(); for (const sx of [-1, 1]) for (const sy of [-1, 1]) P.push([bx + sx * w, -5, by + sy * d]); }
   return P;
 }
 function fitCamera(keepAngles) {
@@ -2775,6 +2832,60 @@ function direct(dt) {
   const a = 1 - Math.exp(-dt * k), b = 1 - Math.exp(-dt * k * .7);
   cam.tx += (goal.tx - cam.tx) * a; cam.ty += (goal.ty - cam.ty) * a; cam.tz += (goal.tz - cam.tz) * a; cam.dist += (goal.dist - cam.dist) * b; cam.az += Math.atan2(Math.sin(goal.az - cam.az), Math.cos(goal.az - cam.az)) * b; cam.el += (goal.el - cam.el) * b;
   applyCamera();
+}
+
+// ---------- phone help ----------
+const TOUCH = !!(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
+const IOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const HOMEAPP = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+// A small tap you can feel. Android vibrates; on iPhones, flipping a native switch gives the system tick (iOS 18 and on);
+// a native wrapper can listen for the 'haptic' message instead.
+const buzz = (() => {
+  let lab = null, last = 0;
+  return (ms = 8) => {
+    if (!SAVE.settings.haptics) return; const now = performance.now(); if (now - last < 28) return; last = now;
+    try {
+      const w = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.haptic; if (w) { w.postMessage(ms); return; }
+      if (navigator.vibrate) { navigator.vibrate(ms); return; }
+      if (!IOS) return;
+      if (!lab) { lab = document.createElement('label'); lab.setAttribute('aria-hidden', 'true'); lab.style.cssText = 'position:fixed;left:-99px;top:0;opacity:0;pointer-events:none'; const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; lab.append(i); document.body.append(lab); }
+      lab.click();
+    } catch (er) { /* no haptics here */ }
+  };
+})();
+// A fingertip hides about five dominoes, so while one is down a loupe shows what's under it, close up.
+const LOUPE = { size: 132, cam: new T3.PerspectiveCamera(30, 1, 4, 3000), at: null, on: false };
+function loupeWanted() { return !!(LOUPE.at && gesture && (gesture.type === 'stroke' || gesture.type === 'aim' || gesture.type === 'drag') && G.mode === 'edit' && CH / (2 * cam.dist * Math.tan(camera.fov * Math.PI / 360)) < 3.4); }
+function drawLoupe() {
+  const el = $('loupe'), want = loupeWanted(); if (!want) { if (LOUPE.on) { el.hidden = true; LOUPE.on = false; } LOUPE.last = null; LOUPE.hx = LOUPE.hy = 0; LOUPE.spot = -1; return; }
+  const [sx, sy] = LOUPE.at; let p = gesture.type === 'stroke' && gesture.L !== 'g' ? [...(planeAt(sx, sy, gesture.z) || [0, 0]), gesture.z] : floorPoint(sx, sy); if (gesture.type === 'aim') { const a = G.gadgets[gesture.gi].aim; if (a) p = a; } if (!p) { el.hidden = true; return; }
+  const S = LOUPE.size, pr = renderer.getPixelRatio(), c = LOUPE.cam, el2 = Math.max(.75, cam.el), d = 118, ce = Math.cos(el2);
+  c.position.set(p[0] + d * Math.sin(cam.az) * ce, p[2] + d * Math.sin(el2), p[1] + d * Math.cos(cam.az) * ce); c.lookAt(p[0], p[2] + 2, p[1]); c.updateMatrixWorld();
+  if (el.width !== Math.round(S * pr)) el.width = el.height = Math.round(S * pr);
+  const arcs = R.topOutlines.visible; renderer.setViewport(0, 0, S, S); renderer.setScissor(0, 0, S, S); renderer.setScissorTest(true); renderer.render(scene, c); renderer.setScissorTest(false); renderer.setViewport(0, 0, CW, CH); R.topOutlines.visible = arcs;
+  const x = el.getContext('2d'), w = el.width; x.drawImage(cv, 0, cv.height - w, w, w, 0, 0, w, w);
+  // beside or above the finger, never where the line is heading
+  const L0 = LOUPE.last || [sx, sy], hx = LOUPE.hx = (LOUPE.hx || 0) * .9 + (sx - L0[0]), hy = LOUPE.hy = (LOUPE.hy || 0) * .9 + (sy - L0[1]), hl = Math.hypot(hx, hy) || 1; LOUPE.last = [sx, sy];
+  const spots = [[sx - S / 2, sy - S - 44, 0, -1], [sx - S - 48, sy - S * .72, -1, 0], [sx + 48, sy - S * .72, 1, 0]], cost = ([a, b, dx, dy], i) => (hx * dx + hy * dy) / hl * 1.2 + (a < 6 || a + S > CW - 6 || b < 6 ? 3 : 0) + (i === LOUPE.spot ? -.6 : 0) + (i ? (dx * (sx - CW / 2) > 0 ? .25 : 0) : 0);
+  let bi = 0; spots.forEach((s, i) => { if (cost(s, i) < cost(spots[bi], bi)) bi = i; }); LOUPE.spot = bi;
+  LOUPE.x = LOUPE.on ? LOUPE.x + (spots[bi][0] - LOUPE.x) * .25 : spots[bi][0]; LOUPE.y = LOUPE.on ? LOUPE.y + (spots[bi][1] - LOUPE.y) * .25 : spots[bi][1]; const lx = LOUPE.x, ly = Math.max(6, LOUPE.y);
+  el.style.transform = `translate(${Math.max(8, Math.min(CW - S - 8, lx)).toFixed(1)}px, ${ly.toFixed(1)}px)`; if (!LOUPE.on) { el.hidden = false; LOUPE.on = true; }
+}
+// Zoomed in and dragging toward the edge: the room slides along under the finger
+function edgePan(dt) {
+  if (!LOUPE.at || !gesture || !/^(stroke|drag|aim)$/.test(gesture.type) || G.mode !== 'edit' || cam.dist > G.home.dist * .86) return;
+  const [sx, sy] = LOUPE.at, a = clearArea(), l = (a[0] + 1) / 2 * CW + 34, r = (a[1] + 1) / 2 * CW - 34, t = (1 - a[3]) / 2 * CH + 34, b = (1 - a[2]) / 2 * CH - 34;
+  const vx = sx < l ? l - sx : sx > r ? r - sx : 0, vy = sy < t ? t - sy : sy > b ? b - sy : 0; if (!vx && !vy) return;
+  const k = dt * 5; panBy([sx, sy], [sx + Math.max(-40, Math.min(40, vx)) * k, sy + Math.max(-40, Math.min(40, vy)) * k]); moveTo(sx, sy, null);
+}
+// Keep it smooth and cool: skip frames when nothing is moving, and drop resolution if the phone can't keep up
+const PACE = { busy: 0, n: 0, slow: 0, fast: 0, max: Math.min(TOUCH ? 2.5 : 2, window.devicePixelRatio || 1), pr: 0 };
+for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'keydown', 'wheel', 'gesturechange']) window.addEventListener(ev, () => { PACE.busy = performance.now(); }, { capture: true, passive: true });
+function setPR(v) { PACE.pr = v; renderer.setPixelRatio(v); if (CW) renderer.setSize(CW, CH, false); }
+function pace(raw) {
+  if (raw > .15 || document.hidden) return; // a hitch or a pause, not a trend
+  if (raw > .0245) PACE.slow++; else PACE.slow = Math.max(0, PACE.slow - 1);
+  if (PACE.slow > 45 && PACE.pr > 1) { PACE.slow = 0; setPR(Math.max(1, PACE.pr - .4)); if (PACE.pr < 1.8 && sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } shadeFor = .5; } }
 }
 
 // ---------- picking ----------
@@ -2829,6 +2940,7 @@ function openRoom(id) {
   $('t2').textContent = sandbox ? 'No goal, no limit, every door open.' : L.goal;
   resize();
   buildRoom3D(W, id); buildProps3D(); buildLabels(); buildPartsBox();
+  TURN.key = ''; placeBox();
   $('hintBtn').hidden = !HINTS[id]; $('resultCard').hidden = true; $('missBar').hidden = true; $('hintBox').hidden = true; $('colorPop').hidden = true;
   setTool('build'); updateHud(); hideAllBars(); buildTray();
   fitCamera(false); for (const s of R.sides) s.h = null; updateWalls(1);
@@ -3003,7 +3115,7 @@ function resize() {
   if (!CW || !CH) return;
   renderer.setSize(CW, CH, false);
   camera.aspect = CW / CH; camera.fov = CW < CH ? 34 : 28; camera.updateProjectionMatrix();
-  if (G && R && R.box) { const turned = was !== (CW > CH * 1.05); placeBox(); if (G.mode === 'edit') fitCamera(!turned); } else if (!G && MENU.on) fitMenu();
+  if (G && R && R.box) { const turned = was !== (CW > CH * 1.05); placeBox(); const moved = Math.abs(cam.dist / G.home.dist - 1) > .03 || Math.hypot(cam.tx - G.home.tx, cam.tz - G.home.tz) > 6; if (G.mode === 'edit' && (turned || !moved)) fitCamera(!turned); } else if (!G && MENU.on) fitMenu();
 }
 
 // ---------- per-frame scene update ----------
@@ -3061,7 +3173,10 @@ function handleRadiusWorld(x, y, z) {
 
 let lastT = performance.now();
 function frame(now) {
-  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  requestAnimationFrame(frame);
+  const still = !gesture && performance.now() - PACE.busy > 1200 && (G ? G.mode === 'edit' && R.moodT <= 0 && !calls.length && !G.cine : true);
+  if (still && ++PACE.n % (G ? 4 : 2)) return; // idle: the rings and the sway don't need every frame
+  const raw = (now - lastT) / 1000, dt = Math.min(still ? 0.1 : 0.05, raw); lastT = now; if (!still) pace(raw);
   if (G && !$('game').hidden) {
     G.time += dt;
     if (G.mode === 'preview' || G.mode === 'run' || G.mode === 'spill') advanceSim(dt);
@@ -3077,11 +3192,12 @@ function frame(now) {
     syncBox();
     updateTargets(currentHits(), playing);
     updateHelpers(playing);
+    { const away = !playing && (Math.abs(cam.dist / G.home.dist - 1) > .04 || Math.hypot(cam.tx - G.home.tx, cam.tz - G.home.tz) > 8 || Math.abs(cam.az - G.home.az) > .06 || Math.abs(cam.el - G.home.el) > .06); if ($('fitBtn').classList.contains('away') !== away) $('fitBtn').classList.toggle('away', away); }
     updateWalls(dt); stepMood(dt); FX.step(dt); stepCallouts(dt);
     if (playing || gesture || G.gadVer !== G.shVer) { shadeFor = .5; G.shVer = G.gadVer; } shadeFor -= dt; renderer.shadowMap.needsUpdate = shadeFor > 0;
+    edgePan(dt); drawLoupe();
     renderer.render(scene, camera);
   } else if (!G && MENU.on) { menuFrame(dt); shadeFor -= dt; renderer.shadowMap.needsUpdate = shadeFor > 0; renderer.render(scene, camera); }
-  requestAnimationFrame(frame);
 }
 
 // ---------- callouts ----------
@@ -3101,6 +3217,7 @@ function drainEvents() {
   const S = G.sim, quiet = G.mode === 'preview';
   for (; G.evp < S.events.length; G.evp++) {
     const e = S.events[G.evp], g = e.g, pan = g ? panOf(g.x, g.y, g.z) : 0;
+    if (e.type === 'target') buzz(20); else if (e.type === 'fire' || e.type === 'bounce') buzz(12);
     if (e.type === 'fall') { const d = S.d[e.i]; Sfx.domino(d.c, panOf(d.x, d.y, d.z), quiet ? .16 : .3); }
     else if (e.type === 'fire') { Sfx.s('creak', .7, g.k === 'trebuchet' ? .75 : 1.05, pan); FX.dust(g.x, g.z + 6, g.y); }
     else if (e.type === 'lift') { for (let k = 0; k < g.power / GADGETS.lift.speed * 11; k++) Sfx.s('ratchet', .22, 1 + k * .02, pan, k / 11); }
@@ -3225,7 +3342,7 @@ function showResult() {
     if (G.dir) { G.dir.focus = null; G.dir.out = { tx: d.x, ty: Math.max(0, d.z) + 6, tz: d.y, dist: Math.min(G.home.dist, 190 * (camera.aspect < 1 ? 1.5 : 1)), az: G.dir.az0, el: .8, k: 3 }; }
     $('missTxt').textContent = r.missing.length === G.W.targets.length ? 'Not this time' : r.missing.length ? `${G.W.targets.length - r.missing.length} of ${G.W.targets.length} done` : 'Wrong order'; $('missBar').hidden = false; Music.jingle(false); return;
   }
-  G.mode = 'done'; toWide(); if (G.dir) { const a = clearArea(); if (CW > 900) a[1] = 1 - 2 * 450 / CW; else a[2] = 0; G.dir.out = { ...fitPose(roomPoints().slice(0, 8), G.dir.az0, G.home.el, G.home.ty, a), k: 2.4 }; }
+  G.mode = 'done'; toWide(); if (G.dir) { const a = clearArea(); if (CW > 900) a[1] = 1 - 2 * 450 / CW; else if (CW > CH) { a[0] = -.98; a[1] = 1 - 2 * 400 / CW; } else a[2] = 0; G.dir.out = { ...fitPose(roomPoints().slice(0, 8), G.dir.az0, G.home.el, G.home.ty, a), k: 2.4 }; }
   const m = SAVE.marks[G.id] || (SAVE.marks[G.id] = {}), before = { ...m }, sc = scoreOf(G.sim), rec = sc > (SAVE.best[G.id] || 0);
   m.job = 1; if (r.all) m.all = 1; if (r.bonus) m.bonus = 1; if (rec) SAVE.best[G.id] = sc; persist();
   $('resBig').textContent = SUCCESS[G.id]; $('resScore').textContent = sc.toLocaleString(); $('resBest').textContent = rec ? 'Your best show here' : `Best ${SAVE.best[G.id].toLocaleString()}`;
@@ -3342,7 +3459,7 @@ function onDown(e) {
   if (G.mode === 'miss') { restand(); return; }
   try { cv.setPointerCapture(e.pointerId); } catch (er) { /* synthetic pointer */ }
   const [sx, sy] = localXY(e);
-  pointers.set(e.pointerId, [sx, sy]);
+  pointers.set(e.pointerId, [sx, sy]); LOUPE.at = e.pointerType === 'touch' && pointers.size === 1 ? [sx, sy] : null;
   if (G.mode !== 'edit') { // while a run plays, fingers steer the camera
     if (G.dir) G.dir.user = true;
     if (pointers.size === 2) startTwoFinger(); else gesture = { type: 'orbit', last: [sx, sy] };
@@ -3361,7 +3478,8 @@ function onDown(e) {
     if (pickReticle(sx, sy) >= 0 || touchGadget(sx, sy) >= 0) { setTool('move', true); onDownMove(sx, sy); return; }
     let fp = floorPoint(sx, sy);
     const hd = rayFrom(sx, sy).intersectObject(R.dom)[0]; // a finger on a domino means that domino, not the floor behind it
-    if (hd && G.layout[hd.instanceId]) { const d = G.layout[hd.instanceId]; fp = [d.x, d.y, layerZ(G.W, d.L, d.x, d.y), d.L || 'g']; }
+    const nd = !hd && e.pointerType === 'touch' ? nearestByScreen(G.layout, sx, sy, 15, d => layerZ(G.W, d.L, d.x, d.y) + DH / 2) : -1, onDom = hd ? hd.instanceId : nd;
+    if (onDom >= 0 && G.layout[onDom]) { const d = G.layout[onDom]; fp = [d.x, d.y, layerZ(G.W, d.L, d.x, d.y), d.L || 'g']; }
     if (!fp) { gesture = { type: 'orbit', last: [sx, sy] }; return; }
     pushUndo();
     const before = G.layout.length, gid = G.nextG++;
@@ -3372,7 +3490,7 @@ function onDown(e) {
     // starting next to the marble: the first domino squares itself up in its path
     const m = G.props.find(p => p.start && (p.L || 'g') === fp[3] && Math.hypot(p.x - fp[0], p.y - fp[1]) < 17);
     const mx = m && m.x + Math.cos(m.a) * 8, my = m && m.y + Math.sin(m.a) * 8;
-    if (hd || !(m && !G.layout.some(d => Math.hypot(d.x - mx, d.y - my) < 5) && g.stroke.startAt(mx, my, m.a))) g.stroke.start(fp[0], fp[1]);
+    if (onDom >= 0 || !(m && !G.layout.some(d => Math.hypot(d.x - mx, d.y - my) < 5) && g.stroke.startAt(mx, my, m.a))) g.stroke.start(fp[0], fp[1]);
     updateHud();
   } else if (G.tool === 'gadget') {
     const fp = floorPoint(sx, sy);
@@ -3418,7 +3536,7 @@ function onDownMove(sx, sy) {
         if (!gesture || gesture.type !== 'tap' || gesture.moved) return;
         const grp = G.layout[di].g; G.sel.clear(); G.selProp = -1;
         G.layout.forEach((d, i) => { if (d.g === grp) G.sel.add(i); });
-        gesture.held = true; try { navigator.vibrate && navigator.vibrate(12); } catch (er) { /* no vibration */ }
+        gesture.held = true; buzz(14);
         updateSelBar();
       }, 380);
     }
@@ -3474,7 +3592,7 @@ function snapTurn(H, da) {
     const st = Math.PI / 12, df = Math.round(da / st) * st - da; if (Math.abs(df) < 3 * Math.PI / 180) best = df;
   }
   const key = best == null ? null : Math.round((da + best) * 1000);
-  if (key != null && key !== H.snapped) { try { navigator.vibrate && navigator.vibrate(8); } catch (er) { /* no vibration */ } }
+  if (key != null && key !== H.snapped) buzz(8);
   H.snapped = key;
   return best == null || H.noSnap ? da : da + best;
 }
@@ -3602,7 +3720,7 @@ function onPlaced(i, g, gid) {
     return;
   }
   const d = G.layout[i], sc = SAVE.settings.color; d.c = sc >= 0 ? sc : i % PAL.length; d.g = gid; d.born = performance.now();
-  Sfx.place(d.c);
+  Sfx.place(d.c); buzz(5);
   updateHud();
   if (SAVE.settings.shaky && Math.random() < 0.014) {
     const near = G.layout.some((o, j) => j !== i && Math.hypot(o.x - d.x, o.y - d.y) < DH + 1);
@@ -3621,6 +3739,7 @@ function eraseAt(sx, sy) {
   if (n) { gesture.removed += n; updateHud(); Sfx.s('click', .2, .8); }
 }
 function startTwoFinger() {
+  LOUPE.at = null;
   if (gesture && gesture.type === 'stroke') {
     const placed = G.layout.length - gesture.before;
     if (placed <= 3) { const u = G.undo.pop(); if (u) { G.layout = u.layout; G.props = u.props; } updateHud(); }
@@ -3629,8 +3748,10 @@ function startTwoFinger() {
   if (gesture && gesture.lp) clearTimeout(gesture.lp);
   const [a, b] = [...pointers.values()];
   if (G.mode === 'edit' && G.tool !== 'erase') {
-    const H = beginHold([[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], a, b]);
-    if (H) {
+    // pinching a piece means fingers close together around it; anything wider is the camera
+    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], gap = Math.hypot(a[0] - b[0], a[1] - b[1]), held = [mid, a, b].some(q => selHit(q[0], q[1]));
+    const near = !!pickAny(mid[0], mid[1]) && gap < 130, busyDrag = gesture && (gesture.type === 'drag' || gesture.type === 'rotate'), H = held || near || busyDrag ? beginHold(held ? [mid, a, b] : [mid]) : null;
+    if (H) { H.gap = gap;
       const fr = fingerFrame(H);
       if (fr) { H.m0 = fr.m; H.ang0 = fr.ang; gesture = { type: 'grip', H }; return; }
       endHold(H);
@@ -3667,11 +3788,16 @@ function onMove(e) {
     if (G.tool === 'erase' && e.pointerType === 'mouse' && G.mode === 'edit') { const fp = floorPoint(sx, sy); G.eraseAt = fp ? [fp[0], fp[1]] : null; if (fp) G.eraseR = handleRadiusWorld(fp[0], fp[2], fp[1]) / 9 * 22; }
     return;
   }
-  pointers.set(e.pointerId, [sx, sy]);
+  pointers.set(e.pointerId, [sx, sy]); if (LOUPE.at) LOUPE.at = [sx, sy];
   if (!gesture) return;
+  moveTo(sx, sy, e);
+}
+function moveTo(sx, sy, e) {
   if (gesture.type === 'grip') {
     if (pointers.size < 2) return;
     const H = gesture.H, fr = fingerFrame(H); if (!fr) return;
+    { const [a, b] = [...pointers.values()], gap = Math.hypot(a[0] - b[0], a[1] - b[1]); // spreading without twisting: they wanted to zoom
+      if (H.gap && Math.abs(H.last || 0) < .22 && Math.abs(Math.log(gap / H.gap)) > .2) { applySel(H.orig, (x, y, a) => [x, y, a]); if (H.orig.gad) { const g = G.gadgets[G.selGad]; g.L = H.orig.L; g.aim = H.orig.aim; G.gadVer++; } H.moved = false; G.dragBad = false; endHold(H); gesture = { type: 'two', d: gap, ang: Math.atan2(b[1] - a[1], b[0] - a[0]), mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; return; } }
     H.da = wrapPi(fr.ang - H.ang0) + (H.turns || 0);
     if (Math.abs(H.da - (H.last || 0)) > Math.PI) { H.turns = (H.turns || 0) + (H.da < (H.last || 0) ? 2 * Math.PI : -2 * Math.PI); H.da = wrapPi(fr.ang - H.ang0) + H.turns; }
     H.last = H.da;
@@ -3691,10 +3817,10 @@ function onMove(e) {
     orbitBy(sx - gesture.last[0], sy - gesture.last[1]); gesture.last = [sx, sy];
   } else if (gesture.type === 'stroke') {
     if (gesture.full) return;
-    const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    const events = e ? (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]) : [null];
     for (const ev of events) {
       if (gesture.full) break;
-      const [ex, ey] = localXY(ev);
+      const [ex, ey] = ev ? localXY(ev) : [sx, sy];
       // follow the finger on the stroke's own surface (a tabletop, or the floor under it)
       let q = null;
       if (gesture.L !== 'g') q = planeAt(ex, ey, gesture.z);
@@ -3755,7 +3881,7 @@ function applySel(orig, f) {
 }
 function onUp(e) {
   if (!pointers.has(e.pointerId)) return;
-  pointers.delete(e.pointerId);
+  pointers.delete(e.pointerId); LOUPE.at = null;
   if (!gesture) return;
   if (gesture.type === 'grip') { endHold(gesture.H); gesture = pointers.size ? { type: 'two', d: 0, ang: 0, mid: [0, 0] } : null; return; }
   if (gesture.type === 'two') { if (pointers.size === 0) gesture = null; return; }
@@ -3767,7 +3893,7 @@ function onUp(e) {
       G.undo.pop(); setTool('move', true); G.sel.add(a); updateSelBar(); return;
     }
     if (g.wasHolding && n0 <= 1 && G.layout.length <= g.before + 1) { const u = G.undo.pop(); G.layout = u.layout; changed(); return; } // that was just a tap to let go
-    if (!g.full && g.stroke.finish()) { try { navigator.vibrate && navigator.vibrate(10); } catch (er) { /* no vibration */ } }
+    if (!g.full && g.stroke.finish()) buzz(12);
     if (G.layout.length === g.before && !g.stroke.nudged) G.undo.pop();
     changed();
   } else if (g.type === 'erase') {
@@ -3920,7 +4046,7 @@ $('colorBtn').addEventListener('click', () => { $('colorPop').hidden = !$('color
 const pct = v => +v === 0 ? 'off' : Math.round(v * 100) + '%';
 function openSheet(id) {
   const s = SAVE.settings; $('spacing').value = s.spacing; spLabel(); $('musicVol').value = s.music ? s.musicVol : 0; $('sfxVol').value = s.sfxVol; $('mvVal').textContent = pct($('musicVol').value); $('svVal').textContent = pct(s.sfxVol);
-  for (const k of ['smart', 'shaky', 'slow', 'follow', 'loose']) $(k).checked = s[k];
+  for (const k of ['smart', 'shaky', 'slow', 'follow', 'loose', 'haptics']) $(k).checked = s[k];
   $('clearBtn').textContent = 'Clear this room'; $('clearBtn').dataset.arm = ''; $('clearBtn').hidden = !G; renderTricks(); $(id).hidden = false; $(id).querySelector('.close').focus({ preventScroll: true });
 }
 $('setBtn').addEventListener('click', () => { if (G.mode === 'edit') openSheet('settings'); });
@@ -3929,7 +4055,7 @@ document.querySelectorAll('.scrim').forEach(s => { s.addEventListener('click', e
 window.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.scrim').forEach(s => { s.hidden = true; }); });
 function spLabel() { const v = +$('spacing').value; $('spVal').textContent = `${v.toFixed(1)} cm`; }
 $('spacing').addEventListener('input', () => { SAVE.settings.spacing = +$('spacing').value; spLabel(); persist(); });
-for (const k of ['smart', 'shaky', 'slow', 'follow', 'loose']) $(k).addEventListener('change', e => { SAVE.settings[k] = e.target.checked; persist(); if (G) updateHud(); });
+for (const k of ['smart', 'shaky', 'slow', 'follow', 'loose', 'haptics']) $(k).addEventListener('change', e => { SAVE.settings[k] = e.target.checked; if (k === 'haptics') buzz(12); persist(); if (G) updateHud(); });
 $('sfxVol').addEventListener('input', () => { const v = +$('sfxVol').value; SAVE.settings.sfxVol = v; Sfx.volume(v); $('svVal').textContent = pct(v); persist(); }); $('sfxVol').addEventListener('change', () => Sfx.domino(2, 0, .4));
 $('musicVol').addEventListener('input', () => {
   const v = +$('musicVol').value; SAVE.settings.music = v > 0; if (v > 0) SAVE.settings.musicVol = v; $('mvVal').textContent = pct(v); persist();
@@ -3937,7 +4063,7 @@ $('musicVol').addEventListener('input', () => {
 });
 // browsers only allow sound after a tap or key press, so it all starts on the first one
 let armed = true;
-function firstGesture() { Sfx.start(); if (!armed) return; armed = false; Sfx.volume(SAVE.settings.sfxVol); if (SAVE.settings.music && SAVE.settings.musicVol > 0) Music.start(SAVE.settings.musicVol); }
+function firstGesture() { Sfx.start(); Music.wake(); if (!armed) return; armed = false; Sfx.volume(SAVE.settings.sfxVol); if (SAVE.settings.music && SAVE.settings.musicVol > 0) Music.start(SAVE.settings.musicVol); }
 for (const ev of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(ev, firstGesture, true);
 let clearTimer = 0;
 $('clearBtn').addEventListener('click', () => {
@@ -3963,10 +4089,26 @@ cv.addEventListener('pointerdown', e => { if (!G) menuDown = localXY(e); });
 cv.addEventListener('pointerup', e => { if (G || !menuDown) return; const [x, y] = localXY(e), d = Math.hypot(x - menuDown[0], y - menuDown[1]); menuDown = null; const id = d < 12 && menuPick(x, y); if (id) goRoom(id); });
 cv.addEventListener('pointermove', e => { if (G || e.pointerType !== 'mouse' || !MENU.on) return; const [x, y] = localXY(e); MENU.hover = menuPick(x, y); cv.style.cursor = MENU.hover ? 'pointer' : ''; document.querySelectorAll('#strip .card').forEach((c, i) => c.classList.toggle('hot', !!MENU.hover && LEVELS[i] && LEVELS[i].id === MENU.hover)); });
 
+// ---------- living inside Safari ----------
+// no page zoom, no swipe-back from the edge mid-drag, no text loupe or callouts
+document.addEventListener('gesturestart', e => e.preventDefault());
+cv.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+document.addEventListener('dblclick', e => e.preventDefault());
+// iOS can drop a page in the background without warning, so write the save at once and come back to the same room
+const flush = () => { if (G) saveLayout(); clearTimeout(saveTimer); try { localStorage.setItem(KEY, JSON.stringify(SAVE)); if (G) sessionStorage.setItem('topple-room', G.id); else sessionStorage.removeItem('topple-room'); } catch (e) { /* storage unavailable */ } };
+window.addEventListener('pagehide', flush);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else { lastT = performance.now(); PACE.busy = lastT; shadeFor = Math.max(shadeFor, .3); } });
+let lost = false;
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; flush(); if (!document.hidden) setTimeout(() => location.reload(), 400); });
+document.addEventListener('visibilitychange', () => { if (lost && !document.hidden) location.reload(); });
+$('installTip').hidden = !(IOS && !HOMEAPP && window.top === window);
+document.documentElement.classList.toggle('touch', TOUCH);
+
 // ---------- boot ----------
 new ResizeObserver(() => resize()).observe($('stage'));
 function start(data) {
-  syncColor();
+  syncColor(); setPR(PACE.max);
+  if (!(data && data.room)) { try { const r = sessionStorage.getItem('topple-room'); if (r && (r === SANDBOX_ID || levelDef(r))) data = { room: r }; } catch (e) { /* storage unavailable */ } }
   if (data && data.room) { resize(); openRoom(data.room); } else openMenu();
   $('load').hidden = true;
   requestAnimationFrame(frame);
@@ -3978,5 +4120,6 @@ if (HOT && HOT.ready) HOT.ready(start); else start((HOT && HOT.data) || {});
 })();
 
 </script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>

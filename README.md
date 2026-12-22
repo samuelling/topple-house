@@ -30,6 +30,15 @@ Each room has three dominoes to earn, in any order and over as many runs as you 
 - **Camera**: two fingers pan, pinch and turn; drag empty space to orbit. On a computer, right-drag and scroll.
 - The cardboard **parts box** beside each room holds what's left; tap a part to pick it up.
 
+## On an iPhone
+
+- **Loupe**: a fingertip hides about five dominoes, so while you draw, move or aim by touch, a magnifier shows what's under it. It keeps out of the line's way.
+- **Two layouts**: upright, controls sit along the bottom; on its side, tools go under the left thumb and Topple under the right.
+- **Zoomed in**, dragging near the edge slides the room along. Two fingers grip a piece only when they're close together around it; spreading them zooms.
+- **Add to Home Screen** (Safari's Share menu) opens it full screen, and it works offline (`manifest.webmanifest`, `sw.js`).
+- **Haptics** use the system tick of a native switch (`<input switch>`), since iOS Safari has no vibration API. A native wrapper can listen for `webkit.messageHandlers.haptic` instead.
+- **Battery and memory**: frames are skipped when nothing moves, resolution steps down if frames run long, textures are freed between rooms, and the save is written the moment the page is hidden so a purged tab reopens where you were.
+
 ## Music
 
 An original lo-fi chillhop soundtrack in the spirit of late-90s French space pop: a warm analog-style bass, strummed Rhodes chords, a gliding synth lead with vibrato, a chorused string-machine pad, a soft bell arpeggio, a dusty boom-bap kit at 84 BPM with swing, vinyl crackle and a dark repeating echo.
@@ -51,7 +60,7 @@ build.py        assembles everything into index.html
 tools/          headless solvers used to tune the rooms
 ```
 
-Rebuild with `python3 build.py` after editing anything in `src/`.
+Rebuild with `python3 build.py` after editing anything in `src/`. It also writes `sw.js`, stamped with the new version so home-screen copies update. `python3 build.py other.html` adds a copy without the offline parts, for hosting elsewhere.
 
 Rooms are drawn up in real centimetres and shrunk by `ROOM_SCALE` (0.75) so the dominoes read big in them. Each room's `THEME` in `art.js` sets its colours, wallpaper and time of day, and an optional `after` for the light once the job is done. Walls that face the camera drop out of the way. Static furniture is merged per material, and shadows only redraw when something moves.
 
