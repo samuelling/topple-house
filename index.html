@@ -3423,7 +3423,7 @@ const isEmpty = id => !(SAVE.layouts[id] || []).length && !(SAVE.layouts[id + ':
 function lessonFor(id) {
   if (!isEmpty(id)) return null;
   if (id === 'playroom') return !SAVE.learned.mission && !marksOf(id).job ? 'mission' : null;
-  return (id === SANDBOX_ID || roomOf(id) !== id) && !SAVE.learned.free && !Object.keys(SAVE.chain).length ? 'free' : null;
+  return roomOf(id) !== id && !SAVE.learned.free && !Object.keys(SAVE.chain).length ? 'free' : null;
 }
 // replaying a lesson borrows the room: whatever was standing there is put aside and comes back afterwards
 const PARTS = ['', ':gad', ':props'];
@@ -3505,7 +3505,8 @@ function renderMenu() {
     b.addEventListener('click', () => goRoom(key)); b.addEventListener('pointerenter', () => { MENU.hover = id; }); b.addEventListener('pointerleave', () => { MENU.hover = null; }); host.append(b);
   }
   if (next) { const c = host.children[LEVELS.indexOf(next)]; host.scrollLeft = Math.max(0, c.offsetLeft - 40); $('playNext').textContent = LEVELS.indexOf(next) === 0 && !nMarks(next.id) ? 'Start in the playroom' : `Next: ${next.name}`; } else $('playNext').textContent = 'Open the whole house';
-  $('playNext').onclick = () => goRoom(next ? next.id : SANDBOX_ID);
+  const first = free && lessonFor(FREE + 'playroom'); if (first) $('playNext').textContent = 'Start in the playroom'; // the lesson is easier to follow in one room than in seven
+  $('playNext').onclick = () => goRoom(next ? next.id : first ? FREE + 'playroom' : SANDBOX_ID);
   if (free) { const all = LEVELS.map(l => FREE + l.id).concat(SANDBOX_ID), top = Math.max(0, ...all.map(k => SAVE.chain[k] || 0)); $('tally').textContent = top ? `Longest chain so far: ${top.toLocaleString()} dominoes` : ''; return; }
   const tot = LEVELS.reduce((s, l) => s + nMarks(l.id), 0); $('tally').textContent = `${tot} of ${LEVELS.length * 3} dominoes earned, ${Object.keys(SAVE.tricks).length} of ${Object.keys(TRICKS).length} tricks found`;
 }
