@@ -4,6 +4,7 @@
 src/page.html  markup and styles, with /*__ENGINE__*/ and /*__UI3D__*/ slots
 src/engine.js  physics, rooms and gadgets (no DOM; also runs under Node for the tools)
 src/art.js     the look: themes, textures, furniture, walls, light, particles
+src/nextdoor.js  the same for the house next door: furniture and targets of its six rooms
 src/ui.js      three.js scene, touch controls and game flow (/*__ART__*/ slot)
 src/music.js   the soundtrack: synthesised instruments and a swing sequencer
 src/sfx.js     sound effects; every domino colour is a note
@@ -16,7 +17,7 @@ src = root / 'src'
 page = (src / 'page.html').read_text()
 engine = (src / 'engine.js').read_text()
 engine = engine[:engine.index('// ===ENGINE END===')]
-ui = (src / 'ui.js').read_text().replace('/*__ART__*/', (src / 'art.js').read_text())
+ui = (src / 'ui.js').read_text().replace('/*__ART__*/', (src / 'art.js').read_text() + (src / 'nextdoor.js').read_text())
 music = (src / 'music.js').read_text()
 body = page.replace('/*__ENGINE__*/', engine).replace('/*__MUSIC__*/', music).replace('/*__SFX__*/', (src / 'sfx.js').read_text()).replace('/*__UI3D__*/', ui)
 

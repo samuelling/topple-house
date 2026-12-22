@@ -1,6 +1,6 @@
 # Topple House
 
-A 3D domino-toppling game set in a model house. Each room is a puzzle with a job to do: lay lines of dominoes across the floor and up on the furniture, drop them off table edges, and send marbles around with catapults, trebuchets, ramps, pulley lifts and trampolines. The menu is the house itself: finished rooms light up with your builds standing in them. The whole house is also a sandbox with every door open.
+A 3D domino-toppling game set in a model house. Each room is a puzzle with a job to do: lay lines of dominoes across the floor and up on the furniture, drop them off table edges, and send marbles around with catapults, trebuchets, ramps, pulley lifts, trampolines, a wind-up toy truck and firecrackers. The menu is the house itself: finished rooms light up with your builds standing in them. There are two houses, and each is also a sandbox with every door open.
 
 Play it at **https://linglab.org/topple-house/**, or open `index.html` directly in a browser. It's touch-first and works on a phone.
 
@@ -17,15 +17,28 @@ Play it at **https://linglab.org/topple-house/**, or open `index.html` directly 
 | Study | Knock the trophy off the top shelf | Contraption | The room brightens |
 | Whole house | Sandbox | | |
 
+**Next door** (the button beside Missions and Freestyle) has six bigger, stranger rooms. Each has at least three solutions that hit the targets in different ways, and `tools/nextdoor.js` proves them.
+
+| Room | Job | Bonus trick | When it's done |
+| --- | --- | --- | --- |
+| Garage | Flatten the paint cans and hit the door button. Dominoes won't stand on the oil | Stunt jump: get the truck off the ground | Paint everywhere, and the van's headlights come on |
+| Garden | Knock down three gnomes: in the sandpit, on the picnic table, up the treehouse | Big bang: ten dominoes with one firecracker | Golden hour |
+| Attic | Drum, then cymbal, then gong | Chain reaction: one firecracker sets off another | Stage light |
+| Party room | Start the record, squash the cake, burst the piñata | Double bounce: one marble, two trampolines | The dance floor wakes up |
+| Laboratory | Red, yellow, then blue lever, around the acid | Mad machine: four different gadgets | Whoever is on the slab sits up and waves |
+| Rooftop | Open the valve and release the clamp (either order), then hit the rocket across the gap | Domino effect: 120 in one run | Liftoff |
+| Whole house | Sandbox | | |
+
 **Freestyle**, the switch above the room list, opens any of these with no goal, every part and up to 3,000 dominoes. The starting marble moves too: tap it, then drag it anywhere, furniture included. Freestyle builds are saved separately from missions, and each room remembers its longest chain.
 
-Each room has three dominoes to earn, in any order and over as many runs as you like: finish the job, make every domino fall, and pull off the bonus trick. There's no prize for using fewer. Runs score 10 a domino, 250 a trick and 500 a target, and the 12 tricks fill a trick book.
+Each room has three dominoes to earn, in any order and over as many runs as you like: finish the job, make every domino fall, and pull off the bonus trick. There's no prize for using fewer. Runs score 10 a domino, 250 a trick and 500 a target, and the 18 tricks fill a trick book.
 
 ## Controls
 
 - **Build**: drag to lay a line on the floor or any tabletop with a dashed edge. Lines steer like a car, so they never kink too sharply to fall. Starting beside the marble squares the first domino up to it; letting go just short of a target, gadget or table edge finishes the line. Start on a domino to branch off it; tap one to pick it up.
 - **Linked**: the game quietly plays the run after every change. Dominoes it won't reach turn pale, and a cross marks where one that falls off the furniture will land.
 - **Gadgets**: drag one out of the tray (or tap it, then tap the room). Catapults and trebuchets throw to wherever you drop their ring; the ring turns green on a target, red when the shot can't be made.
+- **Truck and firecracker**: the truck drives straight ahead when something hits it, over things dominoes won't stand on, and jumps if there's a ramp in its way. The firecracker's ring shows how far its blast reaches, up onto furniture too.
 - **Turn a piece**: two fingers on it and twist; on a computer `[` / `]`, option-scroll, or a trackpad twist in Safari.
 - **Preview** is a double-speed test. **Topple** is the show: the camera rides along (touch to take over), hits play in slow motion, and it counts. After a miss the camera goes to where the run stopped and says why.
 - **Colours**: every domino colour is a note, so the order you lay them is the tune the line plays.
@@ -68,6 +81,7 @@ Music starts on your first tap (browsers block sound before that). The note butt
 ```
 src/engine.js   physics, rooms, gadgets, tricks, line drawing, the silent check: plain JS, no DOM
 src/art.js      the look: themes, textures, furniture, walls, light and particles (three.js r128)
+src/nextdoor.js the look of the six rooms next door
 src/ui.js       game flow, camera, touch input, menu
 src/music.js    the soundtrack
 src/sfx.js      sound effects
@@ -87,7 +101,7 @@ Units are centimetres and seconds. Dominoes are 8 × 4 × 1.2 cm.
 - A falling domino is a rigid slab pivoting on its front bottom edge (φ̈ = 3g/2H · sin φ). Its top edge sweeps forward, and anything it meets within a strip slightly wider than the domino gets toppled, nudged or triggered. Chains run at about 0.9 m/s, and gaps longer than a domino is tall break them.
 - Surfaces are layers: the floor (including the stepped stairs) plus every furniture top. Dominoes only interact with others on the same layer. On a tabletop, once a falling domino's centre of mass passes the edge it tumbles off as a free body and knocks whatever it lands on.
 - Marbles and the toilet roll are full 3D balls: gravity, bouncing landings, rolling friction, falling off ledges and down stairs, and full-height walls (the walls are only drawn cut away).
-- Catapults and trebuchets (launching from 9 and 46 cm up) fire when any falling domino or ball hits them. Each throw is solved from the aim point: the launcher faces it and picks the arc (from a preferred list of angles) whose parabola lands the marble there without clipping walls or furniture, then the marble flies with the normal ball physics. Ramps are sloped support surfaces with a rolling-ball acceleration of 5/7·g·sinθ·cosθ. Lifts rise at 55 cm/s and push their marble off at 70 cm/s. Trampolines relaunch a landing marble at 66°. Every arc preview runs the same ball physics.
+- Catapults and trebuchets (launching from 9 and 46 cm up) fire when any falling domino or ball hits them. Each throw is solved from the aim point: the launcher faces it and picks the arc (from a preferred list of angles) whose parabola lands the marble there without clipping walls or furniture, then the marble flies with the normal ball physics. Ramps are sloped support surfaces with a rolling-ball acceleration of 5/7·g·sinθ·cosθ. Lifts rise at 55 cm/s and push their marble off at 70 cm/s. Trampolines relaunch a landing marble at 66°, at full spring the first time and 60% as much each time the same marble comes back, so nothing bounces for ever. The truck is a ball with a motor: it holds 125 cm/s for as far as it's wound, carries a ramp's slope into a jump, and stops against anything solid. A firecracker burns for 0.8 s, then topples, pushes and triggers everything inside its radius, measured in 3D. Every arc preview runs the same ball physics.
 
 ### Adding a gadget
 
@@ -98,12 +112,14 @@ Gadgets live in the `GADGETS` registry in `src/engine.js`: footprint, base heigh
 - `stepBall` / `gadgetSurface` – how marbles collide with it or roll on it
 - `predictArc` – the dotted preview
 
-In `ui.js`, `buildGadgetMesh` builds the model and `animateGadget` moves it during a run. Planned additions follow the same pattern: a **fuse and firecracker** (a burning fuse lit by a domino, then an explosion impulse that knocks everything in a radius), a **mousetrap** (snaps when touched and flings what's on its bar), and a **wind-up toy truck** (a driven roller that carries a marble or pushes dominoes along its heading).
+In `ui.js`, `buildGadgetMesh` builds the model and `animateGadget` moves it during a run. Next on the list: a **mousetrap** that snaps when touched and flings what's on its bar.
 
 ### Tools
 
 ```
 node tools/solve.js   # plays a full solution (job, everything falls, bonus) through every room
+node tools/nextdoor.js # the same next door, with at least two different ways to win each room (add a room's name to check just that one)
+node tools/bounce.js  # drops marbles on trampolines all over every room and checks that none gets stuck
 node tools/aim.js     # from every floor spot, aim each launcher at each goal and count hits
 ```
 

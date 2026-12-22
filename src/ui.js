@@ -2,11 +2,12 @@
 'use strict';
 const PAL = ['#ee4b35', '#ff9a2e', '#ffd02e', '#2fb36d', '#2f86e0', '#8d55d6'];
 const NAMES = ['Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Violet'];
-const SUCCESS = { playroom: 'Timber!', bedroom: 'Good morning!', living: 'Lights out.', kitchen: 'Breakfast is served.', bathroom: 'Splashdown!', hallway: 'Ding-dong!', study: 'Trophy toppled!' };
-const SANDBOX_ID = 'house';
+const SUCCESS = { playroom: 'Timber!', bedroom: 'Good morning!', living: 'Lights out.', kitchen: 'Breakfast is served.', bathroom: 'Splashdown!', hallway: 'Ding-dong!', study: 'Trophy toppled!',
+  garage: 'Open sesame!', garden: 'Gnome, sweet gnome.', attic: 'What a racket!', party: 'Surprise!', lab: 'It\'s alive!', roof: 'We have liftoff!' };
+// Two houses. Each has a sandbox of its own ('house', 'nextdoor') with every inside door open.
+const isHouse = id => !!HOUSES[id], houseOf = id => isHouse(id) ? id : Object.keys(HOUSES).find(h => HOUSES[h].includes(roomOf(id))) || 'house';
 // Every room can also be opened in freestyle ('free:bedroom'): the same room with no goal, its own saved build, and as many parts as you like.
-const FREE = 'free:', roomOf = id => id.startsWith(FREE) ? id.slice(FREE.length) : id, knownRoom = id => id === SANDBOX_ID || !!levelDef(roomOf(id));
-const ALL_ROOMS = ['bedroom', 'hallway', 'bathroom', 'living', 'kitchen', 'study', 'playroom'];
+const FREE = 'free:', roomOf = id => id.startsWith(FREE) ? id.slice(FREE.length) : id, knownRoom = id => isHouse(id) || !!levelDef(roomOf(id));
 const HINTS = {
   playroom: ['Start your line right in front of the marble. The first domino squares itself up.', 'Lines bend, so go round the beanbag. Let go just short of the tower and the line finishes itself.', 'For the third domino, start a second line on top of an existing domino, and run it somewhere far from the first.'],
   bedroom: ['The bell is up on the nightstand, so a line on the floor can\'t reach it. Drag the catapult into the room and it aims itself at the bell.', 'Run a line from the marble into the catapult. Any side of it works.', 'For the third domino, drag the catapult\'s ring onto a trampoline next to the nightstand, and point the trampoline at the bell.'],
@@ -15,6 +16,12 @@ const HINTS = {
   bathroom: ['Dominoes won\'t stand on the bath mat, but the toilet roll rolls. Knock it toward the tub.', 'For the third domino, leave the roll alone and lob a marble over the mat with the catapult.'],
   hallway: ['Lines run down the stairs by themselves: the spacing stretches for you.', 'The doorbell is on the wall, so finish with a catapult aimed at it.', 'For the third domino you need sixty in one run. Two lines down the stairs will do it.'],
   study: ['The marble rolls off the desk and lands on the floor. Start a line where it lands.', 'Run the line into the pulley lift. Set the lift a little higher than the top shelf and point its arrow at the trophy.', 'For the third domino, catch the marble on the ramp first, with its high end against the desk.'],
+  garage: ['Dominoes won\'t stand on the oil, but the toy truck drives straight through it. Put it at the end of a line, pointing at the paint cans.', 'There\'s more than one way to the cans: the truck over the oil, a throw across it, or a long line all the way round the van.', 'The door button is high on the wall. Throw a marble at it, or send the truck up the ramp and into it.', 'For the third domino, the truck has to leave the ground. Point it at the low end of the ramp.'],
+  garden: ['Nothing stands in the sandpit. A truck, a throw or a firecracker close to the edge will all get the digging gnome.', 'The picnic table and the treehouse are both in reach of the catapult and the pulley lift, so choose who gets which.', 'For the third domino, stand ten or more dominoes close round the firecracker.'],
+  attic: ['Drum, cymbal, gong. Whatever has to come later needs the longer line.', 'The cymbal can be reached by the catapult, by the lift, or by a firecracker beside the crate. So can the gong, with a bit more height.', 'For the third domino, stand one firecracker on the trunk inside the ring of another one on the floor. The first sets off the second.'],
+  party: ['The piñata hangs over the dance floor. Throw a marble at it, bounce one off a trampoline, or jump the truck into it.', 'To jump the truck, put it in front of the ramp\'s low end and raise the ramp until it gets there.', 'The record and the cake are both up on tables: the lift, the catapult and a stunt jump can each take one.', 'For the third domino, one marble has to bounce on two trampolines. Aim the catapult at the first, and point the first at the second.'],
+  lab: ['Red, then yellow, then blue. Give each one a longer line than the last.', 'The truck drives through the acid, which is a short cut to the red lever.', 'Yellow is up on the lab bench and blue is on top of the machine. The lift, the catapult, a firecracker and the trebuchet can each take one.', 'For the third domino, set off four different gadgets in one run.'],
+  roof: ['Nothing stands in the gap. The trebuchet throws right over it, and the truck can jump it off a ramp.', 'The fuel valve and the clamp can go in either order, as long as both go before the rocket.', 'For the third domino you need a hundred and twenty in one run. Throw a marble across the gap and start a second line on the far roof.'],
 };
 const $ = id => document.getElementById(id);
 const REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -79,7 +86,8 @@ const MARBLE_MAT = () => { if (!MAT.marble) { const t = canvasTex('marble', 256,
 function makeBallMesh(k, r) {
   const o = { k, grp: new T3.Group(), spin: new T3.Group() };
   o.grp.add(o.spin); R.group.add(o.grp);
-  if (k === 'roll') {
+  if (k === 'truck') { truckModel(o.spin, o); o.spin.position.y = -r; o.grp.traverse(n => { if (n.isMesh) n.castShadow = n.receiveShadow = true; }); }
+  else if (k === 'roll') {
     const roll = new T3.Mesh(new T3.CylinderGeometry(r, r, 10, 28, 1, true), new T3.MeshStandardMaterial({ color: lin('#fbfaf6'), roughness: .95, side: T3.DoubleSide }));
     roll.rotation.x = Math.PI / 2; roll.castShadow = true; o.spin.add(roll);
     const core = new T3.Mesh(new T3.CylinderGeometry(r * .38, r * .38, 10.2, 18, 1, true), new T3.MeshStandardMaterial({ color: lin('#b9a98c'), side: T3.DoubleSide }));
@@ -92,7 +100,7 @@ function makeBallMesh(k, r) {
 }
 // balls: in edit mode the room's props, while playing every ball in the simulation (thrown ones too)
 function syncBalls(list, playing) {
-  while (R.balls.length < list.length) { const b = list[R.balls.length]; R.balls.push(makeBallMesh(b.k, b.r)); }
+  for (let i = 0; i < list.length; i++) if (!R.balls[i] || R.balls[i].k !== list[i].k) { if (R.balls[i]) R.group.remove(R.balls[i].grp); R.balls[i] = makeBallMesh(list[i].k, list[i].r); } // (what was a marble last time can be a truck now)
   R.balls.forEach((o, i) => {
     const b = list[i];
     o.grp.visible = !!b; if (!b) { o.last = null; return; }
@@ -100,6 +108,9 @@ function syncBalls(list, playing) {
     const prev = o.last || [b.x, b.y];
     o.grp.position.set(b.x, z, b.y);
     const dx = b.x - prev[0], dy = b.y - prev[1], dist = Math.hypot(dx, dy);
+    if (b.k === 'truck') { // nose follows the slope or the flight
+      o.tilt = (o.tilt || 0) + ((b.pitch || 0) - (o.tilt || 0)) * .25; o.grp.rotation.set(0, -b.a, 0); o.spin.rotation.z = o.tilt; const on = b.drive > 0; for (const w of o.wheels) w.rotation.z -= on ? .5 : dist / 2.1; o.key.rotation.x += on ? .35 : 0; if (on && b.ground && Math.random() < .3) FX.smoke(b.x - Math.cos(b.a) * 9, z - b.r + 1, b.y - Math.sin(b.a) * 9, 1, 8, '#efe8e0', 1); o.last = [b.x, b.y]; return;
+    }
     if (dist > 0.01) { o.grp.rotation.y = -Math.atan2(dy, dx); o.spin.rotation.z -= dist / b.r; }
     else if (!playing) { o.grp.rotation.y = -(b.a || 0); o.spin.rotation.z = 0; }
     o.last = [b.x, b.y];
@@ -139,7 +150,7 @@ function boxLabel(c, w, h, line1, line2) {
   c.fillStyle = 'rgba(60,35,18,.85)'; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.font = '700 54px "Dela Gothic One", Impact, sans-serif'; c.fillText('TOPPLE HOUSE', w / 2, h * .38);
   c.font = '600 34px Figtree, system-ui, sans-serif'; c.fillText(line1, w / 2, h * .66);
-  if (line2) { c.font = '500 26px Figtree, system-ui, sans-serif'; c.fillText(line2, w / 2, h * .84); }
+  if (line2) { c.font = '500 26px Figtree, system-ui, sans-serif'; c.fillText(line2, w / 2, h * .84, w - 60); }
 }
 function buildPartsBox() {
   const grp = new T3.Group(); R.group.add(grp);
@@ -224,7 +235,7 @@ function takeFromBox(p) {
 
 function buildGadgetMesh(gd) {
   const S = GADGETS[gd.k], grp = new T3.Group();
-  const wd = WOODS && wood('honey', .4), dark = paint({ catapult: '#d9472f', trebuchet: '#2f6fb0', ramp: '#3f8f6a', lift: '#7a4fae', trampoline: '#2a2f38' }[gd.k], .35), metal = chrome();
+  const wd = WOODS && wood('honey', .4), dark = paint({ catapult: '#d9472f', trebuchet: '#2f6fb0', ramp: '#3f8f6a', lift: '#7a4fae', trampoline: '#2a2f38', truck: '#e8402e', cracker: '#d3322b' }[gd.k], .35), metal = chrome();
   const o = { grp, k: gd.k, kind: S.kind };
   const ammoAt = (parent, x, y) => { const m = new T3.Mesh(new T3.SphereGeometry(2.2, 16, 12), MARBLE_MAT()); m.position.set(x, y, 0); parent.add(m); o.ammo = m; };
   if (S.kind === 'launcher') {
@@ -289,13 +300,39 @@ function buildGadgetMesh(gd) {
     const sh = new T3.Shape(); sh.moveTo(7, 0); sh.lineTo(-2, 4.5); sh.lineTo(0, 0); sh.lineTo(-2, -4.5); sh.lineTo(7, 0);
     const arrow = new T3.Mesh(new T3.ShapeGeometry(sh), mat('#ffd05a', { side: T3.DoubleSide })); arrow.rotation.x = -Math.PI / 2; arrow.position.y = S.base - .5; grp.add(arrow);
     o.mat = matM; o.arrow = arrow;
+  } else if (S.kind === 'truck') { truckModel(grp, o); }
+  else if (S.kind === 'boom') {
+    const red = paint('#d3322b', .35), gold = brass();
+    for (const [x, z] of [[-1.9, -1.1], [1.9, -1.1], [0, 2.1]]) { cyl(grp, 1.8, 1.8, 7.4, x, 3.9, z, red, 18); for (const y of [.6, 7.4]) cyl(grp, 1.95, 1.95, .8, x, y, z, gold, 18); }
+    const band = new T3.Mesh(new T3.TorusGeometry(3.5, .55, 8, 28), paint('#fff3da')); band.rotation.x = Math.PI / 2; band.position.y = 4; grp.add(band);
+    const wick = new T3.Mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3([[0, 7.6, 0], [.4, 9.6, 0], [2.2, 10.6, .4], [3, 12.2, .4]].map(p => new T3.Vector3(...p))), 12, .28, 6), cloth('#f4e6c4')); grp.add(wick); mergeStatic(grp);
   }
   grp.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
   return o;
 }
+// a wind-up tipper truck, nose along +x, wheels on the ground at y = 0
+let TRUCK = null; // built once, then copied: a dozen of these can be on the floor
+function truckModel(host, o) {
+  if (!TRUCK) TRUCK = makeTruck(); const t = TRUCK.clone(); host.add(t); o.wheels = t.children.filter(c => c.name === 'wheel'); o.key = t.children.find(c => c.name === 'key');
+}
+function makeTruck() {
+  const grp = new T3.Group();
+  const red = paint('#e8402e', .25), yel = paint('#ffc72e', .3), blk = paint('#23252d', .7), wh = paint('#fff6e4', .3), gl = mat('#9fdcf2', { roughness: .1 });
+  box(grp, 16.4, 1.6, 6, 0, 3, 0, blk, true, .5); box(grp, 5.4, 3.4, 7.6, 5.2, 5, 0, red, true, .9); box(grp, 3.8, 3.2, 7, 4.2, 7.9, 0, red, true, .9); box(grp, .5, 2, 5.6, 6.1, 7.9, 0, gl, true, .1); for (const z of [-3.6, 3.6]) box(grp, 2.4, 1.9, .3, 4.3, 7.9, z, gl, true, .1);
+  box(grp, 9.6, 1, 8, -3, 4.4, 0, yel, true, .4); for (const z of [-3.7, 3.7]) box(grp, 9.6, 3.2, .8, -3, 6.2, z, yel, true, .3); box(grp, .8, 4.4, 8, 1.6, 6.6, 0, yel, true, .3); box(grp, .8, 2.8, 8, -7.6, 6, 0, yel, true, .3);
+  for (const z of [-2.4, 2.4]) ball(grp, .8, 8, 4.8, z, glow('#fff1c0', .8), .5, 1, 1, 10); box(grp, .8, 1.3, 7.8, 8.2, 2.8, 0, wh, true, .3);
+  for (const x of [5, -5]) for (const z of [-3.9, 3.9]) { const w = new T3.Group(); w.name = 'wheel'; w.userData.live = true; w.position.set(x, 2.1, z); grp.add(w); const t = cyl(w, 2.1, 2.1, 1.7, 0, 0, 0, blk, 20); t.rotation.x = Math.PI / 2; const h = cyl(w, 1.1, 1.1, 1.9, 0, 0, 0, wh, 8); h.rotation.x = Math.PI / 2; mergeStatic(w); }
+  const key = new T3.Group(); key.name = 'key'; key.userData.live = true; key.position.set(-8.6, 5.6, 0); grp.add(key); const st = cyl(key, .3, .3, 1.8, 0, 0, 0, brass(), 8); st.rotation.z = Math.PI / 2; for (const y of [-1, 1]) { const t = new T3.Mesh(new T3.TorusGeometry(.95, .34, 8, 16), brass()); t.rotation.y = Math.PI / 2; t.position.set(-1.1, 0, y * 1); key.add(t); } mergeStatic(key);
+  mergeStatic(grp); grp.traverse(n => { if (n.isMesh) n.castShadow = n.receiveShadow = true; }); return grp;
+}
 // per-kind animation while a run plays (t = seconds since the gadget went off, or -1)
 function animateGadget(o, gd, sg, t) {
   const S = GADGETS[gd.k];
+  if (o.kind === 'truck' || o.kind === 'boom') { // the truck has driven off, or the firecracker has gone up
+    o.grp.visible = !(sg && sg.gone); if (o.key) o.key.rotation.x = G.time * .8;
+    if (o.kind === 'boom') { const lit = t >= 0 && !(sg && sg.gone), q = lit ? 1 + Math.sin(t * 60) * .05 + t * .16 : 1; o.grp.scale.set(q, 1 / Math.sqrt(q), q); if (lit && Math.random() < .7) FX.spark(gd.x + 3 * Math.cos(gd.a), o.grp.position.y + 12.2 - t * 4, gd.y + 3 * Math.sin(gd.a), Math.random() < .5 ? '#fff3b0' : '#ff9a2e', 2); }
+    return;
+  }
   if (o.kind === 'launcher') {
     o.arm.rotation.z = t < 0 ? o.rest : o.rest + (o.fire - o.rest) * Math.min(1, t / 0.12);
     o.ammo.visible = t < 0;
@@ -332,6 +369,11 @@ function syncGadgets(playing) {
       const dot = new T3.Mesh(new T3.CircleGeometry(1.4, 16), m); dot.rotation.x = -Math.PI / 2; grp.add(dot);
       grp.children.forEach(c => { c.renderOrder = 6; });
       grp.userData = { sel, i }; R.reticles.add(grp);
+    });
+    G.gadgets.forEach((gd, i) => { // how far a firecracker reaches
+      if (GADGETS[gd.k].kind !== 'boom') return; const sel = G.selGad === i, z = layerZ(G.W, gd.L || 'g', gd.x, gd.y) + .7;
+      const m = new T3.MeshBasicMaterial({ color: lin('#ffb03a'), transparent: true, opacity: sel ? .95 : .55, depthWrite: false, toneMapped: false, side: T3.DoubleSide }), rg = new T3.Mesh(new T3.RingGeometry(gd.power - 1.1, gd.power, 56), m); rg.rotation.x = -Math.PI / 2; rg.position.set(gd.x, z, gd.y); rg.renderOrder = 5; R.arcGroup.add(rg);
+      const dm = new T3.Mesh(new T3.SphereGeometry(gd.power, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), new T3.MeshBasicMaterial({ color: lin('#ffb03a'), transparent: true, opacity: sel ? .16 : .06, depthWrite: false, toneMapped: false, side: T3.DoubleSide })); dm.position.set(gd.x, z, gd.y); dm.renderOrder = 4; R.arcGroup.add(dm);
     });
     G.gadgets.forEach((gd, i) => {
       const arc = predictArc(G.W, gd, G.gadgets);
@@ -413,6 +455,7 @@ function applyCamera() {
   const ce = Math.cos(cam.el);
   camera.position.set(cam.tx + cam.dist * Math.sin(cam.az) * ce, cam.ty + cam.dist * Math.sin(cam.el), cam.tz + cam.dist * Math.cos(cam.az) * ce);
   camera.lookAt(cam.tx, cam.ty, cam.tz);
+  if (G && G.shake > 0) { const q = G.shake * G.shake * 1.7; camera.position.x += Math.sin(G.time * 71) * q; camera.position.y += Math.sin(G.time * 93) * q; }
   camera.updateMatrixWorld();
 }
 // the clear part of the screen, between the bars: [left, right, bottom, top] in -1..1
@@ -442,9 +485,10 @@ function fitPose(pts, az, el, ty, area) {
 }
 function roomPoints() {
   const [x0, y0, x1, y1] = G.W.bounds, P = [], az = homeAz(), side = Math.abs(Math.sin(az)) > .9, back = Math.cos(az) < -.1 ? y1 : y0, front = back === y0 ? y1 : y0;
-  if (side) for (const x of [x0, x1]) for (const y of [y0, y1]) P.push([x, 0, y], [x, Math.sin(az) < 0 === (x === x1) ? TALL * .8 : 44, y]);
+  if (side) for (const x of [x0, x1]) for (const y of [y0, y1]) P.push([x, 0, y], [x, Math.sin(az) < 0 === (x === x1) ? TALL_IN * .8 : 44, y]);
   else
-  for (const x of [x0, x1]) { P.push([x, floorAt(G.W, (x0 + x1) / 2, front + (front > back ? -9 : 9)), front], [x, G.house ? 100 : TALL * .8, back], [x, 0, back], [x, G.W.stairs.length || G.house ? 30 : 44, front]); }
+  for (const x of [x0, x1]) { P.push([x, floorAt(G.W, (x0 + x1) / 2, front + (front > back ? -9 : 9)), front], [x, G.house ? 100 : TALL_IN * .8, back], [x, 0, back], [x, G.W.stairs.length || G.house ? 30 : 44, front]); }
+  if (!G.house) for (const t of G.W.targets) P.push([t.x, t.z1 + 7 + 26 * Math.max(330 / CH, 300 / CW), t.y]); // the tall ones, with room for their names
   if (R.box) { const [bx, by] = boxSpot(), w = (BOX.w / 2 + 12) * boxK(), d = (BOX.d / 2 + 14) * boxK(); for (const sx of [-1, 1]) for (const sy of [-1, 1]) P.push([bx + sx * w, -5, by + sy * d]); }
   return P;
 }
@@ -568,8 +612,8 @@ function wipe(color, mid) { // a circle of the next room's colour closes over th
 function goRoom(id) { const t = THEME[roomOf(id)] || THEME.house; Sfx.s('click', .3); wipe(t.bg, () => openRoom(id)); }
 function openRoom(id, lesson) {
   stopLesson(); unstash(); if (lesson) stash(id);
-  const house = id === SANDBOX_ID, room = roomOf(id), sandbox = house || room !== id; // sandbox: no goal, plenty of parts
-  const W = house ? buildWorld(ALL_ROOMS, true) : buildWorld([room], false);
+  const house = isHouse(id) && id, room = roomOf(id), sandbox = house || room !== id; // sandbox: no goal, plenty of parts
+  const W = house ? buildWorld(HOUSES[house], true) : buildWorld([room], false);
   const L = house ? null : levelDef(room);
   if (sandbox) { W.toolbox = { ...SANDBOX_TOOLBOX }; W.ordered = false; }
   const savedProps = sandbox && SAVE.layouts[id + ':props'];
@@ -607,9 +651,8 @@ function buildLabels() {
   for (const o of R.targets) { const el = document.createElement('div'); el.className = 'tlabel'; host.append(el); o.label = el; }
 }
 function closeRoom() {
-  if (G) saveLayout();
-  const c = THEME.house.bg;
-  wipe(c, () => { G = null; Sfx.rolling(0); $('game').hidden = true; $('menu').hidden = false; $('labels').innerHTML = ''; Music.setMood('menu'); openMenu(); });
+  if (G) { saveLayout(); MENU.house = houseOf(G.id); }
+  wipe(THEME[MENU.house].bg, () => { G = null; Sfx.rolling(0); $('game').hidden = true; $('menu').hidden = false; $('labels').innerHTML = ''; Music.setMood('menu'); openMenu(); });
 }
 function saveLayout() {
   if (!G) return;
@@ -638,7 +681,7 @@ function scheduleCheck(ms) {
     if (!G || G.mode !== 'edit' || (gesture && gesture.type === 'stroke')) return;
     if (G.layout.length > 700) { G.chk = null; updateHud(); return; }
     const s = dryRun(G.W, G.layout, G.props, G.gadgets);
-    G.chk = { loose: s.d.map(d => d.st === 0), n: s.d.filter(d => d.st === 0).length, win: !G.sandbox && s.hits.length === G.W.targets.length, hits: s.hits.length, land: s.d.map((d, i) => d.st === 5 ? [d.fx, d.lz, d.fy, i] : null).filter(Boolean), fired: s.gad.filter(g => g.fired >= 0).length };
+    G.chk = { loose: s.d.map(d => d.st === 0), n: s.d.filter(d => d.st === 0).length, win: !G.sandbox && s.hits.length === G.W.targets.length && !orderProblem(s.hits), hits: s.hits.length, land: s.d.map((d, i) => d.st === 5 ? [d.fx, d.lz, d.fy, i] : null).filter(Boolean), fired: s.gad.filter(g => g.fired >= 0).length };
     drawMarks(); updateHud();
   }, ms);
 }
@@ -659,17 +702,19 @@ const ICON = {
   ramp: '<path d="M3 20h18L3 7z"/><circle cx="14" cy="9" r="2.4"/>',
   lift: '<path d="M5 21V3h14v18M8 14h8"/><path d="M12 3v8"/><circle cx="12" cy="10" r="0"/><path d="m9.5 19 2.5-3 2.5 3"/>',
   trampoline: '<path d="M3 13c5 4 13 4 18 0M5 14.5V20M19 14.5V20"/><circle cx="12" cy="5" r="2.4"/><path d="M12 9.5v3"/>',
+  truck: '<path d="M4 17H2.5V7.5h11V17M13.5 10.500H18l3.500 3.200V17H20M9.500 17h5.600"/><circle cx="7" cy="17.500" r="2.400"/><circle cx="17.600" cy="17.500" r="2.400"/>',
+  cracker: '<rect x="7.500" y="10.500" width="7" height="11" rx="1.500"/><path d="M7.500 14.500h7M11 10.500c0-3.500 3.500-1.500 4-4.500"/><path d="M17.500 1.800v2M21 5.800h-2M20.400 2.600l-1.300 1.300"/>',
 };
 const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 function buildTray() {
   const t = $('tray'); if (!G) return;
-  $('dockRow1').classList.toggle('many', Object.keys(G.W.toolbox).length > 3);
+  const kinds = Object.keys(G.W.toolbox).length, row = $('dockRow1'); row.classList.toggle('many', kinds > 3); row.classList.toggle('lots', kinds > 5); row.style.setProperty('--span', 9 - kinds);
   t.innerHTML = '';
   for (const k of Object.keys(G.W.toolbox)) {
     const left = gadLeft(k), b = document.createElement('button');
     b.className = 'part'; b.dataset.k = k; b.disabled = left <= 0; b.setAttribute('aria-pressed', String(G.tool === 'gadget' && G.gadType === k));
     b.setAttribute('aria-label', `${GADGETS[k].name}, ${left} left. Drag it into the room.`);
-    b.innerHTML = svg(ICON[k]) + `<span>${GADGETS[k].name.replace('Pulley l', 'L')}</span>` + (G.sandbox ? '' : `<i>${left}</i>`);
+    b.innerHTML = svg(ICON[k]) + `<span>${GADGETS[k].name.replace('Pulley l', 'L').replace('Toy t', 'T')}</span>` + (G.sandbox ? '' : `<i>${left}</i>`);
     b.addEventListener('pointerdown', e => partDown(e, k, b));
     b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickPart(k); } });
     t.append(b);
@@ -753,7 +798,7 @@ function updateSelBar() {
   if (G.selGad >= 0) {
     const g = G.gadgets[G.selGad];
     if (isLauncher(g)) { const st = aimStatus(g); $('selTxt').textContent = st.text; $('selTxt').classList.toggle('warn', st.bad); }
-    else { $('selTxt').textContent = GADGETS[g.k].label; $('powVal').textContent = GADGETS[g.k].fmt(g.power); }
+    else { $('selTxt').textContent = ''; $('powLab').textContent = GADGETS[g.k].label; $('powVal').textContent = GADGETS[g.k].fmt(g.power); }
     $('flipBtn').hidden = true; $('testBtn').hidden = GADGETS[g.k].kind === 'ramp' || GADGETS[g.k].kind === 'tramp'; $('delBtn').hidden = false;
   } else if (G.selProp >= 0) {
     $('selTxt').textContent = G.props[G.selProp].k === 'marble' ? 'Starting marble' : 'Toilet roll';
@@ -778,7 +823,8 @@ function resize() {
 // ---------- per-frame scene update ----------
 function updateTargets(hits, playing) {
   const now = G ? G.time : performance.now() / 1000;
-  let lampOff = false, tvOn = false, nHit = 0;
+  let lampOff = false, tvOn = false, nHit = 0; R.hits = {}; R.age = {};
+  if (hits) for (const h of hits) { R.hits[h.id] = h.t; R.age[h.id] = G && G.sim ? Math.max(0, G.sim.t - h.t) : 9; }
   for (const o of R.targets) {
     const h = hits && hits.find(x => x.id === o.t.id);
     const age = h && G && G.sim ? Math.max(0, G.sim.t - h.t) : (h ? 9 : 0);
@@ -787,11 +833,11 @@ function updateTargets(hits, playing) {
     if (h && o.kind === 'remote') tvOn = true;
     const p = (now * .8 + o.t.x * .01) % 1;
     o.ring.visible = !h && !!G; o.ring.scale.setScalar(.9 + p * .55); o.ringM.opacity = .95 * (1 - p) * (1 - p);
-    if (h || o.wasHit) o.play(h || null, age); else if (o.kind === 'doorbell') o.play(null, 0);
+    if (h || o.wasHit) o.play(h || null, age); else if (o.kind === 'doorbell' || o.idle) o.play(null, 0);
     o.wasHit = !!h;
     if (!o.label) continue;
     const [sx, sy, z] = toScreen(o.t.x, o.t.z1 + 7, o.t.y);
-    const show = z < 1 && !h && sx > -40 && sx < CW + 40 && sy > 0 && sy < CH && (!G.dir || !playing);
+    const show = !(G && G.house) && z < 1 && !h && sx > -40 && sx < CW + 40 && sy > 0 && sy < CH && (!G.dir || !playing);
     o.label.hidden = !show;
     if (show) {
       o.label.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -100%)`;
@@ -801,7 +847,9 @@ function updateTargets(hits, playing) {
   for (const L of R.lamps) { const k = lampOff ? 0 : 1; L.v = L.v == null ? k : L.v + (k - L.v) * .3; L.shadeM.emissiveIntensity = .03 + .87 * L.v; L.light.intensity = 1.5 * L.v; L.pool.material.opacity = L.pool.userData.a * L.v; L.bulb.material.emissiveIntensity = 1.6 * L.v; }
   for (const T of R.tvs) { T.v = (T.v || 0) + ((tvOn ? 1 : 0) - (T.v || 0)) * .25; T.screenM.emissiveIntensity = T.v * 1.8; T.light.intensity = T.v * 2.8 * (1 + Math.sin(now * 9) * .12); if (T.v > .02) drawTv(T, now); }
   if (R.water) { R.water.tex.offset.x = Math.sin(now * .25) * .04; R.water.tex.offset.y = now * .008 % 1; }
-  if (G && !G.sandbox) setDone(G.id === 'living' ? lampOff : nHit === R.targets.length, false);
+  const all = !!(G && !G.sandbox) && nHit === R.targets.length && !orderProblem(hits);
+  if (G && !G.sandbox) setDone(G.id === 'living' ? lampOff : all, false);
+  const st = { done: all, age: all ? Math.min(...Object.values(R.age)) : -1, hit: id => R.age[id] != null ? R.age[id] : -1, n: () => nHit }; for (const f of R.anim) f(now, st);
 }
 function updateHelpers(playing) {
   R.topOutlines.visible = !playing && (G.tool === 'build' || G.tool === 'gadget'); R.marks.visible = !playing;
@@ -836,6 +884,7 @@ function frame(now) {
     if (G.mode === 'preview' || G.mode === 'run' || G.mode === 'spill') advanceSim(dt);
     else if (G.mode === 'done') lingerSim(dt);
     else if (G.mode === 'rewind') advanceRewind(dt);
+    if (G.shake > 0) { G.shake = Math.max(0, G.shake - dt * 2.6); applyCamera(); }
     if (G.dir) direct(dt);
     const playing = G.mode !== 'edit';
     const doms = playing && G.sim ? G.sim.d : G.layout;
@@ -865,6 +914,7 @@ function stepCallouts(dt) { calls = calls.filter(c => { c.t += dt; if (c.t > 1.9
 
 // ---------- simulation playback ----------
 const STEP = 1 / 480;
+const SHOWTIME = { garage: 1.7, party: 1.5, lab: 3.4, roof: 2.5 }; // seconds after the last target to watch what it sets off
 const scoreOf = s => s.nFell * 10 + s.tricks.length * 250 + (G.sandbox ? 0 : s.hits.length * 500) + (G.layout.length > 9 && s.nFell === G.layout.length ? 500 : 0);
 const panOf = (x, y, z) => { const [sx] = toScreen(x, z, y); return (sx / CW * 2 - 1) * .7; };
 function drainEvents() {
@@ -876,6 +926,9 @@ function drainEvents() {
     else if (e.type === 'fire') { Sfx.s('creak', .7, g.k === 'trebuchet' ? .75 : 1.05, pan); FX.dust(g.x, g.z + 6, g.y); }
     else if (e.type === 'lift') { for (let k = 0; k < g.power / GADGETS.lift.speed * 11; k++) Sfx.s('ratchet', .22, 1 + k * .02, pan, k / 11); }
     else if (e.type === 'release') Sfx.s('click', .4, 1, pan);
+    else if (e.type === 'drive') { Sfx.s('ratchet', .4, .8, pan); Sfx.s('motor', .34, 1, pan); FX.smoke(g.x, g.z + 2, g.y, 5, 18, '#efe8e0', 1.4); }
+    else if (e.type === 'fuse') Sfx.s('fuse', .4, 1, pan);
+    else if (e.type === 'boom') { Sfx.s('boom', .85, .9 + Math.random() * .2, pan); buzz(35, 'hit'); FX.boom(g.x, g.z + 2, g.y, g.power); G.shake = REDUCE ? 0 : 1; }
     else if (e.type === 'bounce') Sfx.s('boing', .55, 1, pan);
     else if (e.type === 'land') { const d = S.d[e.i]; Sfx.s('thud', .3, 1.6); FX.dust(d.fx, d.lz, d.fy); }
     else if (e.type === 'thud') { Sfx.s('thud', Math.min(.6, e.v / 500), 1.2, panOf(e.x, e.y, e.z)); FX.dust(e.x, e.z, e.y); }
@@ -888,12 +941,20 @@ function drainEvents() {
 // Hitting a target: its sound, its mess, and a moment of slow motion
 function payoff(id) {
   const o = R.targets.find(o => o.t.id === id), h = G.sim.hits.find(h => h.id === id); if (!o) return;
-  const t = o.t, z = t.mounted ? (t.z0 + t.z1) / 2 : t.base, run = G.mode === 'run', S = { bell: ['bell', .5], switch: ['click', .7], remote: ['click', .5], cereal: ['shake', .6], chime: ['glass', .55], duck: ['thud', .3], doorbell: ['ding', .6], trophy: ['trophy', .55], blocks: ['blocks', .7] }[o.kind];
+  const t = o.t, z = t.mounted ? (t.z0 + t.z1) / 2 : t.base, run = G.mode === 'run', S = { bell: ['bell', .5], switch: ['click', .7], remote: ['click', .5], cereal: ['shake', .6], chime: ['glass', .55], duck: ['thud', .3], doorbell: ['ding', .6], trophy: ['trophy', .55], blocks: ['blocks', .7],
+    cans: ['cans', .6], button: ['ding', .5], gnome: ['pot', .6], drum: ['drum', .9], cymbal: ['crash', .6], gong: ['gong', .8], record: ['scratch', .5], cake: ['squish', .8], pinata: ['pop', .8], lever: ['clunk', .7], valve: ['steam', .5], rocket: ['clunk', .5] }[o.kind];
   Sfx.s(S[0], S[1]); if (o.kind === 'doorbell') Sfx.s('dong', .6, 1, 0, .55); if (o.kind === 'duck') { Sfx.s('splash', .7, 1, 0, .52 / (run ? .6 : 2)); G.later = { at: G.sim.t + .5, f: () => FX.splash(o.root.position.x + h.dx * 9, R.water.z + 1, R.water.cz) }; }
+  const done = G.sim.hits.length === G.W.targets.length && !orderProblem(G.sim.hits);
+  if (o.kind === 'pinata') FX.sweets(t.x, z, t.y); if (o.kind === 'gnome') FX.dust(t.x, z + 4, t.y);
+  if (G.id === 'garage' && done) Sfx.s('horn', .45, 1, 0, .5);
+  if (G.id === 'lab') { Sfx.s('zap', .4, 1, 0, .1); if (done) { Sfx.s('boom', .5, .55, 0, .5); Sfx.s('groan', .6, 1, 0, 2.2); } }
+  if (o.kind === 'rocket' && done) Sfx.s('liftoff', .9, 1, 0, .2);
   if (o.kind === 'cereal') FX.hoops(t.x, z + 1, t.y, h.dx, h.dy); else if (o.kind !== 'duck') FX.spark(t.x, z + 8, t.y, '#fff0b0', 18);
   if (run && !G.sandbox) {
-    const last = G.sim.hits.length === G.W.targets.length; G.warp = last ? .22 : .4; G.warpHold = last ? .55 : .3;
+    const last = done; G.warp = last ? .22 : .4; G.warpHold = last ? .55 : .3;
     if (G.dir && !REDUCE) { const tall = camera.aspect < 1 ? 1.4 : 1; G.dir.focus = { until: G.dir.t + (last ? 1.7 : .7), pose: { ...clearView({ tx: t.x, ty: z + 8, tz: t.y, dist: 140 * tall, az: G.dir.az0 + .28, el: .52 }), k: 4 } }; }
+    if (last && G.id === 'lab' && G.dir && !REDUCE) { const sl = G.W.furniture.find(f => f.k === 'slab'); if (sl) G.dir.focus = { until: G.dir.t + 5, pose: { tx: sl.x + sl.w / 2 + 14, ty: 46, tz: sl.y + sl.h / 2, dist: 215 * (camera.aspect < 1 ? 1.5 : 1), az: G.dir.az0 + .12, el: .5, k: 2.6 } }; }
+    if (last && o.kind === 'rocket' && G.dir && !REDUCE) { const tall = camera.aspect < 1 ? 1.35 : 1; G.dir.focus = { until: G.dir.t + 6, pose: { tx: t.x, ty: 74, tz: t.y, dist: 330 * tall, az: G.dir.az0 + .3, el: .3, k: 3 } }; }
     if (last) FX.confetti(t.x, z + 6, t.y, 110);
   }
 }
@@ -910,7 +971,8 @@ function advanceSim(dt) {
   if (G.mode === 'run') $('playT').textContent = scoreOf(G.sim).toLocaleString(); else $('playT').textContent = `${G.sim.nFell} down`;
   if (simDone(G.sim)) {
     G.doneFor = (G.doneFor || 0) + dt;
-    if (G.doneFor > (G.mode === 'run' ? .5 : .5)) finishPlayback();
+    const end = G.mode === 'run' && R.done && !REDUCE && !G.sandbox && SHOWTIME[G.id];
+    if (G.doneFor > .5 && !(end && G.sim.t - Math.max(...G.sim.hits.map(h => h.t)) < end)) finishPlayback();
   }
 }
 function lingerSim(dt) { G.sim.t += dt; } // keeps the payoff animations going behind the result
@@ -972,15 +1034,19 @@ function restand() {
 function toWide() { if (G.dir) { G.dir.user = false; G.dir.focus = null; G.dir.out = { ...G.home, k: 2.4 }; } }
 
 // ---------- results ----------
+// In rooms with an order, the first pair that went off the wrong way round. Equal numbers can go in either order.
+function orderProblem(hits) {
+  if (!G || !G.W.ordered || !hits) return null; let worst = null;
+  const T = G.W.targets.map(t => ({ t, h: hits.find(h => h.id === t.id) })).filter(x => x.h);
+  for (const a of T) for (const b of T) if (a.t.order < b.t.order && b.h.t < a.h.t && (!worst || b.h.t < worst.b.h.t)) worst = { a, b };
+  return worst;
+}
 function evaluate() {
   const W = G.W, hits = G.sim.hits, L = G.L;
   const missing = W.targets.filter(t => !hits.find(h => h.id === t.id));
   let ok = !missing.length, why = '';
-  if (ok && W.ordered) {
-    const ts = W.targets.slice().sort((a, b) => a.order - b.order), seq = ts.map(t => hits.find(h => h.id === t.id).t);
-    for (let i = 1; i < seq.length; i++) if (seq[i] < seq[i - 1]) ok = false;
-    if (!ok) why = `The ${ts[1].label.toLowerCase()} went off before the ${ts[0].label.toLowerCase()}. Give it a longer line so it arrives later.`;
-  }
+  const wrong = ok && orderProblem(hits);
+  if (wrong) { ok = false; why = `The ${wrong.b.t.label.toLowerCase()} went off before the ${wrong.a.t.label.toLowerCase()}. Give it a longer line so it arrives later.`; }
   const used = G.layout.length, fell = G.sim.nFell;
   return { ok, why, missing, used, fell, all: ok && fell === used && used > 0, bonus: ok && G.sim.trickSet.has(L.bonus) };
 }
@@ -1007,7 +1073,7 @@ function showResult() {
     const li = document.createElement('li'); li.className = (m[k] ? 'on' : '') + (m[k] && !before[k] ? ' new' : ''); li.style.setProperty('--i', i); li.innerHTML = '<b></b><div><strong></strong><span></span></div>'; li.querySelector('strong').textContent = a; if (!m[k]) li.querySelector('span').textContent = b; key.append(li);
   });
   const tr = $('resTricks'); tr.innerHTML = ''; for (const t of G.sim.tricks) { const s = document.createElement('span'); s.textContent = TRICKS[t.id].name; tr.append(s); } tr.hidden = !G.sim.tricks.length;
-  const idx = LEVELS.findIndex(l => l.id === G.id); $('resNext').textContent = idx < LEVELS.length - 1 ? 'Next room' : 'Open the whole house';
+  const idx = LEVELS.findIndex(l => l.id === G.id); $('resNext').textContent = idx === LEVELS.length - 1 ? 'Open the whole house' : houseOf(G.id) !== houseOf(LEVELS[idx + 1].id) ? 'Go next door' : 'Next room';
   Music.jingle(true);
   setTimeout(() => { if (G && G.mode === 'done') { $('resultCard').hidden = false; m.job && Sfx.s('star', .3); } }, REDUCE ? 200 : 1500);
 }
@@ -1085,20 +1151,20 @@ function lessonHand() { // a finger showing the move
 }
 
 // ---------- menu: the house itself ----------
-const MENU = { on: false, veils: [], W: null, home: null, t: 0, az: 0, hover: null };
+const MENU = { on: false, house: 'house', veils: [], W: null, home: null, t: 0, az: 0, hover: null };
 function openMenu() {
   stopLesson(); unstash();
   $('menu').hidden = false;
-  const W = buildWorld(ALL_ROOMS, true); MENU.W = W; MENU.on = true; resize();
-  buildRoom3D(W, SANDBOX_ID); R.topOutlines.visible = false; R.handle.visible = R.handleLine.visible = R.erase.visible = false;
+  const W = buildWorld(HOUSES[MENU.house], true); MENU.W = W; MENU.on = true; resize();
+  buildRoom3D(W, MENU.house); R.topOutlines.visible = false; R.handle.visible = R.handleLine.visible = R.erase.visible = false;
   // your builds are standing in their rooms, and rooms you haven't finished are still dark
   const doms = [], K0 = R.group, free = SAVE.settings.free, pre = free ? FREE : ''; MENU.veils = [];
   for (const r of W.rooms) {
     const [ox, oy] = HOUSE_OFFSETS[r.id];
     for (const d of unpackLayout(SAVE.layouts[pre + r.id])) { const L = d.L === 'g' ? 'g' : r.id + ':' + d.L, x = d.x + ox, y = d.y + oy; doms.push({ ...d, x, y, L, z: layerZ(W, L, x, y) }); }
     for (const g of unpackGad(SAVE.layouts[pre + r.id + ':gad'])) { const o = buildGadgetMesh(g), x = g.x + ox, y = g.y + oy; o.grp.position.set(x, layerZ(W, g.L === 'g' ? 'g' : r.id + ':' + g.L, x, y), y); o.grp.rotation.y = -g.a; K0.add(o.grp); }
-    const lit = free || !!marksOf(r.id).job, st = W.stairs.find(s => s.x >= r.x && s.x < r.x + r.w && s.y >= r.y && s.y < r.y + r.h), e = st ? 0 : r.elev, H = st ? 128 : 64;
-    const v = new T3.Mesh(new T3.BoxGeometry(r.w - 1, H, r.h - 1), new T3.MeshBasicMaterial({ color: lin(THEME.house.bg), transparent: true, opacity: lit ? 0 : .62, depthWrite: false, toneMapped: false })); v.position.set(r.x + r.w / 2, e + H / 2, r.y + r.h / 2); v.renderOrder = 8; v.userData = { id: r.id, base: lit ? 0 : .62 }; K0.add(v); MENU.veils.push(v);
+    const lit = free || !!marksOf(r.id).job, st = W.stairs.find(s => s.x >= r.x && s.x < r.x + r.w && s.y >= r.y && s.y < r.y + r.h), e = st ? 0 : r.elev, H = st ? 128 : MENU.house === 'nextdoor' ? 92 : 64;
+    const v = new T3.Mesh(new T3.BoxGeometry(r.w - 1, H, r.h - 1), new T3.MeshBasicMaterial({ color: lin(THEME[MENU.house].bg), transparent: true, opacity: lit ? 0 : .62, depthWrite: false, toneMapped: false })); v.position.set(r.x + r.w / 2, e + H / 2, r.y + r.h / 2); v.renderOrder = 8; v.userData = { id: r.id, base: lit ? 0 : .62 }; K0.add(v); MENU.veils.push(v);
     if (lit) glowDisc(K0, r.x + r.w / 2, (st ? 0 : r.elev) + 1.4, r.y + r.h / 2, Math.min(r.w, r.h) * .62, '#ffcf80', .22);
   }
   syncDominoes(doms, null, false, null); renderMenu(); fitMenu(); MENU.t = 0;
@@ -1110,25 +1176,32 @@ function fitMenu() {
 function menuFrame(dt) {
   MENU.t += dt; if (!REDUCE) { cam.az = MENU.home.az + Math.sin(MENU.t * .22) * .09; applyCamera(); }
   for (const v of MENU.veils) { const want = MENU.hover === v.userData.id ? 0 : v.userData.base; v.material.opacity += (want - v.material.opacity) * Math.min(1, dt * 8); v.visible = true; }
-  updateTargets(null, false);
+  updateTargets(null, false); FX.step(dt);
 }
 function menuPick(sx, sy) { const h = rayFrom(sx, sy).intersectObjects(MENU.veils)[0]; return h ? h.object.userData.id : null; }
 const pipsHtml = id => { const m = marksOf(id); return ['job', 'all', 'bonus'].map(k => `<b class="${m[k] ? 'on' : ''}"></b>`).join(''); };
+function hopTo(h) { Sfx.s('click', .3); wipe(THEME[h].bg, () => { MENU.house = h; openMenu(); }); }
+const isLight = hex => { const c = lin(hex); return c.r * .2126 + c.g * .7152 + c.b * .0722 > .24; };
 function renderMenu() {
   const free = SAVE.settings.free, host = $('strip'); host.innerHTML = ''; const next = !free && LEVELS.find(l => !marksOf(l.id).job);
   document.querySelectorAll('#menuMode button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.free === '1') === free)));
-  $('menuTxt').textContent = free ? 'No goals and no limits. Pick a room and build the best chain you can.' : 'Line up dominoes through every room, then knock it all down. Finished rooms light up.';
-  for (const id of [...LEVELS.map(l => l.id), SANDBOX_ID]) {
-    const sb = id === SANDBOX_ID, L = sb ? null : levelDef(id), b = document.createElement('button'); b.className = 'card' + (next && next.id === id ? ' next' : ''); b.style.setProperty('--c', sb ? '#fff8ea' : THEME[id].bg); if (sb) b.classList.add('light');
+  const nd = MENU.house === 'nextdoor', RM = HOUSES[MENU.house];
+  $('menuTxt').textContent = nd && !free ? 'Next door has louder toys: trucks, firecrackers, and a rocket on the roof.' : free ? 'No goals and no limits. Pick a room and build the best chain you can.' : 'Line up dominoes through every room, then knock it all down. Finished rooms light up.';
+  for (const id of [...LEVELS.map(l => l.id).filter(id => RM.includes(id)), MENU.house]) {
+    const sb = isHouse(id), L = sb ? null : levelDef(id), b = document.createElement('button'); b.className = 'card' + (next && next.id === id ? ' next' : ''); b.style.setProperty('--c', sb ? '#fff8ea' : THEME[id].bg); if (sb || isLight(THEME[id].bg)) b.classList.add('light');
     const key = free && !sb ? FREE + id : id, n = (SAVE.layouts[key] || []).length;
     b.innerHTML = `<strong></strong><span></span><em>${sb || free ? '' : pipsHtml(id)}</em>`; b.children[0].textContent = sb ? 'Whole house' : L.name; b.children[1].textContent = free ? (n ? `${n.toLocaleString()} standing` : 'Empty') + (SAVE.chain[key] ? `. Best ${SAVE.chain[key].toLocaleString()}` : '') : sb ? (n ? `Sandbox, ${n} out` : 'Sandbox') : L.mission;
     b.setAttribute('aria-label', sb ? 'Whole house sandbox' : free ? `${L.name}, freestyle` : `${L.name}: ${L.mission}. ${nMarks(id)} of 3.`);
     b.addEventListener('click', () => goRoom(key)); b.addEventListener('pointerenter', () => { MENU.hover = id; }); b.addEventListener('pointerleave', () => { MENU.hover = null; }); host.append(b);
   }
-  if (next) { const c = host.children[LEVELS.indexOf(next)]; host.scrollLeft = Math.max(0, c.offsetLeft - 40); $('playNext').textContent = LEVELS.indexOf(next) === 0 && !nMarks(next.id) ? 'Start in the playroom' : `Next: ${next.name}`; } else $('playNext').textContent = 'Open the whole house';
+  { const to = nd ? 'house' : 'nextdoor', left = HOUSES[to].filter(id => !marksOf(id).job).length, b = $('hopBtn'); // the way across to the other house
+    b.classList.toggle('back', nd); b.firstChild.textContent = nd ? 'First house' : 'Next door'; b.setAttribute('aria-label', `${nd ? 'Back to the first house' : 'Go next door'}. ${HOUSES[to].length} rooms${left ? `, ${left} to finish` : ''}.`); b.style.setProperty('--c', THEME[to].bg); b.onclick = () => hopTo(to); }
+  if (next && RM.includes(next.id)) { const c = host.querySelector('.next'); host.scrollLeft = Math.max(0, c.offsetLeft - 40); } else host.scrollLeft = 0;
+  if (next) { $('playNext').textContent = LEVELS.indexOf(next) === 0 && !nMarks(next.id) ? 'Start in the playroom' : `Next: ${next.name}`; } else $('playNext').textContent = 'Open the whole house';
   const first = free && lessonFor(FREE + 'playroom'); if (first) $('playNext').textContent = 'Start in the playroom'; // the lesson is easier to follow in one room than in seven
-  $('playNext').onclick = () => goRoom(next ? next.id : first ? FREE + 'playroom' : SANDBOX_ID);
-  if (free) { const all = LEVELS.map(l => FREE + l.id).concat(SANDBOX_ID), top = Math.max(0, ...all.map(k => SAVE.chain[k] || 0)); $('tally').textContent = top ? `Longest chain so far: ${top.toLocaleString()} dominoes` : ''; return; }
+  $('playNext').onclick = () => goRoom(next ? next.id : first ? FREE + 'playroom' : MENU.house);
+  if (!next && !first) $('playNext').textContent = 'Open the whole house';
+  if (free) { const all = LEVELS.map(l => FREE + l.id).concat(Object.keys(HOUSES)), top = Math.max(0, ...all.map(k => SAVE.chain[k] || 0)); $('tally').textContent = top ? `Longest chain so far: ${top.toLocaleString()} dominoes` : ''; return; }
   const tot = LEVELS.reduce((s, l) => s + nMarks(l.id), 0); $('tally').textContent = `${tot} of ${LEVELS.length * 3} dominoes earned, ${Object.keys(SAVE.tricks).length} of ${Object.keys(TRICKS).length} tricks found`;
 }
 function renderTricks() { const u = $('trickList'); u.innerHTML = ''; for (const k in TRICKS) { const li = document.createElement('li'); li.className = SAVE.tricks[k] ? 'on' : ''; li.innerHTML = '<b></b><div><strong></strong><span></span></div>'; li.querySelector('strong').textContent = TRICKS[k].name; li.querySelector('span').textContent = TRICKS[k].how; u.append(li); } }
@@ -1762,7 +1835,7 @@ $('restandBtn').addEventListener('click', () => { restand(); toWide(); });
 $('fixBtn').addEventListener('click', restand);
 $('resBack').addEventListener('click', () => { if (SAVE.stash) { goRoom(G.id); return; } $('resNote').hidden = true; restand(); toWide(); });
 $('resAgain').addEventListener('click', () => { $('resultCard').hidden = true; G.mode = 'edit'; G.sim = null; G.lastHits = null; FX.clear(); setDone(false, true); play('run'); });
-$('resNext').addEventListener('click', () => { const idx = LEVELS.findIndex(l => l.id === G.id); saveLayout(); goRoom(idx < LEVELS.length - 1 ? LEVELS[idx + 1].id : SANDBOX_ID); });
+$('resNext').addEventListener('click', () => { const idx = LEVELS.findIndex(l => l.id === G.id); saveLayout(); goRoom(idx < LEVELS.length - 1 ? LEVELS[idx + 1].id : 'nextdoor'); });
 $('flipBtn').addEventListener('click', () => { pushUndo(); flipSel(); });
 function nudgePower(d) {
   if (G.selGad < 0) return;
@@ -1863,6 +1936,7 @@ new ResizeObserver(() => resize()).observe($('stage'));
 function start(data) {
   syncColor(); setPR(PACE.max);
   if (!(data && data.room)) { try { const r = sessionStorage.getItem('topple-room'); if (r && knownRoom(r)) data = { room: r }; } catch (e) { /* storage unavailable */ } }
+  { const nx = LEVELS.find(l => !marksOf(l.id).job); if (nx) MENU.house = houseOf(nx.id); } // open the menu at the house you're working through
   if (data && data.room) { resize(); openRoom(data.room); } else openMenu();
   $('load').hidden = true;
   requestAnimationFrame(frame);

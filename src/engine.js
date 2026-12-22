@@ -14,7 +14,10 @@ const CHW = DW / 2 + 0.6;            // half-width of a falling domino's contact
 //   ramp      a slope marbles roll down or up; the high end is at the back (power = rise, cm)
 //   lift      hit it and its platform raises a marble, then nudges it off the front (power = height, cm)
 //   tramp     a springboard: a marble landing on it is thrown up and forward (power = spring speed, cm/s)
-// New kinds (fuses, mousetraps, toy trucks…) plug in through fireGadget, stepGadgets, stepBall and predictArc.
+//   truck     hit it and it drives straight ahead, through dominoes, up ramps and off edges (power = how far, cm)
+//   boom      hit it and a fuse burns, then everything inside the blast goes: dominoes, targets, other gadgets,
+//             on the floor or up on the furniture (power = blast radius, cm)
+// New kinds (mousetraps…) plug in through fireGadget, stepGadgets, stepBall and predictArc.
 const cmS = v => (v / 100).toFixed(1) + ' m/s', cm = v => Math.round(v) + ' cm';
 const GADGETS = {
   catapult: { name: 'Catapult', kind: 'launcher', len: 28, wid: 12, base: 6, armZ: 9, range: 280, arcs: [55, 60, 50, 65, 45, 70, 40, 75, 35, 30], pdef: 0 },
@@ -22,9 +25,11 @@ const GADGETS = {
   ramp: { name: 'Ramp', kind: 'ramp', len: 48, wid: 11, base: 2, pmin: 8, pmax: 80, pdef: 36, pstep: 2, label: 'Height', fmt: cm },
   lift: { name: 'Pulley lift', kind: 'lift', len: 18, wid: 16, base: 3, speed: 55, push: 70, pmin: 14, pmax: 110, pdef: 46, pstep: 2, label: 'Height', fmt: cm },
   trampoline: { name: 'Trampoline', kind: 'tramp', len: 26, wid: 26, base: 8, angle: 66 * Math.PI / 180, pmin: 150, pmax: 480, pdef: 300, pstep: 10, label: 'Spring', fmt: cmS },
+  truck: { name: 'Toy truck', kind: 'truck', len: 17, wid: 9.5, base: 8, speed: 125, pmin: 60, pmax: 420, pdef: 240, pstep: 20, label: 'Drives', fmt: cm },
+  cracker: { name: 'Firecracker', kind: 'boom', len: 7, wid: 7, base: 9, fuse: .8, pmin: 24, pmax: 60, pdef: 44, pstep: 4, label: 'Blast', fmt: cm },
 };
 // Height of each target's body, for reach checks
-const TARGET_H = { bell: 7, switch: 9, remote: 2, cereal: 22, chime: 11, duck: 12, doorbell: 12, trophy: 18, blocks: 27 };
+const TARGET_H = { bell: 7, switch: 9, remote: 2, cereal: 22, chime: 11, duck: 12, doorbell: 12, trophy: 18, blocks: 27, cans: 24, gnome: 15, drum: 20, cymbal: 20, gong: 26, record: 7, cake: 15, lever: 14, valve: 14, rocket: 40 };
 
 // ---------- Rooms ----------
 // furniture: top = height of its top surface; build = dominoes can stand on it.
@@ -171,17 +176,152 @@ const LEVELS = [
     toolbox: { lift: 1, trampoline: 1, ramp: 1 },
     budget: 80, bonus: 'combo',
   },
+  // ---- next door: the inventor's house ----
+  {
+    id: 'garage', name: 'Garage', mission: 'Road trip',
+    goal: 'Flatten the paint cans and hit the door button. Dominoes won\'t stand on the oil.', w: 300, h: 400, floor: 'concrete',
+    doors: [{ side: 'T', a: 230, b: 280, link: true }, { side: 'R', a: 300, b: 350, link: true }],
+    decor: [],
+    furniture: [
+      { id: 'workbench', k: 'workbench', x: 10, y: 10, w: 150, h: 44, top: 62, build: true, label: 'Workbench' },
+      { id: 'van', k: 'van', x: 44, y: 104, w: 92, h: 176, top: 84, build: true, label: 'Van' },
+      { k: 'tyres', cx: 266, cy: 262, r: 20, top: 46, label: 'Tyres' },
+      { id: 'tools', k: 'toolchest', x: 10, y: 318, w: 30, h: 42, top: 60, label: 'Tool chest' },
+    ],
+    noPlace: [{ x: 136, y: 118, w: 154, h: 52, k: 'oil', label: 'Oil' }], stairs: [],
+    targets: [
+      { id: 'cans', k: 'cans', x: 256, y: 62, r: 9, hitR: 9, label: 'Paint cans' },
+      { id: 'button', k: 'button', x: 206, y: 14, r: 6, z0: 40, z1: 64, mounted: true, face: 1, label: 'Door button' },
+    ],
+    props: [{ k: 'marble', x: 60, y: 368, a: 0, start: true }],
+    toolbox: { truck: 1, ramp: 1, catapult: 1 },
+    budget: 150, bonus: 'stunt',
+  },
+  {
+    id: 'garden', name: 'Garden', mission: 'Gnome invasion',
+    goal: 'Knock down all three gnomes.', w: 300, h: 400, floor: 'grass', wall: 58,
+    doors: [{ side: 'L', a: 300, b: 350, link: true }, { side: 'T', a: 20, b: 70, link: true }],
+    decor: [],
+    furniture: [
+      { id: 'picnic', k: 'picnic', x: 26, y: 70, w: 112, h: 60, top: 50, build: true, label: 'Picnic table' },
+      { id: 'tree', k: 'treehouse', x: 196, y: 18, w: 92, h: 84, top: 116, build: true, label: 'Treehouse' },
+      { id: 'kennel', k: 'kennel', x: 230, y: 292, w: 54, h: 60, top: 50, label: 'Kennel' },
+      { k: 'pot', cx: 30, cy: 262, r: 13, top: 28, label: 'Flowerpot' },
+      { k: 'pot', cx: 266, cy: 146, r: 12, top: 26, label: 'Flowerpot' },
+    ],
+    noPlace: [{ x: 96, y: 176, w: 118, h: 92, k: 'sand', label: 'Sandpit' }], stairs: [],
+    targets: [
+      { id: 'digger', k: 'gnome', x: 155, y: 222, r: 6, hitR: 7, label: 'Digging gnome' },
+      { id: 'snacker', k: 'gnome', x: 56, y: 118, r: 6, hitR: 7, on: 'picnic', label: 'Hungry gnome' },
+      { id: 'climber', k: 'gnome', x: 238, y: 58, r: 6, hitR: 7, on: 'tree', label: 'Treehouse gnome' },
+    ],
+    props: [{ k: 'marble', x: 60, y: 366, a: 0, start: true }],
+    toolbox: { catapult: 1, lift: 1, truck: 1, cracker: 1 },
+    budget: 150, bonus: 'bang',
+  },
+  {
+    id: 'attic', name: 'Attic', mission: 'Band practice',
+    goal: 'Play the drum, then the cymbal, then the gong.', w: 300, h: 380, floor: 'boards', ordered: true,
+    doors: [{ side: 'B', a: 230, b: 280, link: true }, { side: 'R', a: 300, b: 350, link: true }],
+    decor: [{ k: 'rug', x: 96, y: 170, w: 120, h: 110 }],
+    furniture: [
+      { id: 'piano', k: 'piano', x: 176, y: 14, w: 108, h: 46, top: 92, build: true, label: 'Piano' },
+      { id: 'trunk', k: 'trunk', x: 176, y: 60, w: 108, h: 58, top: 42, build: true, label: 'Trunk' },
+      { id: 'crate', k: 'crate', x: 18, y: 52, w: 88, h: 74, top: 60, build: true, label: 'Crate' },
+      { id: 'boxes', k: 'boxes', x: 236, y: 180, w: 50, h: 56, top: 64, label: 'Boxes' },
+      { k: 'mannequin', cx: 34, cy: 190, r: 13, top: 120, label: 'Mannequin' },
+    ],
+    noPlace: [], stairs: [],
+    targets: [
+      { id: 'drum', k: 'drum', x: 60, y: 262, r: 12, hitR: 12, label: 'Drum', order: 1 },
+      { id: 'cymbal', k: 'cymbal', x: 62, y: 104, r: 8, hitR: 8, on: 'crate', label: 'Cymbal', order: 2 },
+      { id: 'gong', k: 'gong', x: 248, y: 40, r: 9, hitR: 9, on: 'piano', label: 'Gong', order: 3 },
+    ],
+    props: [{ k: 'marble', x: 200, y: 352, a: Math.PI, start: true }],
+    toolbox: { cracker: 3, catapult: 1, lift: 1, trampoline: 1 },
+    budget: 160, bonus: 'chain',
+  },
+  {
+    id: 'party', name: 'Party room', mission: 'Surprise!',
+    goal: 'Start the record, squash the cake and burst the piñata.', w: 300, h: 400, floor: 'terrazzo',
+    doors: [{ side: 'L', a: 300, b: 350, link: true }, { side: 'R', a: 300, b: 350, link: true }, { side: 'T', a: 240, b: 290, link: true }],
+    decor: [],
+    furniture: [
+      { id: 'booth', k: 'booth', x: 66, y: 14, w: 128, h: 42, top: 56, build: true, label: 'DJ booth' },
+      { id: 'caketable', k: 'caketable', x: 226, y: 96, w: 58, h: 92, top: 46, build: true, label: 'Cake table' },
+      { id: 'spk1', k: 'speaker', x: 14, y: 14, w: 40, h: 40, top: 104, label: 'Speaker' },
+      { id: 'gifts', k: 'gifts', x: 14, y: 210, w: 40, h: 60, top: 40, label: 'Presents' },
+    ],
+    noPlace: [{ x: 70, y: 140, w: 132, h: 132, k: 'dance', label: 'Dance floor' }], stairs: [],
+    targets: [
+      { id: 'record', k: 'record', x: 168, y: 36, r: 8, hitR: 8, on: 'booth', label: 'Record' },
+      { id: 'cake', k: 'cake', x: 256, y: 134, r: 9, hitR: 9, on: 'caketable', label: 'Cake' },
+      { id: 'pinata', k: 'pinata', x: 136, y: 206, r: 9, hitR: 11, z0: 58, z1: 88, mounted: true, hang: true, label: 'Piñata' },
+    ],
+    props: [{ k: 'marble', x: 60, y: 368, a: 0, start: true }],
+    toolbox: { catapult: 1, trampoline: 2, truck: 1, ramp: 1, lift: 1 },
+    budget: 160, bonus: 'pingpong',
+  },
+  {
+    id: 'lab', name: 'Laboratory', mission: 'It\'s alive!',
+    goal: 'Pull the red, yellow and blue levers in that order. Mind the acid.', w: 300, h: 380, floor: 'labtile', ordered: true,
+    doors: [{ side: 'L', a: 300, b: 350, link: true }, { side: 'B', a: 20, b: 70, link: true }],
+    decor: [],
+    furniture: [
+      { id: 'labbench', k: 'labbench', x: 10, y: 96, w: 58, h: 150, top: 64, build: true, label: 'Lab bench' },
+      { id: 'machine', k: 'machine', x: 204, y: 14, w: 82, h: 72, top: 112, build: true, label: 'Machine' },
+      { id: 'slab', k: 'slab', x: 96, y: 18, w: 78, h: 100, top: 46, label: 'Slab' },
+      { k: 'tesla', cx: 36, cy: 44, r: 18, top: 116, label: 'Tesla coil' },
+      { k: 'tesla', cx: 262, cy: 326, r: 18, top: 116, label: 'Tesla coil' },
+    ],
+    noPlace: [{ x: 108, y: 158, w: 118, h: 86, k: 'acid', label: 'Acid' }], stairs: [],
+    targets: [
+      { id: 'red', k: 'lever', x: 262, y: 206, r: 7, hitR: 7, label: 'Red lever', order: 1, col: '#ff4a3a' },
+      { id: 'yellow', k: 'lever', x: 38, y: 124, r: 7, hitR: 7, on: 'labbench', label: 'Yellow lever', order: 2, col: '#ffd02e' },
+      { id: 'blue', k: 'lever', x: 244, y: 46, r: 7, hitR: 7, on: 'machine', label: 'Blue lever', order: 3, col: '#3f9cff' },
+    ],
+    props: [{ k: 'marble', x: 90, y: 352, a: 0, start: true }],
+    toolbox: { catapult: 1, trebuchet: 1, lift: 1, ramp: 1, truck: 1, cracker: 2, trampoline: 1 },
+    budget: 200, bonus: 'machine',
+  },
+  {
+    id: 'roof', name: 'Rooftop', mission: 'Liftoff',
+    goal: 'Open the fuel valve and release the clamp, then hit the rocket.', w: 300, h: 380, floor: 'roof', ordered: true, wall: 20,
+    doors: [{ side: 'L', a: 300, b: 350, link: true }, { side: 'R', a: 300, b: 350, link: true }, { side: 'B', a: 240, b: 290, link: true }],
+    decor: [],
+    furniture: [
+      { id: 'tank', k: 'watertank', x: 16, y: 226, w: 64, h: 64, top: 112, build: true, label: 'Water tank' },
+      { id: 'ac', k: 'acunit', x: 18, y: 66, w: 76, h: 62, top: 40, build: true, label: 'Air conditioner' },
+      { k: 'chimney', cx: 262, cy: 110, r: 14, top: 76, label: 'Chimney' },
+      { id: 'dish', k: 'dish', x: 246, y: 226, w: 40, h: 40, top: 44, label: 'Dish' },
+    ],
+    noPlace: [{ x: 0, y: 160, w: 300, h: 46, k: 'gap', hole: true, label: 'Gap' }], stairs: [],
+    targets: [
+      { id: 'valve', k: 'valve', x: 48, y: 258, r: 7, hitR: 7, on: 'tank', label: 'Fuel valve', order: 1 },
+      { id: 'clamp', k: 'lever', x: 52, y: 92, r: 7, hitR: 7, on: 'ac', label: 'Clamp', order: 1, col: '#ff8a2e' },
+      { id: 'rocket', k: 'rocket', x: 170, y: 66, r: 15, hitR: 15, label: 'Rocket', order: 2 },
+    ],
+    props: [{ k: 'marble', x: 60, y: 350, a: 0, start: true }],
+    toolbox: { catapult: 1, trebuchet: 1, lift: 1, ramp: 1, truck: 1, cracker: 2 },
+    budget: 220, bonus: 'epic',
+  },
 ];
-const SANDBOX_TOOLBOX = { catapult: 20, trebuchet: 20, ramp: 20, lift: 20, trampoline: 20 };
+const SANDBOX_TOOLBOX = { catapult: 20, trebuchet: 20, ramp: 20, lift: 20, trampoline: 20, truck: 20, cracker: 20 };
 
 // Whole-house sandbox: rooms at offsets, interior doors open.
 const HOUSE_OFFSETS = {
   bedroom: [0, 0], hallway: [300, 0], bathroom: [500, 0], living: [0, 380], kitchen: [500, 240], study: [300, 470], playroom: [500, 600],
+  attic: [0, 0], roof: [300, 0], lab: [600, 0], garage: [0, 380], party: [300, 380], garden: [600, 380],
+};
+// the two houses, each one a sandbox with every inside door open
+const HOUSES = {
+  house: ['bedroom', 'hallway', 'bathroom', 'living', 'kitchen', 'study', 'playroom'],
+  nextdoor: ['attic', 'roof', 'lab', 'garage', 'party', 'garden'],
 };
 (() => {
   const S = ROOM_SCALE, sc = (o, ks) => { for (const k of ks) if (o[k] != null) o[k] *= S; };
   for (const L of LEVELS) {
-    sc(L, ['w', 'h', 'elev']);
+    sc(L, ['w', 'h', 'elev', 'wall']);
     for (const d of L.doors) sc(d, ['a', 'b']);
     for (const o of [...L.decor, ...L.noPlace]) sc(o, ['x', 'y', 'w', 'h']);
     for (const f of L.furniture) sc(f, ['x', 'y', 'w', 'h', 'cx', 'cy', 'r', 'top']);
@@ -203,9 +343,15 @@ const TRICKS = {
   goingup: { name: 'Going up', how: 'A pulley lift raises its marble to the top.' },
   slope: { name: 'Downhill', how: 'A marble rolls along a ramp.' },
   relay: { name: 'Relay', how: 'A marble from a gadget starts a line of its own.' },
+  stunt: { name: 'Stunt jump', how: 'A toy truck takes off from a ramp or a tabletop.' },
+  bang: { name: 'Big bang', how: 'One firecracker knocks over ten dominoes at once.' },
+  chain: { name: 'Chain reaction', how: 'One firecracker sets off another.' },
+  pingpong: { name: 'Double bounce', how: 'One marble bounces on two trampolines.' },
   combo: { name: 'Contraption', how: 'Two different gadgets go off in one run.' },
+  machine: { name: 'Mad machine', how: 'Four different gadgets go off in one run.' },
   stairs: { name: 'Stair run', how: 'Twelve dominoes fall on the stairs.' },
   long: { name: 'Marathon', how: 'Sixty dominoes fall in one run.' },
+  epic: { name: 'Domino effect', how: 'A hundred and twenty dominoes fall in one run.' },
 };
 
 // ---------- Geometry helpers ----------
@@ -298,13 +444,13 @@ function wallsFor(L, closedDoors) {
 }
 
 function buildWorld(levelIds, sandbox) {
-  const W = { statics: [], targets: [], props: [], stairs: [], noPlace: [], rooms: [], decor: [], furniture: [], walls: [], doors: [], gaps: [], tops: {}, sandbox, ordered: false, toolbox: {} };
+  const W = { statics: [], targets: [], props: [], stairs: [], noPlace: [], holes: [], rooms: [], decor: [], furniture: [], walls: [], doors: [], gaps: [], tops: {}, sandbox, ordered: false, toolbox: {} };
   for (const id of levelIds) {
     const L = LEVELS.find(l => l.id === id);
     const [ox, oy] = sandbox ? HOUSE_OFFSETS[id] : [0, 0];
     W.rooms.push({ id, x: ox, y: oy, w: L.w, h: L.h, floor: L.floor, name: L.name, elev: sandbox || L.stairs.length ? L.elev || 0 : 0 });
     if (L.ordered && !sandbox) W.ordered = true;
-    if (!sandbox) W.toolbox = { ...(L.toolbox || {}) };
+    if (!sandbox) { W.toolbox = { ...(L.toolbox || {}) }; W.open = !!L.wall; }
     for (const s of L.stairs) W.stairs.push({ ...s, x: s.x + ox, y: s.y + oy, poly: rectPoly(s.x + ox, s.y + oy, s.w, s.h) });
   }
   if (sandbox) W.toolbox = { ...SANDBOX_TOOLBOX };
@@ -323,14 +469,14 @@ function buildWorld(levelIds, sandbox) {
         const c = w > h ? [r[0] + k * w / n, r[1], w / n, h] : [r[0], r[1] + k * h / n, w, h / n];
         const cx = c[0] + c[2] / 2, cy = c[1] + c[3] / 2, off = 15 * ROOM_SCALE;
         const fl = Math.max(floorAt(W, cx - (w < h ? off : 0), cy - (w < h ? 0 : off)), floorAt(W, cx + (w < h ? off : 0), cy + (w < h ? 0 : off)));
-        W.statics.push({ kind: 'wall', poly: rectPoly(...c), z0: -5, z1: fl + 250 });  // full height: only drawn cut away
+        W.statics.push({ kind: 'wall', poly: rectPoly(...c), z0: -5, z1: fl + (!sandbox && L.wall || 250) });  // full height: only drawn cut away
       }
     }
     for (const d of doors) {
       const r = [d.rect[0] + ox, d.rect[1] + oy, d.rect[2], d.rect[3]];
       W.doors.push({ rect: r, side: d.side, ext: d.ext });
       const fl = floorAt(W, r[0] + r[2] / 2 + (d.side === 'L' ? WT : d.side === 'R' ? -WT : 0), r[1] + r[3] / 2 + (d.side === 'T' ? WT : d.side === 'B' ? -WT : 0));
-      W.statics.push({ kind: 'wall', poly: rectPoly(...r), z0: -5, z1: fl + 210 });
+      W.statics.push({ kind: 'wall', poly: rectPoly(...r), z0: -5, z1: fl + (!sandbox && L.wall || 210) });
     }
     L.furniture.forEach((f, i) => {
       const g = f.r ? { ...f, cx: f.cx + ox, cy: f.cy + oy } : { ...f, x: f.x + ox, y: f.y + oy };
@@ -343,7 +489,7 @@ function buildWorld(levelIds, sandbox) {
       if (!f.r) W.tops[g.id] = { id: g.id, poly: g.poly, rect: [g.x, g.y, f.w, f.h], z: g.z, build: !!f.build, f: g };
     });
     for (const d of L.decor) W.decor.push({ ...d, x: d.x + ox, y: d.y + oy });
-    for (const n of L.noPlace) W.noPlace.push({ ...n, x: n.x + ox, y: n.y + oy, poly: rectPoly(n.x + ox, n.y + oy, n.w, n.h) });
+    for (const n of L.noPlace) { W.noPlace.push({ ...n, x: n.x + ox, y: n.y + oy, poly: rectPoly(n.x + ox, n.y + oy, n.w, n.h) }); if (n.hole) W.holes.push([n.x + ox, n.y + oy, n.w, n.h]); }
     for (const t of L.targets) {
       const g = { ...t, id: sandbox ? id + ':' + t.id : t.id, x: t.x + ox, y: t.y + oy };
       g.L = t.on ? fid(t.on) : 'g';
@@ -356,7 +502,7 @@ function buildWorld(levelIds, sandbox) {
       W.targets.push(g); W.statics.push({ kind: 'target', poly: g.poly, z0: g.z0, z1: g.z1, ref: g });
     }
     for (const p of L.props) {
-      if (sandbox && p.start && id !== 'bedroom') continue;
+      if (sandbox && p.start && id !== 'bedroom' && id !== 'garage') continue; // one marble per house
       const q = { ...p, x: p.x + ox, y: p.y + oy, a: p.a || 0, r: p.k === 'roll' ? 5.5 : 2.2, L: p.on ? fid(p.on) : 'g' };
       W.props.push(q);
     }
@@ -397,8 +543,10 @@ function inRoomOrDoor(W, x, y) {
 function stairAt(W, x, y) { for (const s of W.stairs) if (pointInPoly(x, y, s.poly)) return s; return null; }
 
 // Height of the floor (cm) at a plan point: rooms can sit upstairs, stairs step down.
+const PIT = -400;
 function floorAt(W, x, y) {
   let room = null;
+  for (const [hx, hy, hw, hh] of W.holes) if (x > hx && x < hx + hw && y > hy && y < hy + hh) return PIT;
   for (const r of W.rooms) if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) { room = r; break; }
   if (!room) return 0;
   for (const s of W.stairs) {
@@ -423,14 +571,14 @@ function layerAt(W, x, y) {
 }
 // Highest surface under a point that is no higher than maxZ (for balls and falling pieces)
 function supportAt(W, x, y, maxZ, gadgets) {
-  let best = inRoomOrDoor(W, x, y) ? floorAt(W, x, y) : (W.sandbox ? -1 : floorAt(W, x, y)), L = 'g';
+  let best = inRoomOrDoor(W, x, y) ? floorAt(W, x, y) : (W.open ? PIT : W.sandbox ? -1 : floorAt(W, x, y)), L = 'g';
   for (const s of staticsNear(W, x - 1, y - 1, x + 1, y + 1)) {
     if (s.kind === 'target') continue;
     if (s.z1 <= maxZ + 0.5 && s.z1 > best && pointInPoly(x, y, s.poly)) { best = s.z1; L = s.ref && W.tops[s.ref.id] ? s.ref.id : 'x'; }
   }
   let ref = null;
   if (gadgets) for (const g of gadgets) {
-    if (!pointInPoly(x, y, gadgetPoly(g))) continue;
+    if (g.gone || !pointInPoly(x, y, gadgetPoly(g))) continue;
     const top = gadgetSurface(g, x, y);
     if (top <= maxZ + 0.5 && top > best) { best = top; L = 'x'; ref = g; }
   }
@@ -561,8 +709,9 @@ function trick(sim, id, x, y, z) {
   sim.events.push({ t: sim.t, type: 'trick', id, x, y, z });
 }
 function gadgetUsed(sim, g, id) {
-  trick(sim, id, g.x, g.y, g.z + 20);
+  if (id) trick(sim, id, g.x, g.y, g.z + 20);
   sim.kindsUsed.add(g.k); if (sim.kindsUsed.size >= 2) trick(sim, 'combo', g.x, g.y, g.z + 30);
+  if (sim.kindsUsed.size >= 4) trick(sim, 'machine', g.x, g.y, g.z + 40);
 }
 // Two falling fronts at least 45 cm apart count as two lines at once
 function twoFronts(sim) {
@@ -574,22 +723,23 @@ function topple(sim, i, s, om, by) {
   const d = sim.d[i]; if (d.st !== 0) return;
   sim.nFell++;
   if (sim.nFell >= 60) trick(sim, 'long', d.x, d.y, d.z + DH);
+  if (sim.nFell >= 120) trick(sim, 'epic', d.x, d.y, d.z + DH);
   if (d.L !== 'g' && ++sim.nHigh >= 8) trick(sim, 'high', d.x, d.y, d.z + DH);
   if (d.L === 'g' && sim.W.stairs.length && stairAt(sim.W, d.x, d.y) && ++sim.nStairs >= 12) trick(sim, 'stairs', d.x, d.y, d.z + DH);
   if (by === 'land') trick(sim, 'landing', d.x, d.y, d.z + DH);
-  if (by && by.src) trick(sim, 'relay', d.x, d.y, d.z + DH);
+  if (by && by.src && by.k !== 'truck') trick(sim, 'relay', d.x, d.y, d.z + DH);
   d.st = 1; d.s = s; d.ph = 0.02; d.om = om; d.fellAt = sim.t;
   d.he = d.L === 'g' ? DH * reachFactor(sim.W, d.x, d.y, Math.cos(d.a) * s, Math.sin(d.a) * s) : DH;
   d.R = 0;
   sim.events.push({ t: sim.t, type: 'fall', i });
 }
-function hitTarget(sim, tg, dx, dy) {
+function hitTarget(sim, tg, dx, dy, by) { // by: what did it, for the solution checker
   if (sim.hitSet.has(tg.id)) return;
-  sim.hitSet.add(tg.id); sim.hits.push({ id: tg.id, t: sim.t, dx: dx || 0, dy: dy || 1 });
+  sim.hitSet.add(tg.id); sim.hits.push({ id: tg.id, t: sim.t, dx: dx || 0, dy: dy || 1, by: by || 'domino' });
   sim.events.push({ t: sim.t, type: 'target', id: tg.id });
 }
 // ---------- aiming ----------
-const BALL_R = 2.2;
+const BALL_R = 2.2, TRUCK_R = 4.2;
 function cupOf(g) { const S = GADGETS[g.k]; return [g.x + Math.cos(g.a) * (S.len / 2 - 3), g.y + Math.sin(g.a) * (S.len / 2 - 3), g.z + S.armZ]; }
 // Does a marble flying along this parabola clip a wall or a piece of furniture before it lands?
 function arcBlocked(W, x0, y0, z0, vx, vy, vz, T) {
@@ -641,14 +791,44 @@ function snapAim(W, x, y, z) {
 }
 function fireGadget(sim, g) {
   const S = GADGETS[g.k];
-  if (g.fired >= 0 || (S.kind !== 'launcher' && S.kind !== 'lift')) return;
+  if (g.fired >= 0 || S.kind === 'ramp' || S.kind === 'tramp') return;
   g.fired = sim.t;
+  if (S.kind === 'boom') { sim.events.push({ t: sim.t, type: 'fuse', g }); return; }
+  if (S.kind === 'truck') {
+    g.gone = true; gadgetUsed(sim, g);
+    const c = Math.cos(g.a), n = Math.sin(g.a);
+    sim.rollers.push({ k: 'truck', x: g.x, y: g.y, z: g.z + TRUCK_R, r: TRUCK_R, a: g.a, vx: c * S.speed, vy: n * S.speed, vz: 0, drive: g.power, air: 0, moving: true, src: g, born: sim.t, thrown: true });
+    sim.events.push({ t: sim.t, type: 'drive', g }); return;
+  }
   if (S.kind === 'lift') { sim.events.push({ t: sim.t, type: 'lift', g }); return; }
   gadgetUsed(sim, g, 'liftoff');
   const P = g.plan || (g.plan = launchPlan(sim.W, g));
   const b = { k: 'marble', x: P.from[0], y: P.from[1], z: P.from[2], r: BALL_R, a: P.a, vx: P.v[0], vy: P.v[1], vz: P.v[2], moving: true, src: g, born: sim.t, thrown: true };
   sim.rollers.push(b);
   sim.events.push({ t: sim.t, type: 'fire', g });
+}
+// The fuse has burned down. The blast is a ball, so it reaches up onto furniture and down off it.
+function explode(sim, g) {
+  const R = g.power, z0 = g.z + 4; let n = 0;
+  g.gone = g.released = true; gadgetUsed(sim, g);
+  sim.events.push({ t: sim.t, type: 'boom', g });
+  for (const j of sim.idx.near(g.x, g.y, R)) {
+    const o = sim.d[j], dx = o.x - g.x, dy = o.y - g.y, D = Math.hypot(dx, dy, o.z + 4 - z0); if (o.st !== 0 || D > R) continue;
+    topple(sim, j, dx * Math.cos(o.a) + dy * Math.sin(o.a) >= 0 ? 1 : -1, 3 + 6 * (1 - D / R), 'blast'); n++;
+  }
+  if (n >= 10) trick(sim, 'bang', g.x, g.y, g.z + 26);
+  for (const r of sim.rollers) {
+    const dx = r.x - g.x, dy = r.y - g.y, dz = r.z - z0, D = Math.hypot(dx, dy, dz); if (D > R || r.z < -50) continue;
+    const L = Math.hypot(dx, dy) || 1, k = 160 * (1 - D / R) + 60; r.vx += dx / L * k; r.vy += dy / L * k; r.vz += 60 + k * .5; r.moving = r.blown = true;
+  }
+  for (const t of sim.W.targets) {
+    const dx = t.x - g.x, dy = t.y - g.y, L = Math.hypot(dx, dy) || 1;
+    if (Math.hypot(Math.max(0, L - t.r), Math.max(t.z0 - z0, z0 - t.z1, 0)) < R * .85) hitTarget(sim, t, dx / L, dy / L, 'blast');
+  }
+  for (const o of sim.gad) {
+    if (o === g || o.fired >= 0 || Math.hypot(o.x - g.x, o.y - g.y, o.z + 4 - z0) > R) continue;
+    fireGadget(sim, o); if (GADGETS[o.k].kind === 'boom') { o.fired -= GADGETS[o.k].fuse - .22; trick(sim, 'chain', o.x, o.y, o.z + 20); }
+  }
 }
 // The lift's platform has reached the top: nudge its marble off the front.
 function liftRelease(sim, g) {
@@ -669,7 +849,7 @@ function trampLaunch(sim, b, g) {
   b.vx = Math.cos(g.a) * v * Math.cos(S.angle); b.vy = Math.sin(g.a) * v * Math.cos(S.angle); b.vz = v * Math.sin(S.angle);
   b.x = g.x; b.y = g.y; b.src = g; b.born = sim.t; b.moving = true;
   g.fired = sim.t;
-  sim.events.push({ t: sim.t, type: 'bounce', g }); gadgetUsed(sim, g, 'bounce');
+  sim.events.push({ t: sim.t, type: 'bounce', g }); gadgetUsed(sim, g, 'bounce'); if (b.hops.size > 1) trick(sim, 'pingpong', g.x, g.y, g.z + 24);
 }
 function stepGadgets(sim) {
   let active = false;
@@ -679,6 +859,9 @@ function stepGadgets(sim) {
     if (S.kind === 'lift' && !g.released) {
       active = true;
       if ((sim.t - g.fired) * S.speed >= g.power) liftRelease(sim, g);
+    } else if (S.kind === 'boom' && !g.released) {
+      active = true;
+      if (sim.t - g.fired >= S.fuse) explode(sim, g);
     } else if (sim.t - g.fired < 0.5) active = true;
   }
   return active;
@@ -709,7 +892,7 @@ function contacts(sim, i, allowLean) {
     sim.events.push({ t: sim.t, type: 'roll' });
   }
   for (const g of sim.gad) {
-    if (g.L !== d.L || Math.abs(g.x - px) > reach + 25 || Math.abs(g.y - py) > reach + 25) continue;
+    if (g.gone || g.L !== d.L || Math.abs(g.x - px) > reach + 25 || Math.abs(g.y - py) > reach + 25) continue;
     const u = uminInStrip(gadgetPoly(g), px, py, ux, uy, CHW);
     if (u === null || u < -0.3 || u > R) continue;
     fireGadget(sim, g);
@@ -758,10 +941,23 @@ function landDomino(sim, d, i) {
     if (closestOnPoly(d.fx, d.fy, s.poly)[2] < 4 || pointInPoly(d.fx, d.fy, s.poly)) hitTarget(sim, s.ref, ux, uy);
   }
   for (const r of sim.rollers) if (Math.hypot(r.x - d.fx, r.y - d.fy) < r.r + 5 && Math.abs(r.z - r.r - sz) < 4) { r.vx += ux * 60; r.vy += uy * 60; r.moving = true; }
-  for (const g of sim.gad) if (Math.abs(g.z - sz) < 4 && pointInPoly(d.fx, d.fy, gadgetPoly(g))) fireGadget(sim, g);
+  for (const g of sim.gad) if (!g.gone && Math.abs(g.z - sz) < 4 && pointInPoly(d.fx, d.fy, gadgetPoly(g))) fireGadget(sim, g);
+}
+// A truck is a roller with a motor: on the ground it holds its speed until its spring runs down.
+function stepTruck(sim, r, dt) {
+  const S = GADGETS.truck, c = Math.cos(r.a), n = Math.sin(r.a);
+  r.drive -= S.speed * dt;
+  if (r.drive > 0 && r.air < .02) { r.vx = c * S.speed; r.vy = n * S.speed; }
+  r.ground = null; stepBall(sim, r, dt);
+  if (r.ground) {
+    r.air = 0;
+    // climbing: carry the slope's upward speed, so running off the top is a jump
+    if (r.ground !== true) { const g = r.ground, up = -(r.vx * Math.cos(g.a) + r.vy * Math.sin(g.a)) * g.power / GADGETS.ramp.len; r.vz = Math.max(0, up); gadgetUsed(sim, g); }
+  } else { r.air += dt; if (r.air > .15 && !r.blown) { trick(sim, 'stunt', r.x, r.y, r.z + 10); } }
+  r.pitch = r.ground && r.ground !== true ? Math.atan2(r.vz, S.speed) : Math.atan2(Math.max(-140, Math.min(140, r.vz)), S.speed * 1.3);
 }
 function stepBall(sim, r, dt) {
-  const W = sim.W, D = sim.d;
+  const W = sim.W, D = sim.d, truck = r.k === 'truck';
   r.vz -= GRAV * dt;
   let nx = r.x + r.vx * dt, ny = r.y + r.vy * dt, nz = r.z + r.vz * dt;
   const bottom = nz - r.r;
@@ -772,16 +968,17 @@ function stepBall(sim, r, dt) {
     const [cx, cy, dist] = closestOnPoly(nx, ny, s.poly);
     const inside = pointInPoly(nx, ny, s.poly);
     if (dist >= r.r && !inside) continue;
-    if (s.kind === 'target') { const sp0 = Math.hypot(r.vx, r.vy) || 1; hitTarget(sim, s.ref, r.vx / sp0, r.vy / sp0); }
+    if (s.kind === 'target') { const sp0 = Math.hypot(r.vx, r.vy) || 1; hitTarget(sim, s.ref, r.vx / sp0, r.vy / sp0, r.src ? r.src.k : r.k); r.scored = true; }
     let mx = nx - cx, my = ny - cy; const Lm = Math.hypot(mx, my) || 1; mx /= Lm; my /= Lm;
     if (inside) { mx = -mx; my = -my; }
     const push = inside ? dist + r.r : r.r - dist;
     nx += mx * push; ny += my * push;
     const vn = r.vx * mx + r.vy * my;
+    if (truck && vn < -60) r.drive = 0; // ran into something solid
     if (vn < 0) { r.vx -= 1.45 * vn * mx; r.vy -= 1.45 * vn * my; r.vx *= 0.8; r.vy *= 0.8; }
   }
   for (const g of sim.gad) {
-    if (r.src === g && sim.t - r.born < 0.4) continue;
+    if (g.gone || r.src === g && sim.t - r.born < 0.4) continue;
     const S = GADGETS[g.k];
     const P = gadgetPoly(g), [cx, cy, dist] = closestOnPoly(nx, ny, P);
     if (dist >= r.r && !pointInPoly(nx, ny, P)) continue;
@@ -803,9 +1000,9 @@ function stepBall(sim, r, dt) {
     const P = domPoly(o), [, , dist] = closestOnPoly(nx, ny, P);
     if (dist > r.r && !pointInPoly(nx, ny, P)) continue;
     const vn = (r.vx * Math.cos(o.a) + r.vy * Math.sin(o.a));
-    if (sp < 1 || Math.abs(vn) / sp < 0.2) { r.vx = -r.vx * 0.3; r.vy = -r.vy * 0.3; continue; }
+    if (!truck && (sp < 1 || Math.abs(vn) / sp < 0.2)) { r.vx = -r.vx * 0.3; r.vy = -r.vy * 0.3; continue; }
     topple(sim, j, vn > 0 ? 1 : -1, Math.min(9, Math.max(1.6, Math.abs(vn) / DH * 1.4)), r);
-    r.vx *= 0.4; r.vy *= 0.4;
+    if (!truck) { r.vx *= 0.4; r.vy *= 0.4; }
   }
   // ground contact
   const [sz, , gref] = supportAt(W, nx, ny, r.z - r.r + 2.5, sim.gad);
@@ -820,13 +1017,13 @@ function stepBall(sim, r, dt) {
   r.x = nx; r.y = ny; r.z = nz;
   if (onGround) {
     const onRamp = GS && GS.kind === 'ramp';
-    if (onRamp) {
+    if (onRamp && !truck) {
       if (r.start || r.src !== gref) { r.rampFor = (r.rampFor || 0) + dt; if (r.rampFor > .15) gadgetUsed(sim, gref, 'slope'); }
       // rolling down (or up) the slope: a = 5/7 g sinθ cosθ for a rolling ball
       const th = Math.atan(gref.power / GS.len), acc = 5 / 7 * GRAV * Math.sin(th) * Math.cos(th);
       r.vx += Math.cos(gref.a) * acc * dt; r.vy += Math.sin(gref.a) * acc * dt;
     }
-    const s2 = Math.hypot(r.vx, r.vy), fr = r.k === 'roll' ? 0.18 : 0.55;
+    const s2 = Math.hypot(r.vx, r.vy), fr = truck ? (r.drive > 0 ? 0 : 6) : r.k === 'roll' ? 0.18 : 0.55; r.ground = onRamp ? gref : true;
     const ns = Math.max(0, s2 - (fr * s2 + 6) * dt);
     if (s2 > 0) { r.vx *= ns / s2; r.vy *= ns / s2; }
     if (ns < 2 && !onRamp) { r.moving = false; r.vx = r.vy = 0; }
@@ -869,7 +1066,7 @@ function stepSim(sim, dt) {
     const two = twoFronts(sim); if (two) { sim.twoFor += 8 * dt; if (sim.twoFor >= 1) trick(sim, 'double', two[1].x, two[1].y, two[1].z + DH); }
   }
   if (stepGadgets(sim)) active = true;
-  for (const r of sim.rollers) { if (!r.moving) continue; active = true; stepBall(sim, r, dt); }
+  for (const r of sim.rollers) { if (!r.moving) continue; active = true; if (r.k === 'truck') stepTruck(sim, r, dt); else stepBall(sim, r, dt); }
   sim.quiet = active ? 0 : sim.quiet + dt;
 }
 function simDone(sim) { return sim.quiet > 0.35 || sim.t > 45; }
@@ -878,20 +1075,20 @@ function runToEnd(sim, dt = 1 / 480) { while (!simDone(sim)) stepSim(sim, dt); r
 // Where a gadget's marble will go, ignoring dominoes: a list of [x, y, z] points.
 function predictArc(W, g, gadgets) {
   const S = GADGETS[g.k];
-  if (S.kind === 'ramp') return null;
+  if (S.kind === 'ramp' || S.kind === 'boom') return null;
   const others = gadgets.filter(o => o !== g);
   const sim = makeSim(W, [], [], [g, ...others]);
   const gg = sim.gad[0];
   let b;
-  if (S.kind === 'launcher') { fireGadget(sim, gg); b = sim.rollers[0]; }
+  if (S.kind === 'launcher' || S.kind === 'truck') { fireGadget(sim, gg); b = sim.rollers[0]; }
   else if (S.kind === 'lift') { gg.fired = 0; b = liftRelease(sim, gg); }
   else { b = { k: 'marble', x: g.x, y: g.y, z: gg.z + S.base + 2.2, r: 2.2, vx: 0, vy: 0, vz: 0, moving: true }; sim.rollers.push(b); trampLaunch(sim, b, gg); }
   const pts = [[b.x, b.y, b.z]], dt = 1 / 240;
   let n = 0, airborneDone = false, rollFor = 0;
-  while (sim.t < 3 && b.moving) {
-    stepBall(sim, b, dt); sim.t += dt; n++;
+  while (sim.t < (b.drive ? 5 : 3) && b.moving && b.z > -60) {
+    if (b.k === 'truck') stepTruck(sim, b, dt); else stepBall(sim, b, dt); sim.t += dt; n++;
     if (n % 6 === 0) pts.push([b.x, b.y, b.z]);
-    if (b.vz === 0) { airborneDone = true; rollFor += dt; if (rollFor > 0.6) break; }
+    if (b.vz === 0 && !b.drive) { airborneDone = true; rollFor += dt; if (rollFor > 0.6) break; }
   }
   pts.push([b.x, b.y, b.z]);
   return pts;
@@ -1065,7 +1262,10 @@ function diagnose(sim) {
   const balls = sim.rollers.filter(b => b.thrown || b.start), ball = balls.reduce((m, b) => !m || b.born >= m.born ? b : m, null);
   const lastT = last ? last.fellAt : -1;
   if (!last) return { x: ball ? ball.x : 0, y: ball ? ball.y : 0, z: ball ? ball.z : 0, text: ball && ball.z < -50 ? 'The marble got away.' : 'The marble stopped here without touching anything.' };
-  if (ball && ball.thrown && ball.born > lastT) return { x: ball.x, y: ball.y, z: Math.max(0, ball.z), text: 'The thrown marble ended up here.' };
+  // a throw, a lift or a truck that didn't get to anything
+  const miss = sim.rollers.filter(b => b.thrown && !b.scored).pop(), what0 = miss && (miss.k === 'truck' ? 'The truck' : 'The thrown marble');
+  const missed = miss && { x: miss.x, y: miss.y, z: Math.max(0, miss.z), text: miss.z < -50 ? what0 + ' fell down the gap.' : what0 + (miss.k === 'truck' ? ' stopped here.' : ' ended up here.') };
+  if (missed && miss.born > lastT) return missed;
   const ux = Math.cos(last.a) * last.s, uy = Math.sin(last.a) * last.s;
   // the nearest thing still standing that this one could have been meant for
   let best = null;
@@ -1077,7 +1277,7 @@ function diagnose(sim) {
     const what = best.what === 'dom' ? 'the next domino' : best.what;
     return { x: last.x, y: last.y, z: last.z, text: ahead < .5 ? `This one fell away from ${what}. Turn it, or curve the line round.` : `Too far from here to ${what}: ${best.d.toFixed(0)} cm, and a domino reaches about 7.` };
   }
-  return { x: last.x, y: last.y, z: last.z, text: 'The line ends here with nothing in front of it.' };
+  return missed || { x: last.x, y: last.y, z: last.z, text: 'The line ends here with nothing in front of it.' };
 }
 // ===ENGINE END===
-if (typeof module !== 'undefined') module.exports = { TRICKS, ROOM_SCALE, dryRun, diagnose, launchPlan, snapAim, LEVELS, GADGETS, gadgetSurface, buildWorld, makeSim, startRun, stepSim, runToEnd, makeStroke, placeProblem, placeGadgetProblem, predictArc, floorAt, layerZ, layerAt, supportAt, gadgetPoly, fireGadget, simDone, DH, DW, DT };
+if (typeof module !== 'undefined') module.exports = { TRICKS, HOUSES, ROOM_SCALE, dryRun, diagnose, launchPlan, snapAim, LEVELS, GADGETS, gadgetSurface, buildWorld, makeSim, startRun, stepSim, runToEnd, makeStroke, placeProblem, placeGadgetProblem, predictArc, floorAt, layerZ, layerAt, supportAt, gadgetPoly, fireGadget, simDone, stepTruck, DH, DW, DT };

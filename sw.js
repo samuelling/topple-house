@@ -1,5 +1,5 @@
 // Offline copy. The page itself is fetched fresh when there's a connection; three.js and the fonts never change.
-const CACHE = 'topple-0cc57320e8';
+const CACHE = 'topple-b2944180cd';
 const SHELL = ['./', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('topple-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

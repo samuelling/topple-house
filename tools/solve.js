@@ -38,7 +38,7 @@ const EASY = {
   study: { strokes: [{ pts: [[78, 292], [62, 285], [62, 262], [80, 242], [104, 215], [106, 180], [106, 152]] }], gadgets: () => [{ k: 'lift', x: 104, y: 130, a: Math.PI, L: 'g', power: 74 }] },
 };
 function play(id, plan) {
-  const W = E.buildWorld([id], false), gadgets = plan.gadgets ? plan.gadgets(W).map(g => ({ power: 0, ...g, x: g.x * S, y: g.y * S, a: g.aim ? Math.atan2(g.aim[1] - g.y * S, g.aim[0] - g.x * S) : g.a })) : [];
+  const W = E.buildWorld([id], false), gadgets = plan.gadgets ? plan.gadgets(W).map(g => ({ L: "g", power: 0, ...g, x: g.x * S, y: g.y * S, a: g.aim ? Math.atan2(g.aim[1] - g.y * S, g.aim[0] - g.x * S) : g.a })) : [];
   for (const g of gadgets) { const p = E.placeGadgetProblem(W, [], g, gadgets, g); if (p) console.log('  gadget problem', g.k, p); }
   const doms = build(W, plan.strokes, gadgets), sim = E.dryRun(W, doms, null, gadgets);
   return { W, doms, sim, gadgets };
