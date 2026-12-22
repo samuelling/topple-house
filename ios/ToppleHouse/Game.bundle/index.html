@@ -246,7 +246,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     <p><strong>Look around.</strong> Two fingers pan, pinch and turn the room; dragging empty space orbits.<span class="desk"> On a computer, right-drag and scroll.</span></p>
     <p><strong>Preview</strong> is a quick test. <strong>Topple</strong> is the show, and the one that scores.</p>
     <p id="installTip" hidden><strong>Full screen.</strong> In Safari, tap Share, then Add to Home Screen. It opens like an app and works offline.</p>
-    <p><strong>Freestyle.</strong> Switch to it above the room list for any room with no goal and no limit on parts. Those builds are saved separately.</p>
+    <p><strong>Freestyle.</strong> Switch to it above the room list for any room with no goal and no limit on parts. Those builds are saved separately. Tap the marble to move it, even up onto the furniture.</p>
     <h3>Trick book</h3><ul class="list" id="trickList"></ul>
   </div></div>
   <canvas id="loupe" hidden aria-hidden="true"></canvas>
@@ -2941,7 +2941,7 @@ function openRoom(id) {
   const L = house ? null : levelDef(room);
   if (sandbox) { W.toolbox = { ...SANDBOX_TOOLBOX }; W.ordered = false; }
   const savedProps = sandbox && SAVE.layouts[id + ':props'];
-  const props = W.props.map((p, i) => savedProps && savedProps[i] ? { ...p, x: savedProps[i][0], y: savedProps[i][1], a: savedProps[i][2] } : { ...p });
+  const props = W.props.map((p, i) => savedProps && savedProps[i] ? { ...p, x: savedProps[i][0], y: savedProps[i][1], a: savedProps[i][2], L: savedProps[i][3] === 'g' || W.tops[savedProps[i][3]] ? savedProps[i][3] : p.L } : { ...p });
   const layout = unpackLayout(SAVE.layouts[id]);
   const gadgets = unpackGad(SAVE.layouts[id + ':gad']);
   for (const g of gadgets) if (GADGETS[g.k].kind === 'launcher') {
@@ -2967,6 +2967,7 @@ function openRoom(id) {
   fitCamera(false); for (const s of R.sides) s.h = null; updateWalls(1);
   scheduleCheck(0);
   Music.setMood('build');
+  if (sandbox && !SAVE.settings.marbleTip) { SAVE.settings.marbleTip = 1; setTimeout(() => { if (G && G.id === id && G.mode === 'edit') toast('Tap the marble to start your chain somewhere else.'); }, 900); }
 }
 function buildLabels() {
   const host = $('labels'); host.innerHTML = '';
@@ -2981,7 +2982,7 @@ function saveLayout() {
   if (!G) return;
   SAVE.layouts[G.id] = packLayout(G.layout);
   SAVE.layouts[G.id + ':gad'] = packGad(G.gadgets);
-  if (G.sandbox) SAVE.layouts[G.id + ':props'] = G.props.map(p => [p.x, p.y, p.a]);
+  if (G.sandbox) SAVE.layouts[G.id + ':props'] = G.props.map(p => [p.x, p.y, p.a, p.L || 'g']);
   persist();
 }
 function pushUndo() {
@@ -3474,6 +3475,14 @@ function selectionValid(skip) {
   return true;
 }
 function propValid(p) {
+  const L = p.L || 'g', d = 2 * p.r;
+  if (G.gadgets.some(g => (g.L || 'g') === L && pointInPoly(p.x, p.y, gadgetPoly(g)))) return false;
+  if (G.layout.some(o => (o.L || 'g') === L && Math.hypot(o.x - p.x, o.y - p.y) < p.r + 1)) return false;
+  if (G.props.some(o => o !== p && (o.L || 'g') === L && Math.hypot(o.x - p.x, o.y - p.y) < p.r + o.r)) return false;
+  if (L !== 'g') { // up on furniture: all of it on the top, clear of whatever else stands there
+    const T = G.W.tops[L]; if (!T || !pointInPoly(p.x, p.y, T.poly) || closestOnPoly(p.x, p.y, T.poly)[2] < p.r * .6) return false;
+    return !G.W.statics.some(s => s.ref !== T.f && s.z1 > T.z + .5 && s.z0 < T.z + d && (closestOnPoly(p.x, p.y, s.poly)[2] < p.r || pointInPoly(p.x, p.y, s.poly)));
+  }
   for (const s of G.W.statics) { if (closestOnPoly(p.x, p.y, s.poly)[2] < p.r || pointInPoly(p.x, p.y, s.poly)) return false; }
   return inRoomOrDoor(G.W, p.x, p.y);
 }
@@ -3676,7 +3685,7 @@ function turnHold(sx, sy) {
 let hoverXY = null, tpad = null, wheelHold = null;
 function snapshotSel() {
   if (G.selGad >= 0) { const g = G.gadgets[G.selGad]; return { gad: [g.x, g.y, g.a], L: g.L, aim: g.aim && g.aim.slice() }; }
-  if (G.selProp >= 0) { const p = G.props[G.selProp]; return { prop: [p.x, p.y, p.a] }; }
+  if (G.selProp >= 0) { const p = G.props[G.selProp]; return { prop: [p.x, p.y, p.a], L: p.L || 'g' }; }
   return { doms: [...G.sel].map(i => [i, G.layout[i].x, G.layout[i].y, G.layout[i].a]) };
 }
 // ---------- launcher aiming ----------
@@ -3847,6 +3856,7 @@ function moveTo(sx, sy, e) {
     const events = e ? (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]) : [null];
     for (const ev of events) {
       if (gesture.full) break;
+      if (Math.hypot(sx - gesture.sx, sy - gesture.sy) > 8) gesture.moved = true;
       const [ex, ey] = ev ? localXY(ev) : [sx, sy];
       // follow the finger on the stroke's own surface (a tabletop, or the floor under it)
       let q = null;
@@ -3882,6 +3892,10 @@ function moveTo(sx, sy, e) {
     const g = G.gadgets[G.selGad];
     g.x = fp[0]; g.y = fp[1]; g.L = fp[3]; faceAim(g); G.gadVer++; updateSelBar();
     G.dragBad = !!placeGadgetProblem(G.W, G.layout, g, G.gadgets, g, G.props);
+  } else if (gesture.type === 'drag' && gesture.orig.prop) {
+    // so can the marble
+    const fp = floorPoint(sx, sy); if (!fp) return;
+    const p = G.props[G.selProp]; p.x = fp[0]; p.y = fp[1]; p.L = fp[3]; G.dragBad = !propValid(p);
   } else if (gesture.type === 'drag') {
     const w = planeAt(sx, sy, gesture.he); if (!w) return;
     const dx = w[0] - gesture.w0[0], dy = w[1] - gesture.w0[1];
@@ -3919,6 +3933,10 @@ function onUp(e) {
     if (!n0 && a >= 0) { // a tap on a standing domino picks it up
       G.undo.pop(); setTool('move', true); G.sel.add(a); updateSelBar(); return;
     }
+    const pi = g.moved ? -1 : pickProp(g.sx, g.sy);
+    if (pi >= 0 && n0 <= 1 && G.layout.length <= g.before + 1) { // so does a tap on the marble, in freestyle
+      const u = G.undo.pop(); G.layout = u.layout; setTool('move', true); G.selProp = pi; changed(); updateSelBar(); toast('Drag it anywhere, even up onto furniture. The white handle turns it.'); return;
+    }
     if (g.wasHolding && n0 <= 1 && G.layout.length <= g.before + 1) { const u = G.undo.pop(); G.layout = u.layout; changed(); return; } // that was just a tap to let go
     if (!g.full && g.stroke.finish()) buzz(12);
     if (G.layout.length === g.before && !g.stroke.nudged) G.undo.pop();
@@ -3945,7 +3963,7 @@ function onUp(e) {
     if (!g.moved) G.undo.pop(); else changed();
     updateSelBar();
   } else if (g.type === 'drag' || g.type === 'rotate') {
-    if (G.dragBad) { applySel(g.orig, (x, y, a) => [x, y, a]); if (g.orig.gad) { const gg = G.gadgets[G.selGad]; gg.L = g.orig.L; gg.aim = g.orig.aim; } G.undo.pop(); toast("That spot is taken. It's back where it was."); }
+    if (G.dragBad) { applySel(g.orig, (x, y, a) => [x, y, a]); if (g.orig.prop) G.props[G.selProp].L = g.orig.L; if (g.orig.gad) { const gg = G.gadgets[G.selGad]; gg.L = g.orig.L; gg.aim = g.orig.aim; } G.undo.pop(); toast("That spot is taken. It's back where it was."); }
     G.dragBad = false; buildPropsIfMoved(); changed();
   }
 }
@@ -4096,7 +4114,7 @@ let clearTimer = 0;
 $('clearBtn').addEventListener('click', () => {
   const b = $('clearBtn');
   if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = 'Tap again to clear'; clearTimeout(clearTimer); clearTimer = setTimeout(() => { b.dataset.arm = ''; b.textContent = 'Clear this room'; }, 3000); return; }
-  pushUndo(); G.layout = []; G.gadgets = []; G.sel.clear(); G.selGad = -1; changed(); setTool('build');
+  pushUndo(); G.layout = []; G.gadgets = []; if (G.sandbox) G.props = G.W.props.map(p => ({ ...p })); G.selProp = -1; G.sel.clear(); G.selGad = -1; changed(); setTool('build');
   b.dataset.arm = ''; $('settings').hidden = true; toast('Room cleared. Undo brings it back.');
 });
 let resetTimer = 0;
