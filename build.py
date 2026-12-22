@@ -3,9 +3,10 @@
 
 src/page.html  markup and styles, with /*__ENGINE__*/ and /*__UI3D__*/ slots
 src/engine.js  physics, rooms and gadgets (no DOM; also runs under Node for the tools)
-src/plan.js    2D floor-plan drawing used for the room thumbnails
-src/ui.js      three.js scene, touch controls and game flow (/*__PLAN__*/ slot)
+src/art.js     the look: themes, textures, furniture, walls, light, particles
+src/ui.js      three.js scene, touch controls and game flow (/*__ART__*/ slot)
 src/music.js   the soundtrack: synthesised instruments and a swing sequencer
+src/sfx.js     sound effects; every domino colour is a note
 """
 from pathlib import Path
 
@@ -15,20 +16,15 @@ src = root / 'src'
 page = (src / 'page.html').read_text()
 engine = (src / 'engine.js').read_text()
 engine = engine[:engine.index('// ===ENGINE END===')]
-ui = (src / 'ui.js').read_text().replace('/*__PLAN__*/', (src / 'plan.js').read_text())
+ui = (src / 'ui.js').read_text().replace('/*__ART__*/', (src / 'art.js').read_text())
 music = (src / 'music.js').read_text()
-body = page.replace('/*__ENGINE__*/', engine).replace('/*__MUSIC__*/', music).replace('/*__UI3D__*/', ui)
+body = page.replace('/*__ENGINE__*/', engine).replace('/*__MUSIC__*/', music).replace('/*__SFX__*/', (src / 'sfx.js').read_text()).replace('/*__UI3D__*/', ui)
 
 # Everything before the app markup (title, fonts, styles) belongs in <head>.
 split = body.index('<div id="app">')
 head, rest = body[:split], body[split:]
 
-reset = """<style>
-:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
-body { margin: 0; font: 14px/1.4 system-ui, -apple-system, sans-serif; }
-img { max-width: 100%; }
-[hidden] { display: none !important; }
-</style>"""
+reset = "<style>body { margin: 0; }</style>"
 
 html = f"""<!doctype html>
 <html lang="en">
@@ -36,7 +32,7 @@ html = f"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#161a24">
+<meta name="theme-color" content="#3f58a0">
 {reset}
 {head.strip()}
 </head>

@@ -1,287 +1,204 @@
 <title>Topple House</title>
+<meta name="claude:search" content="A 3D domino-toppling puzzle game set in a model house. Lay lines of colourful dominoes through seven rooms, send marbles flying with catapults, trampolines, lifts and ramps, then topple the lot to ring a bell, flip a lamp or tip a duck into the bath. Each domino colour plays a note, and there is a whole-house sandbox. A physics toy like a Rube Goldberg machine builder.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Figtree:wght@400;500;600;700&family=Martian+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Figtree:wght@500;600;700;800&display=swap">
 <style>
-/* Layout: a night-dark table with the house floor plan laid on it like a dollhouse; chrome sits in bands above and below the plan. */
+/* A toy box: cream card and ink over whatever colour the room is. The 3D view fills the screen; controls float on it. */
 :root {
-  --night: #161a24;
-  --panel: #212736;
-  --panel-2: #2b3245;
-  --line: rgba(243, 237, 225, 0.10);
-  --chalk: #f3ede1;
-  --muted: #a9a59b;
-  --amber: #f6b33c;
-  --amber-ink: #2a1d05;
-  --go: #4cc38a;
-  --stop: #ef6a5a;
-  --f-display: "Dela Gothic One", "Arial Black", Impact, system-ui, sans-serif;
-  --f-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --f-num: "Martian Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  color-scheme: dark;
+  --cream: #fff8ea; --cream2: #f3e6cd; --ink: #2b1d2a; --soft: #6e5a63; --red: #e23f28; --red2: #b32c19; --go: #1f8f55; --sun: #ffd02e; --room: #3f58a0;
+  --drop: 0 3px 0 rgba(43,29,42,.22);
+  --f-display: "Dela Gothic One", "Arial Black", Impact, system-ui, sans-serif; --f-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
 }
-html { height: 100%; box-sizing: border-box; background: var(--night); }
+html { height: 100%; box-sizing: border-box; }
 *, *::before, *::after { box-sizing: inherit; }
-body { height: 100%; margin: 0; overflow: hidden; background: var(--night); color: var(--chalk); font-family: var(--f-body); font-size: 15px; -webkit-tap-highlight-color: transparent; }
-button { font: inherit; color: inherit; }
-button:focus-visible, input:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
-#app { height: 100%; display: flex; flex-direction: column; }
-.screen { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+[hidden] { display: none !important; }
+body { height: 100%; margin: 0; overflow: hidden; background: #3f58a0; color: var(--ink); font: 600 15px/1.4 var(--f-body); -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px var(--cream); }
+#app { position: fixed; inset: 0; background: var(--room); overflow: hidden; --l: max(12px, env(safe-area-inset-left, 0px)); --r: max(12px, env(safe-area-inset-right, 0px)); --t: max(12px, env(safe-area-inset-top, 0px)); --b: max(12px, env(safe-area-inset-bottom, 0px)); }
+#stage, #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#cv { touch-action: none; }
+#labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.screen { position: absolute; inset: 0; pointer-events: none; }
+.screen > * { pointer-events: auto; }
+.row { display: flex; align-items: center; gap: 8px; }
+.round { width: 46px; height: 46px; border-radius: 14px; background: var(--cream); box-shadow: var(--drop); display: grid; place-items: center; flex: none; }
+.round svg, .part svg, .tool svg, .topple svg, .ghost svg { width: 23px; height: 23px; display: block; }
+.round:hover, .ghost:hover { background: #fff; }
+.round:active, .ghost:active, .topple:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(43,29,42,.22); }
+#wipe { position: absolute; inset: 0; z-index: 30; pointer-events: none; clip-path: circle(0 at 50% 50%); }
+#wipe.shut { clip-path: circle(75vmax at 50% 50%); transition: clip-path .32s cubic-bezier(.6,0,.8,.4); }
+#wipe.open { clip-path: circle(0 at 50% 50%); transition: clip-path .42s cubic-bezier(.2,.6,.3,1); }
+#load { position: absolute; inset: 0; display: grid; place-items: center; background: #3f58a0; color: var(--cream); font: 400 34px var(--f-display); z-index: 40; }
 
-/* ---------- Room select ---------- */
-#menu { overflow-y: auto; -webkit-overflow-scrolling: touch; }
-.menu-inner { max-width: 760px; margin: 0 auto; width: 100%; padding-block: 28px 40px; display: flex; flex-direction: column; gap: 22px; }
-.mark { display: flex; flex-direction: column; gap: 10px; }
-.mark h1 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: clamp(34px, 10vw, 58px); line-height: 0.95; letter-spacing: 0.01em; text-wrap: balance; }
-.mark p { margin: 0; color: var(--muted); max-width: 46ch; line-height: 1.45; }
-.mark-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.iconbtn.music .ic-off { display: none; }
-.iconbtn.music[aria-pressed="false"] .ic-on { display: none; }
-.iconbtn.music[aria-pressed="false"] .ic-off { display: block; color: var(--muted); }
-.iconbtn.music[aria-pressed="true"] { color: var(--amber); }
-.row-dominoes { display: flex; gap: 7px; height: 30px; align-items: flex-end; padding-left: 4px; }
-.row-dominoes i { display: block; width: 9px; height: 28px; border-radius: 2px; transform-origin: 100% 100%; animation: tip 0.32s cubic-bezier(.55,0,.9,.4) forwards; }
-.row-dominoes i::after { content: ""; display: block; margin: 5px auto 0; width: 3px; height: 3px; border-radius: 50%; background: rgba(255,255,255,.75); box-shadow: 0 13px 0 rgba(255,255,255,.75); }
-@keyframes tip { to { transform: rotate(62deg); } }
-@media (prefers-reduced-motion: reduce) { .row-dominoes i { animation: none; } }
-.rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(150px, calc((100% - 24px) / 3)), 1fr)); gap: 12px; }
-.card { appearance: none; border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 0; text-align: left; cursor: pointer; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
-.card:hover { border-color: rgba(246,179,60,.45); }
-.card canvas { width: 100%; aspect-ratio: 4 / 3; display: block; background: #12151d; max-width: 100%; }
-.card.wide { grid-column: 1 / -1; }
-.card.wide canvas { aspect-ratio: 16 / 9; }
-.card .meta { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.card .room { font-family: var(--f-display); font-size: 15px; letter-spacing: .01em; }
-.card .mission { font-size: 13px; color: var(--muted); font-weight: 600; }
-.card .foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
-.card .best { font-family: var(--f-num); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.pips { display: inline-flex; gap: 4px; }
-.pips b { width: 8px; height: 15px; border-radius: 2px; border: 1.5px solid rgba(243,237,225,.35); display: block; }
-.pips b.on { background: var(--amber); border-color: var(--amber); }
-.resetrow { border-top: 1px solid var(--line); padding-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.resetrow span { color: var(--muted); font-size: 13px; flex: 1 1 220px; min-width: 0; }
-.resetrow .pill { padding: 9px 14px; }
-.resetrow .pill.armed { background: var(--stop); color: #fff; }
-.how { border-top: 1px solid var(--line); padding-top: 18px; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
-.how div { color: var(--muted); font-size: 13.5px; line-height: 1.45; min-width: 0; }
-.how strong { color: var(--chalk); display: block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 2px; }
+/* menu */
+#mTop { position: absolute; left: 0; right: 0; top: 0; padding: var(--t) var(--r) 0 var(--l); display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; pointer-events: none; }
+#mTop > * { pointer-events: auto; }
+#mTop h1 { margin: 0; font: 400 clamp(36px, 11vw, 46px)/.92 var(--f-display); color: var(--cream); }
+#mTop p { margin: 8px 0 0; color: #fff; max-width: 30ch; line-height: 1.35; }
+#strip { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; padding: 8px var(--r) calc(var(--b) + 8px) var(--l); scrollbar-width: none; }
+#strip::-webkit-scrollbar { display: none; }
+.card { flex: 0 0 auto; width: 132px; min-height: 100px; padding: 12px 12px 11px; border-radius: 16px; background: var(--c); color: #fff; text-align: left; display: flex; flex-direction: column; box-shadow: var(--drop); scroll-snap-align: center; transition: transform .15s; }
+.card strong { font: 400 16px/1.1 var(--f-display); } .card span { font-size: 13px; line-height: 1.3; margin-top: 4px; }
+.card em { margin-top: auto; padding-top: 10px; display: flex; gap: 5px; }
+.card.light, .card[style*="f1b23a"], .card[style*="8fc7a4"], .card[style*="f0948f"], .card[style*="d8693c"] { color: var(--ink); }
+.card.hot, .card:hover { transform: translateY(-5px); }
+.card.next { outline: 3px solid var(--cream); outline-offset: -3px; }
+.card b, #goals b, .list b { width: 11px; height: 21px; border-radius: 3px; border: 2px solid currentColor; opacity: .55; flex: none; display: block; }
+.card b.on, #goals .on b, .list .on b { background: var(--cream); opacity: 1; position: relative; border-color: var(--cream); }
+.card.light b.on, .card[style*="f1b23a"] b.on, .card[style*="8fc7a4"] b.on, .card[style*="f0948f"] b.on, .card[style*="d8693c"] b.on { background: var(--ink); border-color: var(--ink); }
+#playNext { margin-top: 14px; }
+#tally { margin-top: 10px !important; font-size: 13.5px; }
+@media (min-width: 900px) and (min-aspect-ratio: 11/10) { #mTop { padding: 40px 40px 0 48px; } #mTop h1 { font-size: 76px; } #mTop p { font-size: 18px; margin-top: 16px; } #playNext { margin-top: 24px; } #strip { justify-content: center; padding-bottom: 24px; } }
 
-/* ---------- Game ---------- */
-.hud { background: var(--panel); border-bottom: 1px solid var(--line); padding-block: 8px; display: flex; flex-direction: column; gap: 6px; }
-.hud-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.iconbtn { appearance: none; border: 0; background: transparent; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; cursor: pointer; flex: none; color: var(--chalk); }
-.iconbtn:hover { background: var(--panel-2); }
-.iconbtn svg { width: 22px; height: 22px; }
-.title { flex: 1; min-width: 0; }
-.title .t1 { font-family: var(--f-display); font-size: 17px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.title .t2 { font-size: 12.5px; color: var(--muted); line-height: 1.3; }
-.box { flex: none; text-align: right; font-family: var(--f-num); font-variant-numeric: tabular-nums; }
-.box .n { font-size: 15px; font-weight: 600; }
-.box .n.full { color: var(--stop); }
-.box .lbl { font-size: 10px; color: var(--muted); letter-spacing: .04em; }
-.chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; padding: 4px 9px 4px 6px; border-radius: 999px; background: var(--panel-2); color: var(--muted); }
-.chip .dot { width: 16px; height: 16px; border-radius: 50%; border: 1.5px dashed var(--amber); display: grid; place-items: center; font-size: 10px; color: var(--amber); font-family: var(--f-num); }
-.chip.hit { color: var(--chalk); }
-.chip.hit .dot { border: 0; background: var(--go); color: #0d2a1c; }
-.chip .tm { font-family: var(--f-num); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* room */
+#hudTop { position: absolute; left: 0; right: 0; top: 0; padding: var(--t) var(--r) 0 var(--l); display: flex; align-items: flex-start; gap: 8px; pointer-events: none; }
+#hudTop > * { pointer-events: auto; }
+.plate { background: var(--cream); border-radius: 16px; box-shadow: var(--drop); padding: 8px 14px 9px; flex: 0 1 auto; }
+.plate, .plate * { min-width: 0; }
+#t1 { font: 400 17px/1.15 var(--f-display); } #t2 { font-size: 14px; line-height: 1.3; color: var(--soft); }
+#goals { display: flex; flex-wrap: wrap; gap: 4px 13px; margin-top: 7px; font-size: 13px; line-height: 1.2; color: var(--soft); }
+#goals span { display: inline-flex; align-items: center; gap: 6px; } #goals b { width: 8px; height: 15px; border-radius: 2.5px; }
+#goals .on { color: var(--go); } #goals .on b { background: var(--go); border-color: var(--go); }
+.spring { flex: 1; }
+#side { position: absolute; right: var(--r); top: calc(var(--t) + 56px); display: flex; flex-direction: column; gap: 8px; }
+@media (max-width: 560px) { #goals span:nth-child(n) { font-size: 0; gap: 0; } #goals { gap: 5px; } #goals b { width: 10px; height: 18px; } .plate { padding: 7px 12px 8px; } }
 
-.stage { flex: 1; min-height: 0; position: relative; }
-#cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-.stage.ghost::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: rgba(70,120,200,.12); border: 3px dashed rgba(120,170,255,.5); z-index: 2; }
-.labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
-.tlabel { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(22,26,36,.82); color: var(--chalk); border: 1px solid rgba(246,179,60,.6); font-variant-numeric: tabular-nums; }
-.tlabel.hit { border-color: var(--go); color: #c9f2dc; }
-.camctl { position: absolute; z-index: 3; right: max(10px, env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; }
-.iconbtn.cam { background: rgba(33,39,54,.9); border: 1px solid var(--line); width: 42px; height: 42px; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
-.float { position: absolute; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 6px; background: rgba(33,39,54,.94); border: 1px solid var(--line); border-radius: 999px; padding: 5px 6px 5px 14px; font-size: 13px; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,.35); max-width: calc(100% - 24px); white-space: nowrap; }
-.float.top { top: 10px; }
-.float.bottom { bottom: 12px; }
-#selTxt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-#selTxt.warn { color: var(--stop); }
-.float .pow { display: inline-flex; align-items: center; gap: 4px; }
-.float .pow .pill { width: 32px; padding: 6px 0; font-size: 16px; line-height: 1; }
-.float .pow .sp { min-width: 58px; text-align: center; color: var(--amber); }
-.float.tray { gap: 6px; padding: 6px; flex-wrap: wrap; justify-content: center; white-space: normal; border-radius: 16px; width: max-content; }
-.float.tray .pill:disabled { opacity: .4; cursor: default; }
-.float .sp { color: var(--muted); font-weight: 500; font-family: var(--f-num); font-size: 12px; font-variant-numeric: tabular-nums; }
-.pill { appearance: none; border: 0; border-radius: 999px; padding: 6px 12px; background: var(--panel-2); cursor: pointer; font-weight: 600; font-size: 13px; }
-.pill.warn { color: var(--stop); }
-.pill.primary { background: var(--amber); color: var(--amber-ink); }
-.toast { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); z-index: 4; background: var(--chalk); color: #1b1e27; font-weight: 600; font-size: 13px; padding: 8px 14px; border-radius: 10px; pointer-events: none; transition: opacity .25s; max-width: calc(100% - 32px); text-align: center; }
+#dock { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 var(--r) var(--b) var(--l); display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; transition: transform .3s, opacity .3s; }
+#dock > * { pointer-events: auto; }
+#dock.busy { transform: translateY(105%); opacity: 0; }
+#dockRow1, #dockRow2 { display: flex; gap: 8px; align-items: center; max-width: 100%; }
+#tray { display: flex; gap: 6px; }
+#tray:empty { display: none; }
+.part { position: relative; height: 56px; min-width: 60px; padding: 5px 8px 4px; border-radius: 14px; background: var(--cream); box-shadow: var(--drop); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; line-height: 1.15; touch-action: none; cursor: grab; }
+.part i { position: absolute; top: -6px; right: -5px; min-width: 21px; height: 21px; border-radius: 11px; background: var(--ink); color: #fff; font: 700 13px/21px var(--f-body); text-align: center; }
+.part:disabled { opacity: .5; cursor: default; } .part.out { opacity: .35; } .part[aria-pressed="true"] { background: var(--sun); }
+#colorBtn { width: 56px; height: 56px; border-radius: 14px; background: var(--cream); box-shadow: var(--drop); display: grid; place-items: center; flex: none; } #colorBtn::before { content: ""; width: 30px; height: 34px; border-radius: 7px; background: var(--sw); }
+#colorPop { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 8px; background: var(--cream); border-radius: 16px; box-shadow: var(--drop); } #colorPop button { width: 38px; height: 46px; border-radius: 9px; } #colorPop button[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 1px; }
+#count { background: var(--cream); border-radius: 14px; box-shadow: var(--drop); height: 56px; padding: 0 13px; display: flex; flex-direction: column; justify-content: center; line-height: 1.15; white-space: nowrap; } #count div { font-size: 13px; } #cntN { font: 400 19px/1 var(--f-display); } #count.empty #cntN { color: var(--red); }
+#link { font-size: 13px; color: var(--go); font-weight: 700; } #link.bad { color: var(--red); }
+.seg { display: flex; background: var(--cream); border-radius: 16px; box-shadow: var(--drop); padding: 4px; gap: 2px; }
+.tool { height: 48px; min-width: 50px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; line-height: 1.1; color: var(--soft); }
+.tool[aria-pressed="true"] { background: var(--ink); color: var(--cream); }
+.ghost { height: 56px; padding: 0 13px; border-radius: 16px; background: var(--cream); box-shadow: var(--drop); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; line-height: 1.1; } .ghost:disabled { opacity: .5; cursor: default; }
+.topple { height: 56px; padding: 0 20px 0 17px; border-radius: 16px; background: var(--red); color: #fff; font: 400 17px/1 var(--f-display); display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 0 var(--red2); } .topple:hover { background: #ec4a32; }
+.topple.ready { animation: ready 1.5s ease-in-out infinite; } @keyframes ready { 50% { transform: scale(1.045); } }
+@media (max-width: 460px) { .tool { min-width: 45px; } #dockRow2 { gap: 6px; } .topple { padding: 0 12px 0 10px; font-size: 15px; gap: 4px; } .topple svg { display: none; } #runBtn { padding: 0 13px; } .ghost { padding: 0 7px; } #playTxt { display: none; } #playBar { padding-left: 16px; } .part { min-width: 54px; padding-inline: 5px; } #count { padding: 0 10px; } }
+@media (max-width: 374px) { .ghost span, .tool span { display: none; } .tool { min-width: 40px; } }
+@media (min-width: 900px) { #dock { flex-direction: row; justify-content: center; } }
+@media (min-width: 1180px) { #stack { top: var(--t); padding-left: 64px; } }
 
-.toolbar { background: var(--panel); border-top: 1px solid var(--line); padding-block: 8px; display: flex; align-items: center; gap: 8px; justify-content: space-between; }
-.seg { display: flex; background: var(--night); border-radius: 12px; padding: 3px; gap: 2px; }
-.tool { appearance: none; border: 0; background: transparent; border-radius: 9px; padding: 6px 8px 5px; min-width: 50px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; color: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: .02em; }
-.tool svg { width: 21px; height: 21px; }
-.tool[aria-pressed="true"] { background: var(--panel-2); color: var(--chalk); }
-.tool:disabled { opacity: .35; cursor: default; }
-.acts { display: flex; gap: 6px; align-items: center; }
-.run { appearance: none; border: 0; cursor: pointer; border-radius: 12px; padding: 0 14px; height: 46px; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 6px; }
-.run svg { width: 18px; height: 18px; }
-.run.ghost { background: var(--panel-2); color: var(--chalk); }
-.run.go { background: var(--amber); color: var(--amber-ink); }
-.run:disabled { opacity: .4; cursor: default; }
-@media (max-width: 460px) { .run .lb-long { display: none; } .run.ghost { padding: 0 11px; } .run { padding: 0 12px; } .tool { min-width: 40px; padding: 6px 2px 5px; font-size: 10px; } .toolbar { gap: 4px; } .acts { gap: 2px; } .acts .iconbtn { width: 34px; } }
+.bar { position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; background: var(--cream); border-radius: 18px; box-shadow: var(--drop); padding: 6px 7px 6px 15px; max-width: calc(100% - 24px); white-space: nowrap; }
+.bar .pill, .sheet .pill, .cardsheet .pill { background: var(--cream2); border-radius: 12px; min-height: 44px; padding: 0 14px; font-weight: 700; }
+.pill.hot { background: var(--red) !important; color: #fff; } .pill.warn { color: var(--red2); } .pill.dark { background: var(--ink) !important; color: var(--cream); }
+#selTxt { overflow: hidden; text-overflow: ellipsis; } #selTxt.warn { color: var(--red); } #selBar .pill { padding: 0 11px; }
+#powBox { display: inline-flex; align-items: center; gap: 4px; } #powBox .pill { width: 44px; padding: 0; font-size: 20px; } #powVal { min-width: 62px; text-align: center; font-variant-numeric: tabular-nums; }
+#playBar, #spillBar, #missBar { bottom: calc(var(--b) + 6px); } #playT { font: 400 21px var(--f-display); font-variant-numeric: tabular-nums; min-width: 2.6em; } #missTxt { font: 400 16px var(--f-display); }
+#spillBar { white-space: normal; }
+#stack { position: absolute; left: 0; right: 0; top: calc(var(--t) + 92px); padding: 0 64px 0 12px; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+#stack > * { max-width: 100%; } #stack .bar { position: static; transform: none; pointer-events: auto; }
+#coach { background: var(--ink); color: var(--cream); border-radius: 14px; padding: 10px 16px; max-width: min(360px, 100%); text-align: center; line-height: 1.35; }
+#toast { background: var(--ink); color: var(--cream); border-radius: 12px; padding: 9px 15px; max-width: 340px; text-align: center; opacity: 0; transition: opacity .2s; width: max-content; line-height: 1.35; } #toast.on { opacity: 1; }
+.tlabel { position: absolute; left: 0; top: 0; white-space: nowrap; font-weight: 700; font-size: 13px; line-height: 1; padding: 6px 9px; border-radius: 9px; background: var(--cream); box-shadow: 0 2px 0 rgba(43,29,42,.25); }
+#missTag { position: absolute; left: 0; top: 0; width: max-content; max-width: min(260px, calc(100% - 24px)); background: var(--red); color: #fff; border-radius: 12px; padding: 8px 12px; line-height: 1.3; font-size: 14px; pointer-events: none; } #missTag::after { content: ""; position: absolute; left: 50%; bottom: -7px; margin-left: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: var(--red); }
+.call { position: absolute; left: 0; top: 0; text-align: center; white-space: nowrap; color: #fff; font: 400 23px/1 var(--f-display); text-shadow: 0 2px 0 var(--ink), 0 0 10px rgba(43,29,42,.55); } .call b { font-weight: 400; display: block; } .call i { font: 800 14px var(--f-body); display: inline-block; margin-top: 4px; color: var(--ink); background: var(--cream); border-radius: 7px; padding: 1px 8px; text-shadow: none; } .call.fresh i { background: var(--sun); }
+#hand { position: absolute; left: -14px; top: -6px; width: 44px; height: 44px; pointer-events: none; transition: opacity .25s; filter: drop-shadow(0 3px 0 rgba(43,29,42,.35)); }
 
-/* sheets */
-.scrim { position: absolute; inset: 0; z-index: 10; background: rgba(8,10,15,.55); display: flex; align-items: flex-end; justify-content: center; }
-.sheet { width: 100%; max-width: 520px; background: var(--panel); border-radius: 18px 18px 0 0; border: 1px solid var(--line); border-bottom: 0; padding-block: 18px 22px; display: flex; flex-direction: column; gap: 16px; max-height: 88%; overflow-y: auto; }
-.sheet h2 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 20px; }
-.setting { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; align-items: center; }
-.setting .nm { font-weight: 600; }
-.setting .ds { grid-column: 1 / -1; color: var(--muted); font-size: 13px; line-height: 1.4; }
-.setting input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--amber); }
-.val { font-family: var(--f-num); font-size: 12.5px; color: var(--amber); font-variant-numeric: tabular-nums; }
-.switch { appearance: none; width: 46px; height: 28px; border-radius: 999px; background: var(--night); border: 1px solid var(--line); position: relative; cursor: pointer; flex: none; }
-.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
-.switch:checked { background: rgba(246,179,60,.25); border-color: var(--amber); }
-.switch:checked::after { transform: translateX(18px); background: var(--amber); }
-.sheet-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-
-.result { text-align: left; }
-.result .big { font-family: var(--f-display); font-size: 30px; line-height: 1; }
-.result .why { color: var(--muted); line-height: 1.45; }
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.stats div { background: var(--night); border-radius: 10px; padding: 10px; min-width: 0; }
-.stats .k { font-size: 11px; color: var(--muted); letter-spacing: .05em; text-transform: uppercase; }
-.stats .v { font-family: var(--f-num); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.bigpips { display: flex; gap: 8px; }
-.bigpips b { width: 18px; height: 34px; border-radius: 4px; border: 2px solid rgba(243,237,225,.25); position: relative; }
-.bigpips b.on { background: var(--amber); border-color: var(--amber); }
-.bigpips b.on::after { content: ""; position: absolute; left: 50%; top: 6px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--amber-ink); box-shadow: 0 15px 0 var(--amber-ink); }
-.starkey { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
-.starkey span { display: block; }
-.starkey .ok { color: var(--chalk); }
+.cardsheet { position: absolute; right: var(--r); bottom: var(--b); width: min(370px, calc(100% - 24px)); background: var(--cream); border-radius: 22px; box-shadow: 0 5px 0 rgba(43,29,42,.25); padding: 18px 18px 16px; animation: pop .35s cubic-bezier(.2,1.3,.5,1); } @keyframes pop { from { transform: translateY(30px); opacity: 0; } }
+@media (min-width: 900px) { #resultCard { right: 40px; bottom: auto; top: 50%; transform: translateY(-50%); animation: none; } }
+#resBig { font: 400 29px/1.05 var(--f-display); } .score { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; } #resScore { font: 400 25px var(--f-display); color: var(--red); } #resBest { color: var(--soft); font-size: 14px; }
+.list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 9px; } .list li { display: flex; gap: 11px; align-items: flex-start; } .list strong { display: block; line-height: 1.3; } .list span { display: block; color: var(--soft); font-size: 14px; line-height: 1.35; } .list span:empty { display: none; }
+.list b { margin-top: 1px; color: var(--soft); } .list .on b { background: var(--red); border-color: var(--red); } .list .on.new b { animation: stand .45s calc(.25s + var(--i) * .16s) cubic-bezier(.2,1.6,.5,1) backwards; } @keyframes stand { from { transform: rotate(80deg); transform-origin: 100% 100%; } }
+#resTricks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 13px; } #resTricks span { background: var(--sun); border-radius: 8px; padding: 3px 9px; font-size: 13.5px; font-weight: 700; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; } .acts .hot { margin-left: auto; }
+#hintBox { position: absolute; right: calc(var(--r) + 54px); top: calc(var(--t) + 110px); width: min(290px, calc(100% - 90px)); background: var(--cream); border-radius: 16px; box-shadow: var(--drop); padding: 13px 15px; } #hintNo { font-size: 13px; color: var(--soft); } #hintTxt { line-height: 1.4; margin: 3px 0 10px; }
+.scrim { position: absolute; inset: 0; z-index: 20; background: rgba(43,29,42,.45); display: grid; place-items: end center; } @media (min-width: 700px) { .scrim { place-items: center; } .sheet { border-radius: 22px !important; } }
+.sheet { width: 100%; max-width: 540px; max-height: 88%; overflow-y: auto; background: var(--cream); border-radius: 22px 22px 0 0; padding: 18px 20px calc(20px + env(safe-area-inset-bottom, 0px)); } .sheet h2 { margin: 0; font: 400 23px var(--f-display); } .sheet h3 { margin: 22px 0 0; font: 400 17px var(--f-display); } .sheet header { display: flex; justify-content: space-between; align-items: center; } .sheet p { margin: 6px 0 0; color: var(--soft); line-height: 1.45; } .sheet p strong { color: var(--ink); }
+.set { display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; align-items: center; padding: 12px 0; border-bottom: 2px solid var(--cream2); } .set em { grid-column: 1; font-style: normal; color: var(--soft); font-size: 14px; line-height: 1.35; font-weight: 500; } .set input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--red); height: 30px; margin: 0; } .set output { color: var(--soft); }
+.sw { appearance: none; width: 50px; height: 30px; border-radius: 15px; background: #cdbda3; position: relative; cursor: pointer; margin: 0; grid-row: span 2; grid-column: 2; grid-row-start: 1; } .sw::after { content: ""; position: absolute; inset: 4px auto 4px 4px; width: 22px; border-radius: 50%; background: #fff; transition: transform .15s; } .sw:checked { background: var(--go); } .sw:checked::after { transform: translateX(20px); }
+.pill.armed { background: var(--red); color: #fff; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 
 <div id="app">
-  <section id="menu" class="screen gutter" aria-label="Rooms">
-    <div class="menu-inner">
-      <div class="mark">
-        <div class="mark-top"><div class="row-dominoes" aria-hidden="true" id="markRow"></div><button class="iconbtn music" id="menuMusic" aria-label="Music" aria-pressed="true"><svg class="ic-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><svg class="ic-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path d="M3 3l18 18"/></svg></button></div>
-        <h1>Topple House</h1>
-        <p>Line up dominoes through every room of the house, up onto the furniture and over the gaps with catapults, then knock it all down. Each room has a job to do. The whole house is yours to play with.</p>
-      </div>
-      <div class="rooms" id="rooms"></div>
-      <div class="how">
-        <div><strong>Build</strong>Drag one finger to lay a line, on the floor or on any tabletop outlined in gold. Start on an existing domino to branch off it. A line that runs off a table edge drops onto whatever is below.</div>
-        <div><strong>Gadgets</strong>Catapults and trebuchets throw their marble when anything bumps them, from any side. Drag the gold target to where the marble should land, on the floor or up on the furniture; drop it on a goal and it locks on and turns green. The trebuchet throws twice as far. A ramp lets marbles roll down from a ledge, a pulley lift raises its marble to a set height, and a trampoline throws any marble that lands on it.</div>
-        <div><strong>Look around</strong>Two fingers pinch to zoom, drag to pan and twist to turn the house. One finger on the empty table orbits. The layers button switches overhead, angled and low views.</div>
-        <div><strong>Turn a piece</strong>Put two fingers on or around a domino, gadget or marble and twist, like turning it between finger and thumb. It follows your fingers, and clicks into line with its neighbours and the walls. Away from any piece, two fingers move the camera instead.</div>
-        <div><strong>Move</strong>Tap a domino to select it, hold to grab its whole line (then two fingers turn the whole line), drag the gold handle to turn it. On a computer, right-drag orbits and scroll zooms; to turn the piece under the pointer, twist on a Mac trackpad in Safari, option-scroll, or press [ and ].</div>
-        <div><strong>Preview, then run</strong>Preview plays a test and stands everything back up. Run is the attempt that counts.</div>
-      </div>
-      <div class="resetrow">
-        <span id="resetNote">Start over: clears every room's dominoes, gadgets, stars and best scores. Settings stay.</span>
-        <button class="pill warn" id="resetAll">Reset all rooms</button>
-      </div>
+  <div id="stage"><canvas id="cv" aria-label="The model house in 3D"></canvas><div id="labels" aria-hidden="true"></div></div>
+
+  <section id="menu" class="screen" aria-label="Rooms" hidden>
+    <div id="mTop">
+      <div><h1>Topple<br>House</h1><p>Line up dominoes through every room, then knock it all down. Finished rooms light up.</p><button class="topple" id="playNext">Start in the playroom</button><p id="tally"></p></div>
+      <div class="row"><button class="round" id="menuHow" aria-label="How to play and trick book"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.1-1.5 2.3"/><circle cx="12" cy="18.6" r=".6" fill="currentColor"/></svg></button><button class="round" id="menuSet" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h9M18 6h2M4 12h3M12 12h8M4 18h11"/><circle cx="15.5" cy="6" r="2.2"/><circle cx="9.5" cy="12" r="2.2"/><circle cx="17.5" cy="18" r="2.2"/></svg></button></div>
     </div>
+    <nav id="strip" aria-label="Choose a room"></nav>
   </section>
 
   <section id="game" class="screen" hidden aria-label="Room">
-    <header class="hud gutter">
-      <div class="hud-row">
-        <button class="iconbtn" id="backBtn" aria-label="Back to rooms">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg>
-        </button>
-        <div class="title"><div class="t1" id="t1"></div><div class="t2" id="t2"></div></div>
-        <div class="box"><div class="n" id="boxN">0</div><div class="lbl" id="boxL">in the box</div></div>
-        <button class="iconbtn music" id="musicBtn" aria-label="Music" aria-pressed="true"><svg class="ic-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><svg class="ic-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path d="M3 3l18 18"/></svg></button>
-        <button class="iconbtn" id="setBtn" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
-      </div>
-      <div class="chips" id="chips"></div>
+    <header id="hudTop">
+      <button class="round" id="backBtn" aria-label="Back to the house"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg></button>
+      <div class="plate"><div id="t1"></div><div id="t2"></div><div id="goals"></div></div>
+      <span class="spring"></span>
+      <button class="round" id="setBtn" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h9M18 6h2M4 12h3M12 12h8M4 18h11"/><circle cx="15.5" cy="6" r="2.2"/><circle cx="9.5" cy="12" r="2.2"/><circle cx="17.5" cy="18" r="2.2"/></svg></button>
     </header>
-    <div class="stage" id="stage">
-      <canvas id="cv" aria-label="Room in 3D"></canvas>
-      <div class="labels" id="labels" aria-hidden="true"></div>
-      <div class="camctl">
-        <button class="iconbtn cam" id="viewBtn" aria-label="Change camera angle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5 12 4l9 4.5-9 4.5z"/><path d="M3 13l9 4.5 9-4.5"/><path d="M3 17.5 12 22l9-4.5" opacity=".5"/></svg></button>
-        <button class="iconbtn cam" id="fitBtn" aria-label="Recenter the room"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.5"/></svg></button>
-      </div>
-      <div class="float top" id="selBar" hidden>
-        <span id="selTxt"></span>
-        <span class="pow" id="powBox" hidden><button class="pill" id="powDown" aria-label="Less power">−</button><span class="sp" id="powVal"></span><button class="pill" id="powUp" aria-label="More power">+</button></span>
-        <button class="pill" id="flipBtn">Flip</button>
-        <button class="pill" id="testBtn">Test from here</button>
-        <button class="pill warn" id="delBtn">Delete</button>
-      </div>
-      <div class="float bottom tray" id="gadTray" hidden></div>
-      <div class="float bottom" id="playBar" hidden>
-        <span id="playTxt"></span><span class="sp" id="playT"></span>
-        <button class="pill" id="slowBtn">Slow-mo</button>
-        <button class="pill" id="stopBtn">Stop</button>
-      </div>
-      <div class="float bottom" id="spillBar" hidden>
-        <span id="spillTxt"></span>
-        <button class="pill primary" id="restandBtn">Stand them back up</button>
-      </div>
-      <div class="toast" id="toast" style="opacity:0"></div>
-      <div class="scrim" id="settings" hidden>
-        <div class="sheet gutter" role="dialog" aria-label="Settings">
-          <h2>Workbench</h2>
-          <label class="setting">
-            <span class="nm">Music</span><span class="val" id="mvVal"></span>
-            <input type="range" id="musicVol" min="0" max="1" step="0.05">
-            <span class="ds">Lo-fi beats with Rhodes, analog bass and a gliding synth. It sounds muffled while you build and opens up when the dominoes start falling.</span>
-          </label>
-          <label class="setting">
-            <span class="nm">Spacing</span><span class="val" id="spVal"></span>
-            <input type="range" id="spacing" min="3.6" max="8" step="0.2">
-            <span class="ds">Distance between domino centres when you drag a line. Wider runs faster and uses fewer, but gaps longer than a domino is tall (8 cm) break the chain.</span>
-          </label>
-          <div class="setting">
-            <span class="nm">Stretch down the stairs</span><input type="checkbox" class="switch" id="smart">
-            <span class="ds">Lines drawn down a staircase space out automatically, since each domino falls onto a lower step.</span>
-          </div>
-          <div class="setting">
-            <span class="nm">Shaky hands</span><input type="checkbox" class="switch" id="shaky">
-            <span class="ds">Like real life, setting a domino down next to a standing one can knock the whole line over. Builders leave a gap every so often and close it last.</span>
-          </div>
-          <div class="setting">
-            <span class="nm">Slow-motion playback</span><input type="checkbox" class="switch" id="slow">
-            <span class="ds">Plays previews and runs at quarter speed.</span>
-          </div>
-          <div class="sheet-actions">
-            <button class="pill warn" id="clearBtn">Clear this room</button>
-            <button class="pill primary" id="closeSet" style="margin-left:auto">Done</button>
-          </div>
-        </div>
-      </div>
-      <div class="scrim" id="resultScrim" hidden>
-        <div class="sheet gutter result" role="dialog" aria-label="Result">
-          <div class="big" id="resBig"></div>
-          <div class="why" id="resWhy"></div>
-          <div class="bigpips" id="resPips"></div>
-          <div class="starkey" id="resKey"></div>
-          <div class="stats" id="resStats"></div>
-          <div class="sheet-actions">
-            <button class="pill" id="resBack">Stand them back up</button>
-            <button class="pill primary" id="resNext" style="margin-left:auto">Next room</button>
-          </div>
-        </div>
-      </div>
+    <div id="side">
+      <button class="round" id="viewBtn" aria-label="Change camera angle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3 20.5 7.5v9L12 21l-8.500-4.500v-9z"/><path d="M3.500 7.500 12 12l8.500-4.500M12 12v9"/></svg></button>
+      <button class="round" id="fitBtn" aria-label="Show the whole room"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button class="round" id="hintBtn" aria-label="Hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.500c0-2.500-3-3.500-3-7.500a6 6 0 0 1 12 0c0 4-3 5-3 7.500z"/><path d="M9.800 21h4.400"/></svg></button>
     </div>
-    <nav class="toolbar gutter" aria-label="Tools">
-      <div class="seg" role="group" aria-label="Tool">
-        <button class="tool" data-tool="build" aria-pressed="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="7" width="3" height="11" rx=".8"/><rect x="10.5" y="7" width="3" height="11" rx=".8"/><path d="M18 18.5 21 9" /><path d="M19.3 5.5l2 .7"/></svg>Build</button>
-        <button class="tool" data-tool="move" aria-pressed="false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/><path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>Move</button>
-        <button class="tool" data-tool="gadget" aria-pressed="false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M7 20l5-8 5 8"/><path d="M4 9.5l15 5"/><circle cx="19.5" cy="7" r="2"/></svg>Gadgets</button>
-        <button class="tool" data-tool="erase" aria-pressed="false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 4 6 6-9.5 9.5H6L3 16.5Z"/><path d="m9 10 6 6"/><path d="M13 19.5h8"/></svg>Erase</button>
+    <div id="hintBox" hidden><div id="hintNo"></div><div id="hintTxt"></div><div class="row"><button class="pill" id="hintMore" style="background:var(--cream2);border-radius:12px;min-height:44px;padding:0 14px">Another</button><button class="pill" id="hintClose" style="background:var(--cream2);border-radius:12px;min-height:44px;padding:0 14px">Got it</button></div></div>
+    <div id="missTag" hidden></div>
+    <svg id="hand" hidden viewBox="0 0 44 44"><path d="M15 5c2.200 0 3.500 1.600 3.500 3.700V20l1.600-.2c1.500-.2 2.900.7 3.200 2.100 1.900-.6 3.700.3 4.200 2 2.500-.4 4.500 1.100 4.500 3.700v4.600c0 5-3.600 8.300-8.700 8.300-4.300 0-6.800-1.700-8.900-5.200l-5-8.200c-1.900-3.300 1.600-5.700 4-3.200l1.600 1.700V8.700C15 6.600 13 5 15 5z" fill="#fff8ea" stroke="#2b1d2a" stroke-width="2.200" stroke-linejoin="round"/></svg>
+    <div id="stack"><div id="coach" hidden></div>
+      <div class="bar" id="selBar" hidden><span id="selTxt"></span><span id="powBox" hidden><button class="pill" id="powDown" aria-label="Less">−</button><span id="powVal"></span><button class="pill" id="powUp" aria-label="More">+</button></span><button class="pill" id="flipBtn">Flip</button><button class="pill" id="testBtn">Test</button><button class="pill warn" id="delBtn">Delete</button></div>
+      <div id="toast" role="status"></div></div>
+    <div id="dock">
+      <div id="dockRow1"><div style="position:relative"><button id="colorBtn" aria-label="Domino colour"></button></div><div id="count"><div><b id="cntN">0</b> <span id="cntL">left</span></div><span id="link" hidden></span></div><div id="tray"></div></div>
+      <div id="dockRow2">
+        <div class="seg" role="group" aria-label="Tool">
+          <button class="tool" data-tool="build" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="4" height="13" rx="1"/><rect x="10" y="6" width="4" height="13" rx="1"/><path d="m17 18.500 3-12 2.400.6-3 12z"/></svg><span>Build</span></button>
+          <button class="tool" data-tool="move" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/><path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg><span>Move</span></button>
+          <button class="tool" data-tool="erase" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="m15 4 6 6-9.500 9.500H6L3 16.500z"/><path d="m9 10 6 6"/></svg><span>Erase</span></button>
+        </div>
+        <button class="ghost" id="undoBtn" aria-label="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.500a5.500 5.500 0 0 1 0 11H11"/></svg><span>Undo</span></button>
+        <button class="ghost" id="prevBtn" aria-label="Preview: a quick test that stands everything back up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Preview</span></button>
+        <button class="topple" id="runBtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.500v15l12-7.500z"/></svg><span>Topple</span></button>
       </div>
-      <div class="acts">
-        <button class="iconbtn" id="undoBtn" aria-label="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
-        <button class="run ghost" id="prevBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span class="lb-long">Preview</span></button>
-        <button class="run go" id="runBtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg><span>Run</span></button>
-      </div>
-    </nav>
+      <div id="colorPop" hidden role="group" aria-label="Domino colour"></div>
+    </div>
+    <div class="bar" id="playBar" hidden><span id="playTxt"></span><span id="playT"></span><button class="pill" id="slowBtn">Slow motion</button><button class="pill" id="stopBtn">Stop</button></div>
+    <div class="bar" id="spillBar" hidden><span id="spillTxt"></span><button class="pill dark" id="restandBtn">Stand them up</button></div>
+    <div class="bar" id="missBar" hidden><span id="missTxt"></span><button class="pill dark" id="fixBtn">Fix it</button></div>
+    <div class="cardsheet" id="resultCard" hidden role="dialog" aria-label="Result">
+      <div id="resBig"></div><div class="score"><span id="resScore"></span><span id="resBest"></span></div>
+      <ul class="list" id="resKey"></ul><div id="resTricks"></div>
+      <div class="acts"><button class="pill" id="resBack">Keep building</button><button class="pill" id="resAgain">Watch again</button><button class="pill hot" id="resNext">Next room</button></div>
+    </div>
   </section>
+
+  <div class="scrim" id="settings" hidden><div class="sheet" role="dialog" aria-label="Settings">
+    <header><h2>Settings</h2><button class="pill dark close">Done</button></header>
+    <label class="set">Music<output id="mvVal"></output><input type="range" id="musicVol" min="0" max="1" step="0.05"></label>
+    <label class="set">Sound effects<output id="svVal"></output><input type="range" id="sfxVol" min="0" max="1" step="0.05"></label>
+    <label class="set">Camera follows the run<em>Rides along with whatever is falling. Touch the screen to take over.</em><input type="checkbox" class="sw" id="follow"></label>
+    <label class="set">Show what isn't linked<em>Dominoes the run won't reach turn pale while you build.</em><input type="checkbox" class="sw" id="loose"></label>
+    <label class="set">Slow motion<em>Runs play at quarter speed.</em><input type="checkbox" class="sw" id="slow"></label>
+    <label class="set">Domino spacing<output id="spVal"></output><input type="range" id="spacing" min="3.6" max="7" step="0.2"></label>
+    <label class="set">Stretch down the stairs<em>Lines space themselves out on steps.</em><input type="checkbox" class="sw" id="smart"></label>
+    <label class="set">Shaky hands<em>Like real life: setting one down can knock the line over.</em><input type="checkbox" class="sw" id="shaky"></label>
+    <div class="acts"><button class="pill warn" id="clearBtn">Clear this room</button><button class="pill warn" id="resetAll">Reset all rooms</button></div>
+  </div></div>
+  <div class="scrim" id="howSheet" hidden><div class="sheet" role="dialog" aria-label="How to play">
+    <header><h2>How to play</h2><button class="pill dark close">Done</button></header>
+    <p><strong>Lay a line.</strong> Drag across the floor, or any tabletop with a dashed edge. Start on a standing domino to branch off it.</p>
+    <p><strong>Use the parts.</strong> Drag a gadget out of the tray. Catapults and trebuchets throw to wherever you drop their ring.</p>
+    <p><strong>Turn things.</strong> Put two fingers on a piece and twist. On a computer, press [ and ] or hold option and scroll.</p>
+    <p><strong>Look around.</strong> Two fingers pan, pinch and turn the room; dragging empty space orbits. On a computer, right-drag and scroll.</p>
+    <p><strong>Preview</strong> is a quick test. <strong>Topple</strong> is the show, and the one that scores.</p>
+    <h3>Trick book</h3><ul class="list" id="trickList"></ul>
+  </div></div>
+  <div id="wipe"></div>
+  <div id="load">Topple House</div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -290,6 +207,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--amber); out
 </script>
 <script>
 /*__MUSIC__*/
+/*__SFX__*/
 </script>
 <script>
 /*__UI3D__*/

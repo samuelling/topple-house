@@ -1,8 +1,8 @@
 // ===ENGINE START===
 // Units: centimetres, seconds. Plan x/y with y growing "down" the screen; z is height.
 const DH = 8, DW = 4, DT = 1.2;      // domino height, width, thickness (jumbo toppling dominoes)
-const WT = 10;                        // wall thickness
-const WALL_H = 34;                    // cutaway wall height above the floor
+const ROOM_SCALE = 0.75;              // rooms are drawn up in "real" centimetres, then shrunk so the dominoes read big in them
+const WT = 10 * ROOM_SCALE;           // wall thickness
 const GRAV = 981;
 const STAIR_DOWN_REACH = 1.55, STAIR_UP_REACH = 0.75;
 const CHW = DW / 2 + 0.6;            // half-width of a falling domino's contact edge (allows for wobble)
@@ -19,17 +19,35 @@ const cmS = v => (v / 100).toFixed(1) + ' m/s', cm = v => Math.round(v) + ' cm';
 const GADGETS = {
   catapult: { name: 'Catapult', kind: 'launcher', len: 28, wid: 12, base: 6, armZ: 9, range: 280, arcs: [55, 60, 50, 65, 45, 70, 40, 75, 35, 30], pdef: 0 },
   trebuchet: { name: 'Trebuchet', kind: 'launcher', len: 42, wid: 18, base: 8, armZ: 46, range: 520, arcs: [62, 68, 56, 74, 50, 78, 44, 38], pdef: 0 },
-  ramp: { name: 'Ramp', kind: 'ramp', len: 60, wid: 11, base: 2, pmin: 10, pmax: 100, pdef: 46, pstep: 2, label: 'Height', fmt: cm },
-  lift: { name: 'Pulley lift', kind: 'lift', len: 18, wid: 16, base: 3, speed: 55, push: 70, pmin: 16, pmax: 140, pdef: 60, pstep: 2, label: 'Height', fmt: cm },
+  ramp: { name: 'Ramp', kind: 'ramp', len: 48, wid: 11, base: 2, pmin: 8, pmax: 80, pdef: 36, pstep: 2, label: 'Height', fmt: cm },
+  lift: { name: 'Pulley lift', kind: 'lift', len: 18, wid: 16, base: 3, speed: 55, push: 70, pmin: 14, pmax: 110, pdef: 46, pstep: 2, label: 'Height', fmt: cm },
   trampoline: { name: 'Trampoline', kind: 'tramp', len: 26, wid: 26, base: 8, angle: 66 * Math.PI / 180, pmin: 150, pmax: 480, pdef: 300, pstep: 10, label: 'Spring', fmt: cmS },
 };
 // Height of each target's body, for reach checks
-const TARGET_H = { bell: 7, switch: 9, remote: 2, cereal: 22, chime: 11, duck: 12, doorbell: 12, trophy: 18 };
+const TARGET_H = { bell: 7, switch: 9, remote: 2, cereal: 22, chime: 11, duck: 12, doorbell: 12, trophy: 18, blocks: 27 };
 
 // ---------- Rooms ----------
 // furniture: top = height of its top surface; build = dominoes can stand on it.
 // targets: on = furniture id it sits on (else the floor); z0/z1 override its height band.
+// job: finish it for the first domino. Topple everything you laid for the second. bonus: pull off this trick for the third.
 const LEVELS = [
+  {
+    id: 'playroom', name: 'Playroom', mission: 'First topple',
+    goal: 'Knock over the block tower.', w: 340, h: 210, floor: 'cork',
+    doors: [{ side: 'L', a: 70, b: 120, link: true }],
+    decor: [{ k: 'track', x: 92, y: 62, w: 130, h: 100 }],
+    furniture: [
+      { id: 'cubby', k: 'cubby', x: 90, y: 10, w: 130, h: 34, top: 48, build: true, label: 'Toy shelf' },
+      { id: 'kidtable', k: 'kidtable', x: 238, y: 118, w: 66, h: 56, top: 36, build: true, label: 'Little table' },
+      { k: 'tent', cx: 48, cy: 46, r: 30, top: 96, label: 'Tent' },
+      { k: 'beanbag', cx: 158, cy: 112, r: 22, top: 26, label: 'Beanbag' },
+    ],
+    noPlace: [], stairs: [],
+    targets: [{ id: 'tower', k: 'blocks', x: 285, y: 62, r: 9, hitR: 9, label: 'Block tower' }],
+    props: [{ k: 'marble', x: 34, y: 176, a: 0, start: true }],
+    toolbox: {},
+    budget: 90, bonus: 'double',
+  },
   {
     id: 'bedroom', name: 'Bedroom', mission: 'Wake-up call',
     goal: 'Ring the bell on the nightstand.', w: 300, h: 380, floor: 'carpet', elev: 100,
@@ -46,7 +64,7 @@ const LEVELS = [
     targets: [{ id: 'bell', k: 'bell', x: 125, y: 121, r: 6, hitR: 9, on: 'ns', label: 'Bedside bell' }],
     props: [{ k: 'marble', x: 28, y: 352, a: 0, start: true }],
     toolbox: { catapult: 1, trampoline: 1 },
-    budget: 60, par: 45,
+    budget: 80, bonus: 'bounce',
   },
   {
     id: 'living', name: 'Living room', mission: 'Lights out',
@@ -68,7 +86,7 @@ const LEVELS = [
     ],
     props: [{ k: 'marble', x: 150, y: 400, a: -Math.PI / 2, start: true }],
     toolbox: { catapult: 1 },
-    budget: 120, par: 90,
+    budget: 130, bonus: 'high',
   },
   {
     id: 'kitchen', name: 'Kitchen', mission: 'Breakfast order',
@@ -90,7 +108,7 @@ const LEVELS = [
     ],
     props: [{ k: 'marble', x: 150, y: 50, a: Math.PI, start: true, on: 'counter' }],
     toolbox: { trebuchet: 1, catapult: 1, lift: 1 },
-    budget: 150, par: 90,
+    budget: 150, bonus: 'combo',
   },
   {
     id: 'bathroom', name: 'Bathroom', mission: 'Rubber duck',
@@ -102,7 +120,7 @@ const LEVELS = [
       { id: 'toilet', k: 'toilet', x: 172, y: 158, w: 58, h: 72, top: 42, label: 'Toilet' },
       { id: 'sink', k: 'sink', x: 10, y: 140, w: 50, h: 58, top: 82, build: true, label: 'Sink' },
     ],
-    noPlace: [{ x: 70, y: 96, w: 140, h: 54, label: 'Bath mat' }],
+    noPlace: [{ x: 72, y: 98, w: 140, h: 44, label: 'Bath mat' }],
     stairs: [],
     targets: [{ id: 'duck', k: 'duck', x: 150, y: 76, r: 7, hitR: 15, on: 'tub', z0: 0, label: 'Rubber duck' }],
     props: [
@@ -110,7 +128,7 @@ const LEVELS = [
       { k: 'roll', x: 150, y: 168, label: 'Toilet roll' },
     ],
     toolbox: { catapult: 1, trampoline: 1 },
-    budget: 32, par: 26,
+    budget: 60, bonus: 'liftoff',
   },
   {
     id: 'hallway', name: 'Hallway & stairs', mission: 'Doorbell',
@@ -133,12 +151,12 @@ const LEVELS = [
     targets: [{ id: 'chime', k: 'doorbell', x: 100, y: 446, r: 6, z0: 36, z1: 58, mounted: true, label: 'Doorbell' }],
     props: [{ k: 'marble', x: 26, y: 70, a: 0, start: true }],
     toolbox: { catapult: 1, ramp: 1 },
-    budget: 76, par: 60,
+    budget: 100, bonus: 'long',
   },
   {
     id: 'study', name: 'Study', mission: 'Top shelf',
     goal: 'Knock the trophy off the top step of the bookshelf.', w: 200, h: 340, floor: 'wood',
-    doors: [{ side: 'R', a: 60, b: 110, link: true }],
+    doors: [{ side: 'R', a: 60, b: 110, link: true }, { side: 'R', a: 200, b: 250, link: true }],
     decor: [{ k: 'rug', x: 100, y: 120, w: 80, h: 110 }],
     furniture: [
       { id: 'shelf1', k: 'shelfstep', x: 10, y: 40, w: 25, h: 180, top: 30, build: true, label: 'Shelf' },
@@ -151,14 +169,43 @@ const LEVELS = [
     targets: [{ id: 'trophy', k: 'trophy', x: 72, y: 130, r: 6, on: 'shelf3', label: 'Trophy' }],
     props: [{ k: 'marble', x: 180, y: 290, a: Math.PI, start: true, on: 'desk' }],
     toolbox: { lift: 1, trampoline: 1, ramp: 1 },
-    budget: 50, par: 30,
+    budget: 80, bonus: 'combo',
   },
 ];
 const SANDBOX_TOOLBOX = { catapult: 20, trebuchet: 20, ramp: 20, lift: 20, trampoline: 20 };
 
 // Whole-house sandbox: rooms at offsets, interior doors open.
 const HOUSE_OFFSETS = {
-  bedroom: [0, 0], hallway: [300, 0], bathroom: [500, 0], living: [0, 380], kitchen: [500, 240], study: [300, 470],
+  bedroom: [0, 0], hallway: [300, 0], bathroom: [500, 0], living: [0, 380], kitchen: [500, 240], study: [300, 470], playroom: [500, 600],
+};
+(() => {
+  const S = ROOM_SCALE, sc = (o, ks) => { for (const k of ks) if (o[k] != null) o[k] *= S; };
+  for (const L of LEVELS) {
+    sc(L, ['w', 'h', 'elev']);
+    for (const d of L.doors) sc(d, ['a', 'b']);
+    for (const o of [...L.decor, ...L.noPlace]) sc(o, ['x', 'y', 'w', 'h']);
+    for (const f of L.furniture) sc(f, ['x', 'y', 'w', 'h', 'cx', 'cy', 'r', 'top']);
+    for (const s of L.stairs) sc(s, ['x', 'y', 'w', 'h', 'top', 'bottom']);
+    for (const t of L.targets) sc(t, ['x', 'y', 'z0', 'z1']);
+    for (const p of L.props) sc(p, ['x', 'y']);
+  }
+  for (const k in HOUSE_OFFSETS) HOUSE_OFFSETS[k] = HOUSE_OFFSETS[k].map(v => v * S);
+})();
+
+// Things worth showing off. Each one pays once per run; finding them all fills the trick book.
+const TRICKS = {
+  double: { name: 'Double act', how: 'Two lines fall at the same time, well apart, for a second. Start a line on an existing domino to branch it.' },
+  high: { name: 'High ground', how: 'Eight dominoes fall on top of furniture.' },
+  edge: { name: 'Off the edge', how: 'A domino tumbles off a tabletop.' },
+  landing: { name: 'Soft landing', how: 'A domino that fell off the furniture knocks over another one below.' },
+  liftoff: { name: 'Lift-off', how: 'A catapult or trebuchet throws its marble.' },
+  bounce: { name: 'Bounce', how: 'A marble lands on a trampoline.' },
+  goingup: { name: 'Going up', how: 'A pulley lift raises its marble to the top.' },
+  slope: { name: 'Downhill', how: 'A marble rolls along a ramp.' },
+  relay: { name: 'Relay', how: 'A marble from a gadget starts a line of its own.' },
+  combo: { name: 'Contraption', how: 'Two different gadgets go off in one run.' },
+  stairs: { name: 'Stair run', how: 'Twelve dominoes fall on the stairs.' },
+  long: { name: 'Marathon', how: 'Sixty dominoes fall in one run.' },
 };
 
 // ---------- Geometry helpers ----------
@@ -228,8 +275,6 @@ function uminInStrip(poly, px, py, ux, uy, hw) {
 }
 
 // ---------- World building ----------
-
-// ---------- World building ----------
 function wallsFor(L, closedDoors) {
   const { w, h } = L, out = [], doors = [], gaps = [];
   const sides = {
@@ -257,7 +302,7 @@ function buildWorld(levelIds, sandbox) {
   for (const id of levelIds) {
     const L = LEVELS.find(l => l.id === id);
     const [ox, oy] = sandbox ? HOUSE_OFFSETS[id] : [0, 0];
-    W.rooms.push({ id, x: ox, y: oy, w: L.w, h: L.h, floor: L.floor, name: L.name, elev: L.elev || 0 });
+    W.rooms.push({ id, x: ox, y: oy, w: L.w, h: L.h, floor: L.floor, name: L.name, elev: sandbox || L.stairs.length ? L.elev || 0 : 0 });
     if (L.ordered && !sandbox) W.ordered = true;
     if (!sandbox) W.toolbox = { ...(L.toolbox || {}) };
     for (const s of L.stairs) W.stairs.push({ ...s, x: s.x + ox, y: s.y + oy, poly: rectPoly(s.x + ox, s.y + oy, s.w, s.h) });
@@ -273,10 +318,10 @@ function buildWorld(levelIds, sandbox) {
     for (const [x, y, w, h] of walls) {
       const r = [x + ox, y + oy, w, h]; W.walls.push(r);
       // chunk long walls so their height follows the floor (stairs)
-      const n = Math.max(1, Math.ceil(Math.max(w, h) / 22.5));
+      const n = Math.max(1, Math.ceil(Math.max(w, h) / (22.5 * ROOM_SCALE)));
       for (let k = 0; k < n; k++) {
         const c = w > h ? [r[0] + k * w / n, r[1], w / n, h] : [r[0], r[1] + k * h / n, w, h / n];
-        const cx = c[0] + c[2] / 2, cy = c[1] + c[3] / 2, off = 15;
+        const cx = c[0] + c[2] / 2, cy = c[1] + c[3] / 2, off = 15 * ROOM_SCALE;
         const fl = Math.max(floorAt(W, cx - (w < h ? off : 0), cy - (w < h ? 0 : off)), floorAt(W, cx + (w < h ? off : 0), cy + (w < h ? 0 : off)));
         W.statics.push({ kind: 'wall', poly: rectPoly(...c), z0: -5, z1: fl + 250 });  // full height: only drawn cut away
       }
@@ -497,6 +542,7 @@ function makeSim(W, doms, props, gadgets) {
       return o;
     }),
     hits: [], hitSet: new Set(), quiet: 0, events: [],
+    tricks: [], trickSet: new Set(), nFell: 0, nHigh: 0, nStairs: 0, twoFor: 0, kindsUsed: new Set(), tick: 0,
   };
   sim.idx = new DomIndex(sim.d);
   return sim;
@@ -509,8 +555,29 @@ function reachFactor(W, x, y, ux, uy) {
   const dd = ux * Math.cos(s.dir) + uy * Math.sin(s.dir);
   return dd > 0.5 ? STAIR_DOWN_REACH : dd < -0.5 ? STAIR_UP_REACH : 1;
 }
-function topple(sim, i, s, om) {
+function trick(sim, id, x, y, z) {
+  if (sim.trickSet.has(id)) return;
+  sim.trickSet.add(id); sim.tricks.push({ id, t: sim.t, x, y, z });
+  sim.events.push({ t: sim.t, type: 'trick', id, x, y, z });
+}
+function gadgetUsed(sim, g, id) {
+  trick(sim, id, g.x, g.y, g.z + 20);
+  sim.kindsUsed.add(g.k); if (sim.kindsUsed.size >= 2) trick(sim, 'combo', g.x, g.y, g.z + 30);
+}
+// Two falling fronts at least 45 cm apart count as two lines at once
+function twoFronts(sim) {
+  let a = null;
+  for (const d of sim.d) { if (d.st !== 1) continue; if (!a) a = d; else if (Math.hypot(d.x - a.x, d.y - a.y) > 45) return [a, d]; }
+  return null;
+}
+function topple(sim, i, s, om, by) {
   const d = sim.d[i]; if (d.st !== 0) return;
+  sim.nFell++;
+  if (sim.nFell >= 60) trick(sim, 'long', d.x, d.y, d.z + DH);
+  if (d.L !== 'g' && ++sim.nHigh >= 8) trick(sim, 'high', d.x, d.y, d.z + DH);
+  if (d.L === 'g' && sim.W.stairs.length && stairAt(sim.W, d.x, d.y) && ++sim.nStairs >= 12) trick(sim, 'stairs', d.x, d.y, d.z + DH);
+  if (by === 'land') trick(sim, 'landing', d.x, d.y, d.z + DH);
+  if (by && by.src) trick(sim, 'relay', d.x, d.y, d.z + DH);
   d.st = 1; d.s = s; d.ph = 0.02; d.om = om; d.fellAt = sim.t;
   d.he = d.L === 'g' ? DH * reachFactor(sim.W, d.x, d.y, Math.cos(d.a) * s, Math.sin(d.a) * s) : DH;
   d.R = 0;
@@ -569,7 +636,7 @@ function snapAim(W, x, y, z) {
     bd = d; best = t;
   }
   if (!best) return { aim: [x, y, z], target: null };
-  const az = best.mounted ? (best.z0 + best.z1) / 2 - BALL_R : best.z0;
+  const az = best.mounted ? (best.z0 + best.z1) / 2 - BALL_R : best.k === 'duck' ? best.base + 1 : best.z0;
   return { aim: [best.x, best.y, az], target: best };
 }
 function fireGadget(sim, g) {
@@ -577,6 +644,7 @@ function fireGadget(sim, g) {
   if (g.fired >= 0 || (S.kind !== 'launcher' && S.kind !== 'lift')) return;
   g.fired = sim.t;
   if (S.kind === 'lift') { sim.events.push({ t: sim.t, type: 'lift', g }); return; }
+  gadgetUsed(sim, g, 'liftoff');
   const P = g.plan || (g.plan = launchPlan(sim.W, g));
   const b = { k: 'marble', x: P.from[0], y: P.from[1], z: P.from[2], r: BALL_R, a: P.a, vx: P.v[0], vy: P.v[1], vz: P.v[2], moving: true, src: g, born: sim.t, thrown: true };
   sim.rollers.push(b);
@@ -588,7 +656,7 @@ function liftRelease(sim, g) {
   g.released = true;
   const b = { k: 'marble', x: g.x + c * (S.len / 2 - 3), y: g.y + n * (S.len / 2 - 3), z: g.z + S.base + g.power + 2.3, r: 2.2, a: g.a, vx: c * S.push, vy: n * S.push, vz: 0, moving: true, src: g, born: sim.t, thrown: true };
   sim.rollers.push(b);
-  sim.events.push({ t: sim.t, type: 'release', g });
+  sim.events.push({ t: sim.t, type: 'release', g }); gadgetUsed(sim, g, 'goingup');
   return b;
 }
 // A springboard throws whatever lands on it up and forward along its facing.
@@ -597,7 +665,7 @@ function trampLaunch(sim, b, g) {
   b.vx = Math.cos(g.a) * g.power * Math.cos(S.angle); b.vy = Math.sin(g.a) * g.power * Math.cos(S.angle); b.vz = g.power * Math.sin(S.angle);
   b.x = g.x; b.y = g.y; b.src = g; b.born = sim.t; b.moving = true;
   g.fired = sim.t;
-  sim.events.push({ t: sim.t, type: 'bounce', g });
+  sim.events.push({ t: sim.t, type: 'bounce', g }); gadgetUsed(sim, g, 'bounce');
 }
 function stepGadgets(sim) {
   let active = false;
@@ -663,6 +731,7 @@ function checkEdge(sim, d) {
   if (pointInPoly(cx, cy, T.poly)) return false;
   d.st = 4; d.fx = cx; d.fy = cy; d.fz = d.z + DH / 2 * Math.cos(d.ph);
   const sp = Math.max(30, d.om * DH * 0.5);
+  sim.events.push({ t: sim.t, type: 'edge', i: sim.d.indexOf(d) }); trick(sim, 'edge', cx, cy, d.z);
   d.vx = ux * sp; d.vy = uy * sp; d.vz = 10; d.spin = d.ph; d.spinRate = Math.max(6, d.om);
   return true;
 }
@@ -678,7 +747,7 @@ function landDomino(sim, d, i) {
     if (Math.abs(o.z - sz) > 3) continue;
     if (Math.hypot(o.x - d.fx, o.y - d.fy) > 6) continue;
     const dot = ux * Math.cos(o.a) + uy * Math.sin(o.a);
-    topple(sim, j, dot >= 0 ? 1 : -1, 4);
+    topple(sim, j, dot >= 0 ? 1 : -1, 4, 'land');
   }
   for (const s of staticsNear(W, d.fx - 10, d.fy - 10, d.fx + 10, d.fy + 10)) {
     if (s.kind !== 'target' || !zOverlap(sz, sz + 6, s.z0, s.z1)) continue;
@@ -731,7 +800,7 @@ function stepBall(sim, r, dt) {
     if (dist > r.r && !pointInPoly(nx, ny, P)) continue;
     const vn = (r.vx * Math.cos(o.a) + r.vy * Math.sin(o.a));
     if (sp < 1 || Math.abs(vn) / sp < 0.2) { r.vx = -r.vx * 0.3; r.vy = -r.vy * 0.3; continue; }
-    topple(sim, j, vn > 0 ? 1 : -1, Math.min(9, Math.max(1.6, Math.abs(vn) / DH * 1.4)));
+    topple(sim, j, vn > 0 ? 1 : -1, Math.min(9, Math.max(1.6, Math.abs(vn) / DH * 1.4)), r);
     r.vx *= 0.4; r.vy *= 0.4;
   }
   // ground contact
@@ -742,12 +811,14 @@ function stepBall(sim, r, dt) {
   if (nz - r.r <= sz || glued) {
     nz = sz + r.r;
     if (GS && GS.kind === 'tramp' && r.vz < -30 && !(r.src === gref && sim.t - r.born < 0.15)) { r.x = nx; r.y = ny; r.z = nz; trampLaunch(sim, r, gref); return; }
-    if (r.vz < -70) { r.vz = -r.vz * 0.3; r.vx *= 0.5; r.vy *= 0.5; } else { r.vz = 0; onGround = true; }
+    if (r.vz < -70) { sim.events.push({ t: sim.t, type: 'thud', v: -r.vz, x: nx, y: ny, z: sz }); r.vz = -r.vz * 0.3; r.vx *= 0.5; r.vy *= 0.5; } else { r.vz = 0; onGround = true; }
   }
   r.x = nx; r.y = ny; r.z = nz;
   if (onGround) {
     const onRamp = GS && GS.kind === 'ramp';
-    if (onRamp) { // rolling down (or up) the slope: a = 5/7 g sinθ cosθ for a rolling ball
+    if (onRamp) {
+      if (r.start || r.src !== gref) { r.rampFor = (r.rampFor || 0) + dt; if (r.rampFor > .15) gadgetUsed(sim, gref, 'slope'); }
+      // rolling down (or up) the slope: a = 5/7 g sinθ cosθ for a rolling ball
       const th = Math.atan(gref.power / GS.len), acc = 5 / 7 * GRAV * Math.sin(th) * Math.cos(th);
       r.vx += Math.cos(gref.a) * acc * dt; r.vy += Math.sin(gref.a) * acc * dt;
     }
@@ -790,6 +861,9 @@ function stepSim(sim, dt) {
       if (d.fz - 1 <= sz) { d.fz = sz; landDomino(sim, d, i); }
     }
   }
+  if (sim.tick++ % 8 === 0 && !sim.trickSet.has('double')) {
+    const two = twoFronts(sim); if (two) { sim.twoFor += 8 * dt; if (sim.twoFor >= 1) trick(sim, 'double', two[1].x, two[1].y, two[1].z + DH); }
+  }
   if (stepGadgets(sim)) active = true;
   for (const r of sim.rollers) { if (!r.moving) continue; active = true; stepBall(sim, r, dt); }
   sim.quiet = active ? 0 : sim.quiet + dt;
@@ -820,6 +894,7 @@ function predictArc(W, g, gadgets) {
 }
 
 // Spacing along a stroke at a given point & direction (wider down stairs when smart spacing is on)
+const MAX_TURN = 0.6; // sharpest bend between neighbouring dominoes (radians)
 function spacingAt(W, x, y, ux, uy, base, smart, L) {
   if (!smart || (L && L !== 'g')) return base;
   return base * (reachFactor(W, x, y, ux, uy) > 1 ? 1.5 : 1);
@@ -832,7 +907,7 @@ function makeStroke(W, doms, base, smart, onPlace, layer, gadgets, props) {
   const pp = (x, y, a, skip) => placeProblem(W, doms, x, y, a, skip, props, L, gadgets);
   const add = (x, y, a) => { doms.push({ x, y, a, L }); return doms.length - 1; };
   return {
-    last: null, firstIdx: -1, placed: [], anchor: -1, nudged: null, L,
+    last: null, head: null, locked: false, firstIdx: -1, placed: [], anchor: -1, nudged: null, L,
     start(x, y) {
       let best = -1, bd = 4.5;
       doms.forEach((d, i) => { if ((d.L || 'g') !== L) return; const dd = Math.hypot(d.x - x, d.y - y); if (dd < bd) { bd = dd; best = i; } });
@@ -877,41 +952,128 @@ function makeStroke(W, doms, base, smart, onPlace, layer, gadgets, props) {
       const i = add(q[0], q[1], q[2]);
       this.placed.push(i); this.firstIdx = i; this.last = [q[0], q[1]]; onPlace && onPlace(i);
     },
+    // put the first domino squarely in front of the starting marble, facing the way it will roll
+    startAt(x, y, a) {
+      if (pp(x, y, a)) return false;
+      this.firstIdx = add(x, y, a); this.placed.push(this.firstIdx); this.last = [x, y]; this.head = a; this.locked = true;
+      onPlace && onPlace(this.firstIdx); return true;
+    },
     move(x, y) {
       if (this.anchor >= 0) {
         const A = doms[this.anchor];
         if (Math.hypot(x - A.x, y - A.y) < 3.5) return;
         this.attach(x, y);
+        if (this.placed.length) this.head = doms[this.placed[0]].a;
       }
       for (let guard = 0; guard < 400; guard++) {
         const [lx, ly] = this.last, dx = x - lx, dy = y - ly, Ln = Math.hypot(dx, dy);
         if (Ln < 0.01) return;
-        const ux = dx / Ln, uy = dy / Ln, sp = spacingAt(W, lx, ly, ux, uy, base, smart, L);
+        let a = Math.atan2(dy, dx), turn = 0;
+        if (this.head != null) {
+          turn = Math.atan2(Math.sin(a - this.head), Math.cos(a - this.head));
+          if (Math.abs(turn) > 1.2 && Ln < 15) return;            // finger is beside or behind the line's end: wait for it to move on
+          a = this.head + Math.max(-MAX_TURN, Math.min(MAX_TURN, turn));
+        }
+        const ux = Math.cos(a), uy = Math.sin(a), sp = spacingAt(W, lx, ly, ux, uy, base, smart, L);
         if (Ln < sp) return;
-        const qx = lx + ux * sp, qy = ly + uy * sp, a = Math.atan2(uy, ux);
-        if (this.firstIdx >= 0 && this.placed.length === 1 && this.anchor === -1) {
+        const qx = lx + ux * sp, qy = ly + uy * sp;
+        if (this.firstIdx >= 0 && this.placed.length === 1 && this.anchor === -1 && !this.locked) {
           const f = doms[this.firstIdx];
           if (!pp(f.x, f.y, a, new Set([this.firstIdx]))) f.a = a;
         }
         if (!pp(qx, qy, a)) {
           const n = this.placed.length;
-          if (n >= 2) {
-            const p0 = doms[this.placed[n - 2]], p1 = doms[this.placed[n - 1]];
-            if (Math.hypot(p0.x - p1.x, p0.y - p1.y) < sp * 1.6) {
-              const ca = Math.atan2(qy - p0.y, qx - p0.x);
-              if (!pp(p1.x, p1.y, ca, new Set([this.placed[n - 1]]))) p1.a = ca;
+          if (n >= 2 || (n === 1 && (this.locked || this.anchor === -2))) {
+            // each domino splits the difference between the way in and the way out
+            const k = this.placed[n - 1], p1 = doms[k], first = n === 1;
+            if (Math.hypot(p1.x - lx, p1.y - ly) < .1 && !(first && this.locked)) {
+              const h0 = this.head != null ? this.head : a, mid = h0 + Math.atan2(Math.sin(a - h0), Math.cos(a - h0)) / 2;
+              if (!pp(p1.x, p1.y, mid, new Set([k]))) p1.a = mid;
             }
-          } else if (n === 1 && this.anchor === -2) {
-            const p1 = doms[this.placed[0]];
-            const ca = Math.atan2(qy - p1.y, qx - p1.x), mid = Math.atan2(Math.sin(ca) + Math.sin(p1.a), Math.cos(ca) + Math.cos(p1.a));
-            if (!pp(p1.x, p1.y, mid, new Set([this.placed[0]]))) p1.a = mid;
           }
           const i = add(qx, qy, a); this.placed.push(i); if (this.firstIdx < 0) this.firstIdx = i; onPlace && onPlace(i);
         }
-        this.last = [qx, qy];
+        this.last = [qx, qy]; this.head = a;
       }
+    },
+    // Lifted the finger just short of something the line is pointing at? Carry on until the last domino will hit it.
+    finish(targets) {
+      const n = this.placed.length; if (!n || n < 2) return 0;
+      let added = 0;
+      if (L !== 'g') { // running at the edge of a tabletop: the last one has to stand close enough to go over
+        const P = W.tops[L].poly, run = (x, y, a) => { let e = 0; while (e < 16 && pointInPoly(x + Math.cos(a) * e, y + Math.sin(a) * e, P)) e += .25; return e; };
+        for (let k = 0; k < 3; k++) {
+          const d = doms[this.placed[this.placed.length - 1]], e = run(d.x, d.y, d.a);
+          if (e > 13) break;
+          const [cx, cy] = closestOnPoly(d.x, d.y, P), out = Math.atan2(cy - d.y, cx - d.x), off = Math.atan2(Math.sin(out - d.a), Math.cos(out - d.a));
+          if (e <= 3.2) return added;
+          const a = d.a + (Math.abs(off) < 1.3 ? Math.max(-MAX_TURN, Math.min(MAX_TURN, off)) : 0);
+          let ok = false;
+          for (let s = Math.min(6.4, run(d.x, d.y, a)); s >= 2.4; s -= .3) {
+            const qx = d.x + Math.cos(a) * s, qy = d.y + Math.sin(a) * s;
+            if (!pp(qx, qy, a)) { const i = add(qx, qy, a); this.placed.push(i); this.last = [qx, qy]; this.head = a; onPlace && onPlace(i); added++; ok = true; break; }
+          }
+          if (!ok) { if (Math.abs(off) < 1 && !pp(d.x, d.y, d.a + off, new Set([this.placed[this.placed.length - 1]]))) d.a += off; return added; }
+        }
+        if (added) return added;
+      }
+      for (let k = 0; k < 5; k++) {
+        const li = this.placed[this.placed.length - 1], d = doms[li];
+        const z = layerZ(W, L, d.x, d.y), ux = Math.cos(d.a), uy = Math.sin(d.a), px = d.x + ux * DT / 2, py = d.y + uy * DT / 2;
+        const polys = [];
+        for (const g of (gadgets || [])) if ((g.L || 'g') === L && GADGETS[g.k].kind !== 'ramp' && GADGETS[g.k].kind !== 'tramp') polys.push(gadgetPoly(g));
+        for (const t of W.targets) if (zOverlap(z, z + DH, t.z0, t.z1)) polys.push(t.poly);
+        for (const p of (props || W.props)) if (p.k === 'roll' && (p.L || 'g') === L) polys.push(circlePoly(p.x, p.y, p.r, 12));
+        let best = null;
+        for (const P of polys) {
+          const u = uminInStrip(P, px, py, ux, uy, CHW * .8);
+          if (u !== null && u > -.3 && u < DH - .8) return added;        // it already reaches
+          const [cx, cy] = closestOnPoly(d.x, d.y, P), mx = P.reduce((s, p) => s + p[0], 0) / P.length, my = P.reduce((s, p) => s + p[1], 0) / P.length;
+          const tx = (cx * 2 + mx) / 3, ty = (cy * 2 + my) / 3, dd = Math.hypot(cx - d.x, cy - d.y);
+          const off = Math.atan2(uy * -(tx - d.x) + ux * (ty - d.y), ux * (tx - d.x) + uy * (ty - d.y));
+          if (dd < 20 && Math.abs(off) < 1.1 && (!best || dd < best.dd)) best = { dd, off };
+        }
+        if (!best) return added;
+        const a = d.a + Math.max(-MAX_TURN, Math.min(MAX_TURN, best.off));
+        let ok = false;
+        for (const s of [Math.min(base, Math.max(2.6, best.dd - 3)), 3.4, 2.6]) {
+          const qx = d.x + Math.cos(a) * s, qy = d.y + Math.sin(a) * s;
+          if (!pp(qx, qy, a)) { const i = add(qx, qy, a); this.placed.push(i); this.last = [qx, qy]; this.head = a; onPlace && onPlace(i); added++; ok = true; break; }
+        }
+        if (!ok) { if (Math.abs(best.off) < .9 && !pp(d.x, d.y, d.a + best.off * .8, new Set([li]))) d.a += best.off * .8; return added; }
+      }
+      return added;
     },
   };
 }
+
+// ---------- checking a build without showing it ----------
+// Plays the run silently: which dominoes will fall, and which are loose.
+function dryRun(W, doms, props, gadgets) {
+  const sim = makeSim(W, doms, props, gadgets); startRun(sim);
+  while (!simDone(sim)) stepSim(sim, 1 / 480);
+  return sim;
+}
+// After a miss: where did it stop, and why? Returns { x, y, z, text }.
+function diagnose(sim) {
+  const W = sim.W, D = sim.d, left = W.targets.filter(t => !sim.hitSet.has(t.id));
+  let last = null; for (const d of D) if (d.fellAt >= 0 && (!last || d.fellAt > last.fellAt)) last = d;
+  const balls = sim.rollers.filter(b => b.thrown || b.start), ball = balls.reduce((m, b) => !m || b.born >= m.born ? b : m, null);
+  const lastT = last ? last.fellAt : -1;
+  if (!last) return { x: ball ? ball.x : 0, y: ball ? ball.y : 0, z: ball ? ball.z : 0, text: ball && ball.z < -50 ? 'The marble got away.' : 'The marble stopped here without touching anything.' };
+  if (ball && ball.thrown && ball.born > lastT) return { x: ball.x, y: ball.y, z: Math.max(0, ball.z), text: 'The thrown marble ended up here.' };
+  const ux = Math.cos(last.a) * last.s, uy = Math.sin(last.a) * last.s;
+  // the nearest thing still standing that this one could have been meant for
+  let best = null;
+  for (const o of D) { if (o.st !== 0 || o.L !== last.L) continue; const d = Math.hypot(o.x - last.x, o.y - last.y); if (d < 48 && (!best || d < best.d)) best = { d, x: o.x, y: o.y, what: 'dom' }; }
+  for (const g of sim.gad) { if (g.fired >= 0 || g.L !== last.L) continue; const d = closestOnPoly(last.x, last.y, gadgetPoly(g))[2]; if (d < 26 && (!best || d < best.d)) best = { d, x: g.x, y: g.y, what: 'the ' + GADGETS[g.k].name.toLowerCase() }; }
+  for (const t of left) { if (Math.abs(t.z0 - last.z) > 6) continue; const d = closestOnPoly(last.x, last.y, t.poly)[2]; if (d < 26 && (!best || d < best.d)) best = { d, x: t.x, y: t.y, what: 'the ' + t.label.toLowerCase() }; }
+  if (best) {
+    const ahead = ((best.x - last.x) * ux + (best.y - last.y) * uy) / (Math.hypot(best.x - last.x, best.y - last.y) || 1);
+    const what = best.what === 'dom' ? 'the next domino' : best.what;
+    return { x: last.x, y: last.y, z: last.z, text: ahead < .5 ? `This one fell away from ${what}. Turn it, or curve the line round.` : `Too far from here to ${what}: ${best.d.toFixed(0)} cm, and a domino reaches about 7.` };
+  }
+  return { x: last.x, y: last.y, z: last.z, text: 'The line ends here with nothing in front of it.' };
+}
 // ===ENGINE END===
-if (typeof module !== 'undefined') module.exports = { launchPlan, snapAim, LEVELS, GADGETS, gadgetSurface, buildWorld, makeSim, startRun, stepSim, runToEnd, makeStroke, placeProblem, placeGadgetProblem, predictArc, floorAt, layerZ, layerAt, supportAt, gadgetPoly, fireGadget, DH, DW, DT };
+if (typeof module !== 'undefined') module.exports = { TRICKS, ROOM_SCALE, dryRun, diagnose, launchPlan, snapAim, LEVELS, GADGETS, gadgetSurface, buildWorld, makeSim, startRun, stepSim, runToEnd, makeStroke, placeProblem, placeGadgetProblem, predictArc, floorAt, layerZ, layerAt, supportAt, gadgetPoly, fireGadget, DH, DW, DT };
