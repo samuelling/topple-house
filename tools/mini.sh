@@ -20,6 +20,7 @@ case "$1" in
     ( xcrun simctl launch --console --terminate-running-process "$id" $BID "${a[@]}" > .build/console.log 2>&1 & )
     for s in $(cat .build/when 2>/dev/null || echo 4 8 8); do sleep $s; n=$((${n:-0}+1)); xcrun simctl io "$id" screenshot .build/sim-$n.png >/dev/null 2>&1; done
     xcrun simctl terminate "$id" $BID; cut -c1-1500 .build/console.log | tail -40 ;;
+  th-sim-off)   xcrun simctl shutdown "$(sim 'iPhone 18 Pro')"; sleep 3 ;;
   th-build-phone) xcodebuild "${PROJ[@]}" -configuration Release -destination 'generic/platform=iOS' -allowProvisioningUpdates -quiet build ;;
   th-phone)     # put it on Sam's iPhone and open it
     d=$(cat "$R/device_id")

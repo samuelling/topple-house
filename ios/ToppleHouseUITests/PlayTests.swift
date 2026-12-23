@@ -7,6 +7,10 @@ final class PlayTests: XCTestCase {
         a.name = name; a.lifetime = .keepAlways; add(a)
     }
 
+    private func has90(_ app: XCUIApplication) -> Bool {
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '90'")).firstMatch.exists
+    }
+
     func testPlay() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -22,11 +26,11 @@ final class PlayTests: XCTestCase {
         let topple = app.buttons["Topple"].firstMatch
         XCTAssertTrue(topple.waitForExistence(timeout: 60))
         sleep(6); shot("2-room")
-        XCTAssertTrue(app.staticTexts["90"].exists, "a fresh playroom has 90 dominoes left")
+        XCTAssertTrue(has90(app), "a fresh playroom has 90 dominoes left")
         web.coordinate(withNormalizedOffset: CGVector(dx: 0.766, dy: 0.635))
             .press(forDuration: 0.05, thenDragTo: web.coordinate(withNormalizedOffset: CGVector(dx: 0.757, dy: 0.47)), withVelocity: .slow, thenHoldForDuration: 0.1)
         sleep(3); shot("3-line")
-        XCTAssertFalse(app.staticTexts["90"].exists, "drawing a line uses dominoes")
+        XCTAssertFalse(has90(app), "drawing a line uses dominoes")
         topple.tap()
         sleep(2); shot("4-run")
 
@@ -35,7 +39,7 @@ final class PlayTests: XCTestCase {
         app.launch()
         XCTAssertTrue(topple.waitForExistence(timeout: 60))
         sleep(5); shot("5-back")
-        XCTAssertFalse(app.staticTexts["90"].exists, "the build is still there after quitting")
+        XCTAssertFalse(has90(app), "the build is still there after quitting")
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(5); shot("6-landscape")
         XCUIDevice.shared.orientation = .portrait
