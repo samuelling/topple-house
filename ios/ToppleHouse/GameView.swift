@@ -43,6 +43,14 @@ final class GameShell: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         web = view
         NotificationCenter.default.addObserver(self, selector: #selector(leaving), name: UIApplication.didEnterBackgroundNotification, object: nil)
         view.load(URLRequest(url: Self.home))
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments          // -js "code": run it every 3 seconds and print the answer
+        if let i = args.firstIndex(of: "-js"), i + 1 < args.count {
+            Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak view] _ in
+                view?.evaluateJavaScript(args[i + 1]) { value, error in print("[js]", value ?? "nil", error.map { "\($0)" } ?? ""); fflush(stdout) }
+            }
+        }
+        #endif
         return view
     }
 
@@ -55,6 +63,7 @@ final class GameShell: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         }
         #if DEBUG
         js += """
+        for (const k of ['error', 'warn', 'log']) { const f = console[k]; console[k] = (...a) => { webkit.messageHandlers.log.postMessage(k + ' ' + Math.round(performance.now()) + 'ms ' + a.map(String).join(' ').slice(0, 1500)); f.apply(console, a); }; }
         addEventListener('error', e => webkit.messageHandlers.log.postMessage('ERROR ' + e.message + ' @' + e.lineno));
         addEventListener('unhandledrejection', e => webkit.messageHandlers.log.postMessage('ERROR ' + e.reason));
         addEventListener('load', () => webkit.messageHandlers.log.postMessage('loaded ' + innerWidth + 'x' + innerHeight + ' cards ' + document.querySelectorAll('#strip .card').length));
