@@ -2,11 +2,17 @@ name: iPhone app
 # Compiles the app on a Mac and plays it in a simulator with real touches. Screenshots are attached to each run.
 on:
   workflow_dispatch:   # paused: runs only when started by hand from the Actions tab
+    inputs:
+      mac:
+        description: Which GitHub Mac (try another if one stays queued)
+        type: choice
+        default: macos-26
+        options: [macos-26, macos-15, macos-15-intel]
 permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
