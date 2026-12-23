@@ -466,7 +466,7 @@ function clearArea() {
     const w = s.width || 1; if (inMenu) return [-1 + 2 * 250 / w, .97, -1 + 2 * botH / H + .02, .97];
     const l = $('tools').getBoundingClientRect(), r = $('runBtn').getBoundingClientRect(); return [-1 + 2 * (l.right - s.left + 8) / w, 1 - 2 * (s.right - r.left + 8) / w, -1 + 2 * ($('dockRow1').offsetHeight + 18) / H, LESSON.on ? 1 - 2 * 84 / H : .95];
   }
-  const tip = !inMenu && LESSON.on ? (CW < 375 ? 92 : CW < 900 ? 116 : 0) : !inMenu && CW < 560 && COACHED[G && G.id] && !marksOf(G.id).job ? 62 : 0; // leave room for the tip above the scene
+  const tip = !inMenu && LESSON.on ? (CW < 375 ? 92 : CW < 900 ? 116 : 0) : !inMenu && CW < 560 && COACHED[G && G.id] && !marksOf(G.id).job ? (CW < CH ? 76 : 62) : 0; // leave room for the tip above the scene
   const t = top ? (top.bottom - s.top + tip) / H : 0, m = botH / H;
   return [-.95, .95, -1 + 2 * m + .03, 1 - 2 * t - .03];
 }

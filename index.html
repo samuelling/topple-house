@@ -147,7 +147,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .glow { animation: glow 1.3s ease-in-out infinite !important; border-radius: 16px; } @keyframes glow { 0%, 100% { box-shadow: 0 0 0 3px var(--cream), 0 0 0 5px rgba(255,248,234,.4); } 50% { box-shadow: 0 0 0 3px var(--cream), 0 0 0 13px rgba(255,248,234,.28); } }
 #resNote { margin: 10px 0 0; line-height: 1.35; font-size: 14px; }
 @media (min-width: 900px) and (min-height: 500px) { #stack.teach { align-items: flex-start; top: calc(var(--t) + 112px); padding-left: 12px; } #lesson { width: 330px; } }
-@media (max-width: 899px) and (orientation: portrait) { #stack.teach { padding: 12px 12px 0; } }
+@media (max-width: 899px) and (orientation: portrait) { #stack { padding-top: 14px; } #stack.teach { padding: 12px 12px 0; } }
 @media (max-width: 374px) { #lesson { display: flex; align-items: center; padding: 8px 4px 8px 14px; font-size: 14px; } #lesText { flex: 1; line-height: 1.3; margin-right: 2px; } #lesson button { padding: 0 9px; } #lesDots { display: none; } } .learn { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
 #toast { background: var(--ink); color: var(--cream); border-radius: 12px; padding: 9px 15px; max-width: 340px; text-align: center; opacity: 0; transition: opacity .2s; width: max-content; line-height: 1.35; } #toast.on { opacity: 1; }
 .tlabel { position: absolute; left: 0; top: 0; white-space: nowrap; font-weight: 700; font-size: 13px; line-height: 1; padding: 6px 9px; border-radius: 9px; background: var(--cream); box-shadow: 0 2px 0 rgba(43,29,42,.25); }
@@ -3398,7 +3398,7 @@ function clearArea() {
     const w = s.width || 1; if (inMenu) return [-1 + 2 * 250 / w, .97, -1 + 2 * botH / H + .02, .97];
     const l = $('tools').getBoundingClientRect(), r = $('runBtn').getBoundingClientRect(); return [-1 + 2 * (l.right - s.left + 8) / w, 1 - 2 * (s.right - r.left + 8) / w, -1 + 2 * ($('dockRow1').offsetHeight + 18) / H, LESSON.on ? 1 - 2 * 84 / H : .95];
   }
-  const tip = !inMenu && LESSON.on ? (CW < 375 ? 92 : CW < 900 ? 116 : 0) : !inMenu && CW < 560 && COACHED[G && G.id] && !marksOf(G.id).job ? 62 : 0; // leave room for the tip above the scene
+  const tip = !inMenu && LESSON.on ? (CW < 375 ? 92 : CW < 900 ? 116 : 0) : !inMenu && CW < 560 && COACHED[G && G.id] && !marksOf(G.id).job ? (CW < CH ? 76 : 62) : 0; // leave room for the tip above the scene
   const t = top ? (top.bottom - s.top + tip) / H : 0, m = botH / H;
   return [-.95, .95, -1 + 2 * m + .03, 1 - 2 * t - .03];
 }
