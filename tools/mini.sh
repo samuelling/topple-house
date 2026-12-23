@@ -14,6 +14,7 @@ case "$1" in
   th-sim)       # open the last simulator build with the arguments in .build/args (one per line); log in .build/console.log, pictures in .build/sim-*.png
     id=$(sim "$(cat .build/sim_kind 2>/dev/null || echo 'iPhone 18 Pro')"); echo "sim $id"; [ -n "$id" ] || exit 1
     xcrun simctl boot "$id" 2>/dev/null; xcrun simctl bootstatus "$id" -b >/dev/null
+    [ -f .build/uninstall ] && xcrun simctl uninstall "$id" $BID      # a true first launch: no caches, no save
     xcrun simctl install "$id" .build/dd/Build/Products/Debug-iphonesimulator/ToppleHouse.app || exit 1
     a=(); while IFS= read -r l || [ -n "$l" ]; do a+=("$l"); done < .build/args; rm -f .build/sim-*.png
     ( xcrun simctl launch --console --terminate-running-process "$id" $BID "${a[@]}" > .build/console.log 2>&1 & )
