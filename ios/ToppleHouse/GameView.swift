@@ -108,7 +108,9 @@ final class GameShell: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
 
     /// The game never leaves its own files.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        decisionHandler(action.request.url?.scheme == "topple" ? .allow : .cancel)
+        let url = action.request.url
+        if action.navigationType == .linkActivated, let url, url.scheme == "https" { UIApplication.shared.open(url) }   // the megaZINE mark opens in Safari
+        decisionHandler(url?.scheme == "topple" ? .allow : .cancel)
     }
 }
 

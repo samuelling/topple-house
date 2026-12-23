@@ -62,7 +62,7 @@ def app_html():
     faces = [('Dela Gothic One', 400, 'dela-gothic-one-400')] + [('Figtree', w, f'figtree-{w}') for w in (500, 600, 700, 800)]
     css = ''.join(f'@font-face {{ font-family: "{f}"; font-weight: {w}; src: url("fonts/{n}.woff2") format("woff2"); }}\n' for f, w, n in faces)
     h = h.replace('<style>', '<style>\n' + css, 1)
-    assert n == 1 and not re.search(r'(src|href)="https?:', h), 'the app copy must not load anything from the network'
+    assert n == 1 and not re.search(r'(src|<link[^>]*href)="https?:', h), 'the app copy must not load anything from the network'
     return h
 html = page_html(True)
 (root / 'ios/ToppleHouse/Game.bundle/index.html').write_text(app_html())

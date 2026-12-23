@@ -52,7 +52,7 @@ domino,dominoes,chain reaction,marble,physics,sandbox,toy,catapult,contraption,b
 
 ## Notes for review
 
-No sign-in, no purchases, no network use and no permissions. The whole game is inside the app.
+No sign-in, no purchases, no network use and no permissions. The whole game is inside the app. The one link, the megaZINE mark on the first screen, opens megazine.org in Safari.
 
 To see it quickly: open the app and tap "Start in the playroom". A short lesson shows how to draw a line of dominoes from the marble to the block tower; press Topple to run it. Every room is open from the start. "Freestyle", above the room list, is the same rooms with no goal. "Next door" is the second house.
 

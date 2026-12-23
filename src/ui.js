@@ -902,6 +902,13 @@ function frame(now) {
     edgePan(dt); drawLoupe();
     renderer.render(scene, camera);
   } else if (!G && MENU.on) { menuFrame(dt); shadeFor -= dt; renderer.shadowMap.needsUpdate = shadeFor > 0; renderer.render(scene, camera); }
+  if (waiting) unveil();
+}
+// The first picture can take seconds on a phone's first launch, while it prepares the shaders. The title stays up until that picture is really there.
+let waiting = true;
+function unveil() {
+  waiting = false; const gl = renderer.getContext(), l = $('load'); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); // returns once the drawing is done
+  requestAnimationFrame(() => { l.classList.add('gone'); setTimeout(() => { l.hidden = true; }, 280); });
 }
 
 // ---------- callouts ----------
@@ -1940,12 +1947,15 @@ document.documentElement.classList.toggle('touch', TOUCH);
 
 // ---------- boot ----------
 new ResizeObserver(() => resize()).observe($('stage'));
-function start(data) {
+function start(data) { // let the title paint before the heavy work begins
+  const wait = ms => new Promise(r => setTimeout(r, ms)), go = () => requestAnimationFrame(() => setTimeout(() => begin(data)));
+  Promise.race([document.fonts ? document.fonts.load('400 34px "Dela Gothic One"').catch(() => {}) : null, wait(400)]).then(go);
+}
+function begin(data) {
   syncColor(); setPR(PACE.max);
   if (!(data && data.room)) { try { const r = sessionStorage.getItem('topple-room'); if (r && knownRoom(r)) data = { room: r }; } catch (e) { /* storage unavailable */ } }
   { const nx = LEVELS.find(l => !marksOf(l.id).job); if (nx) MENU.house = houseOf(nx.id); } // open the menu at the house you're working through
   if (data && data.room) { resize(); openRoom(data.room); } else openMenu();
-  $('load').hidden = true;
   requestAnimationFrame(frame);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (R && R.box) R.box.key = ''; });
 }

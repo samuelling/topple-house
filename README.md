@@ -65,6 +65,8 @@ Each room has three dominoes to earn, in any order and over as many runs as you 
 - Music follows the silent switch and mixes with whatever is already playing.
 - `ToppleHouseUITests` plays the playroom with real touches (Cmd-U). The "iPhone app" workflow on GitHub does the same on a Mac when started by hand.
 - `tools/mini.sh` builds, tests, installs and uploads it on the Mac mini, through the same build runner as Gold Infinity (tasks `th-pull`, `th-build-sim`, `th-test`, `th-build-phone`, `th-phone`, `th-archive`, `th-upload`).
+- The title stays up until the first picture is really drawn (`unveil` in `src/ui.js`): on a phone's first launch, preparing the shaders can take a few seconds.
+- The megaZINE mark on the first screen (`#mega`) matches FlowScape's. In the app it opens Safari.
 - The App Store listing (name, description, keywords, review notes) is in `store/LISTING.md`, with the screenshots beside it. `privacy.html` and `support.html` are the pages it links to.
 
 ## Lessons

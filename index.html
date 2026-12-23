@@ -47,7 +47,11 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 #wipe { position: absolute; inset: 0; z-index: 30; pointer-events: none; clip-path: circle(0 at 50% 50%); }
 #wipe.shut { clip-path: circle(75vmax at 50% 50%); transition: clip-path .32s cubic-bezier(.6,0,.8,.4); }
 #wipe.open { clip-path: circle(0 at 50% 50%); transition: clip-path .42s cubic-bezier(.2,.6,.3,1); }
-#load { position: absolute; inset: 0; display: grid; place-items: center; background: #3f58a0; color: var(--cream); font: 400 34px var(--f-display); z-index: 40; }
+#load { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 22px; background: #3f58a0; color: var(--cream); font: 400 34px var(--f-display); z-index: 40; transition: opacity .25s; }
+#load.gone { opacity: 0; pointer-events: none; }
+#load div { display: flex; gap: 11px; } #load i { width: 8px; height: 30px; border-radius: 3px; background: var(--c); transform-origin: 100% 100%; animation: tip 2.2s calc(var(--n) * .13s) infinite; }
+@keyframes tip { 0%, 12% { transform: none; } 26%, 74% { transform: rotate(56deg); } 90%, 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { #load i { animation: none; } }
 
 /* menu */
 #mTop { position: absolute; left: 0; right: 0; top: 0; padding: var(--t) var(--r) 0 var(--l); display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; pointer-events: none; }
@@ -58,7 +62,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 #menuRow { display: flex; gap: 8px; align-items: center; width: max-content; margin: 0 var(--r) 2px var(--l); }
 #hopBtn { height: 52px; padding: 0 14px 0 16px; border-radius: 16px; background: var(--c); color: #fff; box-shadow: var(--drop), inset 0 0 0 3px var(--cream); font: 400 14px/1 var(--f-display); display: flex; align-items: center; gap: 7px; } #hopBtn svg { width: 18px; height: 18px; } #hopBtn.back { flex-direction: row-reverse; padding: 0 16px 0 14px; } #hopBtn.back svg { transform: scaleX(-1); }
 #menuMode button { height: 44px; padding: 0 16px; border-radius: 12px; font: 400 14px/1 var(--f-display); color: var(--soft); } #menuMode button[aria-pressed="true"] { background: var(--ink); color: var(--cream); }
-#strip { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; padding: 8px var(--r) calc(var(--b) + 8px) var(--l); scrollbar-width: none; }
+#strip { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; padding: 8px var(--r) 6px var(--l); scrollbar-width: none; }
 #strip::-webkit-scrollbar { display: none; }
 .card { flex: 0 0 auto; width: 132px; min-height: 100px; padding: 12px 12px 11px; border-radius: 16px; background: var(--c); color: #fff; text-align: left; display: flex; flex-direction: column; box-shadow: var(--drop); scroll-snap-align: center; transition: transform .15s; }
 .card strong { font: 400 16px/1.1 var(--f-display); } .card span { font-size: 13px; line-height: 1.3; margin-top: 4px; }
@@ -69,15 +73,20 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .card b, #goals b, .list b { width: 11px; height: 21px; border-radius: 3px; border: 2px solid currentColor; opacity: .55; flex: none; display: block; }
 .card b.on, #goals .on b, .list .on b { background: var(--cream); opacity: 1; position: relative; border-color: var(--cream); }
 .card.light b.on { background: var(--ink); border-color: var(--ink); }
+@media (max-height: 620px) and (orientation: portrait) { #menuTxt { display: none; } } /* leave room for the house */
+#mega { display: block; width: max-content; margin: 0 calc(var(--r) - 6px) max(6px, calc(var(--b) - 8px)) auto; padding: 8px 6px 7px; color: var(--cream); font: 600 14px/1 var(--f-body, Figtree), Figtree, system-ui; text-decoration: none; white-space: nowrap; }
+#mega b { margin: 0 3px 0 4px; } #mega svg { height: 21.0px; width: auto; vertical-align: -3px; }
+#mega i { font: 700 15px/1 Figtree, system-ui; letter-spacing: -.04em; vertical-align: .62em; margin-left: 1px; color: #b9d7ff; text-shadow: 1.2px .9px 0 #f2369b; }
+#mega:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; border-radius: 10px; }
 #playNext { margin-top: 14px; }
 #tally { margin-top: 10px !important; font-size: 13.5px; }
-@media (min-width: 900px) and (min-aspect-ratio: 11/10) { #mTop { padding: 40px 40px 0 48px; } #mTop h1 { font-size: 76px; } #mTop p { font-size: 18px; margin-top: 16px; } #playNext { margin-top: 24px; } #strip { justify-content: center; padding-bottom: 24px; } #menuRow { margin-inline: auto; } }
+@media (min-width: 900px) and (min-aspect-ratio: 11/10) { #mTop { padding: 40px 40px 0 48px; } #mTop h1 { font-size: 76px; } #mTop p { font-size: 18px; margin-top: 16px; } #playNext { margin-top: 24px; } #strip { justify-content: center; } #mega { margin: 2px 26px 12px auto; } #menuRow { margin-inline: auto; } }
 
 /* phone on its side */
 @media (max-height: 499px) and (orientation: landscape) {
   #mTop h1 { font-size: 34px; } #mTop p { display: none; } #playNext { margin-top: 12px; height: 48px; font-size: 14px; padding: 0 14px; }
   #menuRow { position: absolute; bottom: 100%; margin-bottom: 4px; } #menuMode button { height: 40px; font-size: 13px; padding: 0 13px; } #hopBtn { height: 46px; font-size: 13px; }
-  #strip { padding-bottom: var(--b); } .card { min-height: 0; width: auto; padding: 9px 13px; border-radius: 13px; } .card span { display: none; } .card strong { white-space: nowrap; font-size: 14px; } .card em { padding-top: 6px; } .card b { width: 8px; height: 14px; border-width: 1.5px; }
+  #strip { padding-bottom: 5px; } #mega { padding: 3px 6px 2px; margin-bottom: 2px; font-size: 12px; } #mega svg { height: 17px; } #mega i { font-size: 12px; } .card { min-height: 0; width: auto; padding: 9px 13px; border-radius: 13px; } .card span { display: none; } .card strong { white-space: nowrap; font-size: 14px; } .card em { padding-top: 6px; } .card b { width: 8px; height: 14px; border-width: 1.5px; }
 }
 /* room */
 #hudTop { position: absolute; left: 0; right: 0; top: 0; padding: var(--t) var(--r) 0 var(--l); display: flex; align-items: flex-start; gap: 8px; pointer-events: none; }
@@ -193,6 +202,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     <div id="mBot">
       <div id="menuRow"><div id="menuMode" class="seg" role="group" aria-label="How to play"><button data-free="0" aria-pressed="true">Missions</button><button data-free="1" aria-pressed="false">Freestyle</button></div><button id="hopBtn"><span>Next door</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button></div>
       <nav id="strip" aria-label="Choose a room"></nav>
+      <a id="mega" href="https://megazine.org/" target="_blank" rel="noopener" aria-label="A megaZINE production">a <b><svg viewBox="0 -75.2 335.8 84.1" aria-hidden="true"><path fill="#f2369b" transform="translate(6.4 4.8)" d="M102.9 -18.3Q102.9 -17.4 103 -15.6Q103.1 -13.7 103.2 -12.1Q103.2 -10.4 103.2 -8.4Q103.3 -6.3 103.1 -4.7Q102.9 -3.1 102.6 -1.6Q102.2 -0.2 101.5 0.6Q100.8 1.4 99.8 1.4H77.5Q75.2 -0.4 75.2 -12.1Q75.2 -16.4 75.2 -22.3Q75.3 -28.3 75.3 -30.9V-34.3Q75.3 -34.7 75.2 -36Q75.1 -37.2 75.2 -37.9Q73.2 -30.8 70.4 -17.6Q67.6 -4.4 66.5 0Q66 1.4 62 1.4H44.7Q41.6 1.4 41 -0.3L36.3 -20.7Q35.7 -23.8 34.9 -27.2Q34.2 -30.6 33.2 -34.9Q32.1 -39.2 31.6 -41.2Q31.1 -25.6 31.1 -17.4V-8.8Q31.1 -3 31.2 -0.1Q30.9 1 30.1 1H25.5Q22.6 1 17 1Q11.5 1.1 8.6 1.1Q6 1.1 6 0.2V-72.3Q6 -72.7 6.2 -73Q6.4 -73.3 6.9 -73.5Q7.3 -73.7 7.8 -73.8Q8.2 -73.9 8.9 -73.9Q9.6 -73.9 10 -74Q10.4 -74 11.1 -74Q11.8 -73.9 12 -73.9H17.8Q31.7 -73.9 37.4 -73.5Q43.1 -73.1 46.1 -73.1Q47.3 -66.6 49.8 -53.7L53.5 -34.3L61.3 -73.7Q61.3 -73.7 61.7 -73.6Q62.1 -73.5 62.3 -73.5Q67.5 -73.5 77.7 -73.7Q87.9 -73.8 93.2 -73.8H100.4Q101.8 -73.7 101.8 -71.1Q102.8 -23.8 102.9 -18.3ZM110.5 -1.8V-3.6Q110.5 -12 110.7 -28.3Q110.9 -44.6 110.9 -52.9V-73.1H167.8V-57.1Q167.8 -57 167.8 -56.4Q167.8 -55.8 167.8 -55.6Q167.8 -55.4 167.7 -54.9Q167.7 -54.4 167.5 -54.2Q167.4 -54 167.2 -53.6Q167 -53.3 166.7 -53.1Q166.4 -53 165.9 -52.9Q165.4 -52.7 164.8 -52.7H163.5Q150.8 -52.7 140.4 -53.1Q140.3 -52.3 140.1 -50.7Q139.9 -49.1 139.7 -47.8Q139.6 -46.6 139.6 -45.4H162.9Q164.3 -45.4 164.8 -45Q165.3 -44.6 165.3 -43.8Q165.3 -43.5 165.3 -43Q165.2 -42.4 165.2 -42.2Q165.2 -39.8 165.4 -35.3Q165.5 -30.7 165.5 -28.3Q165.4 -27.3 164.7 -27.3Q164.4 -27.3 164.2 -27.5Q148.8 -26.8 141.4 -26.8H140.1V-19.7Q144.5 -19.7 152.7 -20.1Q160.9 -20.5 165 -20.5Q168.2 -20.5 168.7 -19.1V-15.4Q168.7 -13.1 168.8 -8.5Q168.9 -3.9 168.9 -1.6Q168.9 0.9 167 0.9Q164.4 0.9 159.2 0.8Q153.9 0.8 151.1 0.8Q144.1 0.8 131 1.1Q117.9 1.5 112.1 1.6L110.7 0Q110.5 -1.4 110.5 -1.8ZM170.9 -36.5Q170.9 -43.3 172.4 -48.9Q173.9 -54.5 176.4 -58.4Q178.9 -62.3 182.4 -65.3Q186 -68.4 189.7 -70.2Q193.5 -72 197.8 -73.2Q202.2 -74.4 205.9 -74.8Q209.7 -75.2 213.5 -75.2Q216.4 -75.2 219.1 -75Q221.8 -74.7 225.2 -74.1Q228.6 -73.5 231.5 -72.2Q234.5 -70.9 237.2 -69.1Q239.9 -67.3 241.9 -64.4Q243.9 -61.5 244.8 -57.8Q245 -56.4 245.8 -49.8Q245.6 -48.3 242.6 -48.3Q238.4 -48.3 230.4 -48.5Q222.4 -48.7 218.4 -48.7Q217.8 -48.9 217.5 -49.5Q217.1 -50.1 217 -50.8Q216.9 -51.5 216.6 -52.2Q216.4 -53 215.9 -53.6Q215.5 -54.2 214.5 -54.7Q213.4 -55.1 211.9 -55.1Q209.8 -55.1 208.2 -54.4Q206.6 -53.7 205.6 -52.6Q204.5 -51.6 203.8 -49.9Q203.1 -48.1 202.7 -46.7Q202.3 -45.2 202.2 -43Q202 -40.8 201.9 -39.5Q201.9 -38.2 201.9 -36.1Q201.9 -35.5 202 -34.6Q202 -33.6 202 -33.3V-31.8Q202 -30.3 202.1 -29.2Q202.1 -28.2 202.3 -26.6Q202.5 -25 202.9 -23.9Q203.3 -22.8 204.1 -21.6Q204.8 -20.3 205.9 -19.6Q207 -18.8 208.7 -18.3Q210.4 -17.8 212.5 -17.8Q217.9 -17.8 221.3 -18.8V-24.8H219.2V-24.7H215.7Q215.3 -24.7 214.3 -24.7Q213.3 -24.6 212.6 -24.6L210.9 -26.6V-40Q210.9 -41.3 212.6 -42.8H216.2Q219.8 -42.8 225.1 -42.7Q230.3 -42.6 233.1 -42.6H237Q239.8 -42.6 241.4 -42.5Q243 -42.5 244.9 -42.1Q246.9 -41.7 247.5 -40.8Q247.5 -34.4 247.2 -22.2Q246.9 -9.9 246.9 -4.4Q246.9 -4.2 247 -3.9Q247 -3.6 247 -3.4V-2.3Q245.4 -0.4 236.2 1.1Q227 2.5 220.8 2.5H219.5Q218.1 2.5 215.4 2.7Q212.7 2.9 211.4 2.9Q191.7 2.9 181.3 -7.6Q170.9 -18.1 170.9 -36.5ZM247.5 0Q250.5 -11.2 254.2 -22.7Q257.8 -34.2 263.3 -50.3Q268.7 -66.3 270.7 -72.5Q271.3 -73.4 271.5 -73.6H279.7Q282.6 -73.6 288.2 -73.7Q293.8 -73.8 296.7 -73.8H304.9Q305.6 -73.8 306.1 -73.8Q306.6 -73.8 307.3 -73.7Q308 -73.6 308.4 -73.4Q308.8 -73.2 309.1 -72.8Q309.4 -72.4 309.4 -71.9L331.9 -0.5Q331.9 0.4 331.2 0.8Q330.5 1.2 328.5 1.2H324.1Q322.1 1.2 318.2 1.2Q314.4 1.3 312.4 1.3Q311.8 1.3 310.1 1.3Q308.3 1.4 307.1 1.4Q305.8 1.4 304.3 1.2Q302.9 1.1 302 0.7Q301.1 0.3 300.8 -0.4V-3.6Q300.3 -6.1 299.1 -8.1Q297.9 -10.2 296.5 -10.2H279.7L277.2 0.2Q276.6 1.4 271.7 1.4H267.8Q265.7 1.4 261.6 1.5Q257.4 1.7 255.3 1.7H253.9Q253.2 1.7 251.5 1.7Q249.8 1.8 248.9 1.8Q248.5 1.4 247.5 0ZM281.4 -29.6 282.7 -27.3H286Q289.9 -27.3 293.1 -27.8Q296.4 -28.3 296.4 -29.3L290.1 -57.4Q289.2 -57.4 287.7 -54.1Q286.2 -50.8 285.3 -46.6Z"/><path fill="#f4f1e6" d="M102.9 -18.3Q102.9 -17.4 103 -15.6Q103.1 -13.7 103.2 -12.1Q103.2 -10.4 103.2 -8.4Q103.3 -6.3 103.1 -4.7Q102.9 -3.1 102.6 -1.6Q102.2 -0.2 101.5 0.6Q100.8 1.4 99.8 1.4H77.5Q75.2 -0.4 75.2 -12.1Q75.2 -16.4 75.2 -22.3Q75.3 -28.3 75.3 -30.9V-34.3Q75.3 -34.7 75.2 -36Q75.1 -37.2 75.2 -37.9Q73.2 -30.8 70.4 -17.6Q67.6 -4.4 66.5 0Q66 1.4 62 1.4H44.7Q41.6 1.4 41 -0.3L36.3 -20.7Q35.7 -23.8 34.9 -27.2Q34.2 -30.6 33.2 -34.9Q32.1 -39.2 31.6 -41.2Q31.1 -25.6 31.1 -17.4V-8.8Q31.1 -3 31.2 -0.1Q30.9 1 30.1 1H25.5Q22.6 1 17 1Q11.5 1.1 8.6 1.1Q6 1.1 6 0.2V-72.3Q6 -72.7 6.2 -73Q6.4 -73.3 6.9 -73.5Q7.3 -73.7 7.8 -73.8Q8.2 -73.9 8.9 -73.9Q9.6 -73.9 10 -74Q10.4 -74 11.1 -74Q11.8 -73.9 12 -73.9H17.8Q31.7 -73.9 37.4 -73.5Q43.1 -73.1 46.1 -73.1Q47.3 -66.6 49.8 -53.7L53.5 -34.3L61.3 -73.7Q61.3 -73.7 61.7 -73.6Q62.1 -73.5 62.3 -73.5Q67.5 -73.5 77.7 -73.7Q87.9 -73.8 93.2 -73.8H100.4Q101.8 -73.7 101.8 -71.1Q102.8 -23.8 102.9 -18.3ZM110.5 -1.8V-3.6Q110.5 -12 110.7 -28.3Q110.9 -44.6 110.9 -52.9V-73.1H167.8V-57.1Q167.8 -57 167.8 -56.4Q167.8 -55.8 167.8 -55.6Q167.8 -55.4 167.7 -54.9Q167.7 -54.4 167.5 -54.2Q167.4 -54 167.2 -53.6Q167 -53.3 166.7 -53.1Q166.4 -53 165.9 -52.9Q165.4 -52.7 164.8 -52.7H163.5Q150.8 -52.7 140.4 -53.1Q140.3 -52.3 140.1 -50.7Q139.9 -49.1 139.7 -47.8Q139.6 -46.6 139.6 -45.4H162.9Q164.3 -45.4 164.8 -45Q165.3 -44.6 165.3 -43.8Q165.3 -43.5 165.3 -43Q165.2 -42.4 165.2 -42.2Q165.2 -39.8 165.4 -35.3Q165.5 -30.7 165.5 -28.3Q165.4 -27.3 164.7 -27.3Q164.4 -27.3 164.2 -27.5Q148.8 -26.8 141.4 -26.8H140.1V-19.7Q144.5 -19.7 152.7 -20.1Q160.9 -20.5 165 -20.5Q168.2 -20.5 168.7 -19.1V-15.4Q168.7 -13.1 168.8 -8.5Q168.9 -3.9 168.9 -1.6Q168.9 0.9 167 0.9Q164.4 0.9 159.2 0.8Q153.9 0.8 151.1 0.8Q144.1 0.8 131 1.1Q117.9 1.5 112.1 1.6L110.7 0Q110.5 -1.4 110.5 -1.8ZM170.9 -36.5Q170.9 -43.3 172.4 -48.9Q173.9 -54.5 176.4 -58.4Q178.9 -62.3 182.4 -65.3Q186 -68.4 189.7 -70.2Q193.5 -72 197.8 -73.2Q202.2 -74.4 205.9 -74.8Q209.7 -75.2 213.5 -75.2Q216.4 -75.2 219.1 -75Q221.8 -74.7 225.2 -74.1Q228.6 -73.5 231.5 -72.2Q234.5 -70.9 237.2 -69.1Q239.9 -67.3 241.9 -64.4Q243.9 -61.5 244.8 -57.8Q245 -56.4 245.8 -49.8Q245.6 -48.3 242.6 -48.3Q238.4 -48.3 230.4 -48.5Q222.4 -48.7 218.4 -48.7Q217.8 -48.9 217.5 -49.5Q217.1 -50.1 217 -50.8Q216.9 -51.5 216.6 -52.2Q216.4 -53 215.9 -53.6Q215.5 -54.2 214.5 -54.7Q213.4 -55.1 211.9 -55.1Q209.8 -55.1 208.2 -54.4Q206.6 -53.7 205.6 -52.6Q204.5 -51.6 203.8 -49.9Q203.1 -48.1 202.7 -46.7Q202.3 -45.2 202.2 -43Q202 -40.8 201.9 -39.5Q201.9 -38.2 201.9 -36.1Q201.9 -35.5 202 -34.6Q202 -33.6 202 -33.3V-31.8Q202 -30.3 202.1 -29.2Q202.1 -28.2 202.3 -26.6Q202.5 -25 202.9 -23.9Q203.3 -22.8 204.1 -21.6Q204.8 -20.3 205.9 -19.6Q207 -18.8 208.7 -18.3Q210.4 -17.8 212.5 -17.8Q217.9 -17.8 221.3 -18.8V-24.8H219.2V-24.7H215.7Q215.3 -24.7 214.3 -24.7Q213.3 -24.6 212.6 -24.6L210.9 -26.6V-40Q210.9 -41.3 212.6 -42.8H216.2Q219.8 -42.8 225.1 -42.7Q230.3 -42.6 233.1 -42.6H237Q239.8 -42.6 241.4 -42.5Q243 -42.5 244.9 -42.1Q246.9 -41.7 247.5 -40.8Q247.5 -34.4 247.2 -22.2Q246.9 -9.9 246.9 -4.4Q246.9 -4.2 247 -3.9Q247 -3.6 247 -3.4V-2.3Q245.4 -0.4 236.2 1.1Q227 2.5 220.8 2.5H219.5Q218.1 2.5 215.4 2.7Q212.7 2.9 211.4 2.9Q191.7 2.9 181.3 -7.6Q170.9 -18.1 170.9 -36.5ZM247.5 0Q250.5 -11.2 254.2 -22.7Q257.8 -34.2 263.3 -50.3Q268.7 -66.3 270.7 -72.5Q271.3 -73.4 271.5 -73.6H279.7Q282.6 -73.6 288.2 -73.7Q293.8 -73.8 296.7 -73.8H304.9Q305.6 -73.8 306.1 -73.8Q306.6 -73.8 307.3 -73.7Q308 -73.6 308.4 -73.4Q308.8 -73.2 309.1 -72.8Q309.4 -72.4 309.4 -71.9L331.9 -0.5Q331.9 0.4 331.2 0.8Q330.5 1.2 328.5 1.2H324.1Q322.1 1.2 318.2 1.2Q314.4 1.3 312.4 1.3Q311.8 1.3 310.1 1.3Q308.3 1.4 307.1 1.4Q305.8 1.4 304.3 1.2Q302.9 1.1 302 0.7Q301.1 0.3 300.8 -0.4V-3.6Q300.3 -6.1 299.1 -8.1Q297.9 -10.2 296.5 -10.2H279.7L277.2 0.2Q276.6 1.4 271.7 1.4H267.8Q265.7 1.4 261.6 1.5Q257.4 1.7 255.3 1.7H253.9Q253.2 1.7 251.5 1.7Q249.8 1.8 248.9 1.8Q248.5 1.4 247.5 0ZM281.4 -29.6 282.7 -27.3H286Q289.9 -27.3 293.1 -27.8Q296.4 -28.3 296.4 -29.3L290.1 -57.4Q289.2 -57.4 287.7 -54.1Q286.2 -50.8 285.3 -46.6Z"/></svg><i>zine</i></b> production</a>
     </div>
   </section>
 
@@ -268,7 +278,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
   </div></div>
   <canvas id="loupe" hidden aria-hidden="true"></canvas>
   <div id="wipe"></div>
-  <div id="load">Topple House</div>
+  <div id="load">Topple House<div aria-hidden="true"><i style="--c:#e2402a;--n:0"></i><i style="--c:#f28a2e;--n:1"></i><i style="--c:#f3b63a;--n:2"></i><i style="--c:#3aa05e;--n:3"></i><i style="--c:#3f7fd6;--n:4"></i><i style="--c:#8a55c8;--n:5"></i></div></div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -3824,6 +3834,13 @@ function frame(now) {
     edgePan(dt); drawLoupe();
     renderer.render(scene, camera);
   } else if (!G && MENU.on) { menuFrame(dt); shadeFor -= dt; renderer.shadowMap.needsUpdate = shadeFor > 0; renderer.render(scene, camera); }
+  if (waiting) unveil();
+}
+// The first picture can take seconds on a phone's first launch, while it prepares the shaders. The title stays up until that picture is really there.
+let waiting = true;
+function unveil() {
+  waiting = false; const gl = renderer.getContext(), l = $('load'); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); // returns once the drawing is done
+  requestAnimationFrame(() => { l.classList.add('gone'); setTimeout(() => { l.hidden = true; }, 280); });
 }
 
 // ---------- callouts ----------
@@ -4862,12 +4879,15 @@ document.documentElement.classList.toggle('touch', TOUCH);
 
 // ---------- boot ----------
 new ResizeObserver(() => resize()).observe($('stage'));
-function start(data) {
+function start(data) { // let the title paint before the heavy work begins
+  const wait = ms => new Promise(r => setTimeout(r, ms)), go = () => requestAnimationFrame(() => setTimeout(() => begin(data)));
+  Promise.race([document.fonts ? document.fonts.load('400 34px "Dela Gothic One"').catch(() => {}) : null, wait(400)]).then(go);
+}
+function begin(data) {
   syncColor(); setPR(PACE.max);
   if (!(data && data.room)) { try { const r = sessionStorage.getItem('topple-room'); if (r && knownRoom(r)) data = { room: r }; } catch (e) { /* storage unavailable */ } }
   { const nx = LEVELS.find(l => !marksOf(l.id).job); if (nx) MENU.house = houseOf(nx.id); } // open the menu at the house you're working through
   if (data && data.room) { resize(); openRoom(data.room); } else openMenu();
-  $('load').hidden = true;
   requestAnimationFrame(frame);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (R && R.box) R.box.key = ''; });
 }
