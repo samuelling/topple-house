@@ -1,6 +1,6 @@
-# Answers for App Review (draft)
+# Answers for App Review
 
-For the Notes field if Apple asks its standard questions for a new app (Guideline 2.1, "Information Needed"). Check against what they actually wrote before using. The limit is 4,000 characters.
+Apple's questions on version 1.0 (Dec 29, 2026: Guideline 2.1, "Information Needed", new app). The same text goes in two places: the Notes field and the reply to App Review. The limit in Notes is 4,000 characters. The screen recording has to be made on a real iPhone on the latest iOS.
 
 ## Text
 
@@ -21,3 +21,6 @@ None. The app is the same in every region. It is in English.
 
 6. REGULATED INDUSTRY OR PROTECTED MATERIAL
 Not applicable. The game, art, sound and music were made for this app. It includes three open-source parts under licenses that allow this use: three.js (MIT), and the fonts Dela Gothic One and Figtree (SIL Open Font License).
+
+7. IN-APP PURCHASE
+None. The app is free and there is nothing to buy in it.
