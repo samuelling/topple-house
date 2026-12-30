@@ -25,6 +25,8 @@ case "$1" in
   th-phone)     # put it on Sam's iPhone and open it
     d=$(cat "$R/device_id")
     xcrun devicectl device install app --device "$d" .build/dd/Build/Products/Release-iphoneos/ToppleHouse.app && xcrun devicectl device process launch --device "$d" $BID ;;
+  th-phone-put) # put it on Sam's iPhone without opening it
+    xcrun devicectl device install app --device "$(cat "$R/device_id")" .build/dd/Build/Products/Release-iphoneos/ToppleHouse.app ;;
   th-archive)   bg xcodebuild "${PROJ[@]}" -configuration Release -destination 'generic/platform=iOS' -archivePath .build/ToppleHouse.xcarchive -allowProvisioningUpdates archive ;;
   th-upload)    # sends the archive to App Store Connect; the app record must exist there first
     cat > .build/export.plist <<'PL'
