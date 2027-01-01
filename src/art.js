@@ -603,7 +603,10 @@ function updateWalls(dt) {
 
 // ---------- light and mood ----------
 const MKEYS = ['bg', 'sun', 'sky', 'ground', 'pool', 'top', 'hor'], MNUM = ['sunI', 'hemi', 'env', 'poolA', 'lit'];
-function moodOf(id, done) { const t = { pool: '#fff', ...(THEME[id] || THEME.house) }; if (done && t.after) Object.assign(t, t.after); t.top = t.top || t.bg; t.hor = t.hor || t.bg; return t; }
+// the daily board is sometimes played at night, and sometimes on the moon (where everything floats down)
+let FLOAT = 1;
+const NIGHT = { night: { bg: '#1b2044', top: '#0d1130', hor: '#3d4a8e', sun: '#a6b8ff', sunI: .5, sky: '#7284dc', ground: '#22264e', hemi: .42, env: .28, lit: 1.2 }, moon: { glass: ['#05060f', '#1c2036'], bg: '#10121f', top: '#04050c', hor: '#1c2036', sun: '#f2f4ff', sunI: 1.25, sky: '#a9b2d8', ground: '#4a4c5c', hemi: .34, env: .3, lit: 1.2 } };
+function moodOf(id, done) { const t = { pool: '#fff', ...(THEME[id] || THEME.house) }; if (done && t.after) Object.assign(t, t.after); if (DAY.on && NIGHT[DAY.on.rule]) { const q = NIGHT[DAY.on.rule]; Object.assign(t, q, done ? { sunI: q.sunI * 1.25, hemi: q.hemi * 1.2 } : {}); } t.top = t.top || t.bg; t.hor = t.hor || t.bg; return t; }
 function initMood(id) {
   const m = moodOf(id, false); R.themeId = id; R.done = false;
   R.mood = {}; for (const k of MKEYS) R.mood[k] = new T3.Color(m[k]); for (const k of MNUM) R.mood[k] = m[k] || 0; R.mood.g0 = new T3.Color((m.glass || ['#fff', '#fff'])[0]); R.mood.g1 = new T3.Color((m.glass || ['#fff', '#fff'])[1]); R.moodT = 0; applyMood();
@@ -657,7 +660,7 @@ const FX = (() => {
     step(dt) { if (!mesh) return; let any = false;
       for (const B of blasts) { B.t += dt; const u = B.t / .34, on = u < 1; B.b.visible = B.r.visible = on; if (!on) continue; const e = 1 - (1 - u) * (1 - u); B.b.scale.setScalar(B.R * (.25 + .6 * e)); B.b.material.opacity = (1 - u) * (1 - u) * .6; B.r.scale.setScalar(B.R * (.2 + .85 * e)); B.r.material.opacity = 1 - u; }
       for (let i = 0; i < NP; i++) { const p = Q[i]; if (p.life <= 0) { if (p.on) { puffs.setMatrixAt(i, m4.makeScale(0, 0, 0)); p.on = false; any = true; } continue; } any = true; p.life -= dt; const k = Math.exp(-2.6 * dt); p.vx *= k; p.vz *= k; p.vy = p.vy * k + 16 * p.up * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const a = 1 - p.life / p.max, f = p.s * (.5 + 1.4 * a) * Math.min(1, p.life / p.max * 2.4); m4.makeScale(f, f, f).setPosition(p.x, p.y, p.z); puffs.setMatrixAt(i, m4); } puffs.visible = any; if (any) puffs.instanceMatrix.needsUpdate = true; any = false;
- for (let i = 0; i < N; i++) { const p = P[i]; if (p.life <= 0) { if (p.on) { mesh.setMatrixAt(i, m4.makeScale(0, 0, 0)); p.on = false; any = true; } continue; } any = true; p.on = true; p.life -= dt; const k = Math.exp(-p.drag * dt); p.vx *= k; p.vz *= k; p.vy = p.vy * k - p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < p.floor) { p.y = p.floor; p.vy = 0; p.vx *= .8; p.vz *= .8; if (p.stick) p.w = [0, 0, 0], p.r[0] = p.r[2] = 0; } for (let a = 0; a < 3; a++) p.r[a] += p.w[a] * dt; const f = Math.min(1, p.life * 3); m4.compose(v.set(p.x, p.y, p.z), q.setFromEuler(eu.set(p.r[0], p.r[1], p.r[2])), s.set(p.s[0] * f, p.s[1] * f, p.s[2] * f)); mesh.setMatrixAt(i, m4); } mesh.visible = any; if (any) mesh.instanceMatrix.needsUpdate = true; },
+ for (let i = 0; i < N; i++) { const p = P[i]; if (p.life <= 0) { if (p.on) { mesh.setMatrixAt(i, m4.makeScale(0, 0, 0)); p.on = false; any = true; } continue; } any = true; p.on = true; p.life -= dt; const k = Math.exp(-p.drag * dt); p.vx *= k; p.vz *= k; p.vy = p.vy * k - p.g * FLOAT * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < p.floor) { p.y = p.floor; p.vy = 0; p.vx *= .8; p.vz *= .8; if (p.stick) p.w = [0, 0, 0], p.r[0] = p.r[2] = 0; } for (let a = 0; a < 3; a++) p.r[a] += p.w[a] * dt; const f = Math.min(1, p.life * 3); m4.compose(v.set(p.x, p.y, p.z), q.setFromEuler(eu.set(p.r[0], p.r[1], p.r[2])), s.set(p.s[0] * f, p.s[1] * f, p.s[2] * f)); mesh.setMatrixAt(i, m4); } mesh.visible = any; if (any) mesh.instanceMatrix.needsUpdate = true; },
   };
 })();
 
@@ -748,9 +751,8 @@ function buildRoom3D(W, id) {
   R.gadGroup = new T3.Group(); g.add(R.gadGroup); R.gadVer = -1; R.gadMeshes = [];
   R.arcGroup = new T3.Group(); g.add(R.arcGroup); R.marks = new T3.Group(); g.add(R.marks);
   R.balls = []; R.arrows = [];
-  R.domGeo = roundBoxGeo(DT, DH, DW, .26, 2); { // pips only on the two big faces
-    const uv = R.domGeo.attributes.uv, n = uv.count / 6; for (let i = n * 2; i < uv.count; i++) uv.setXY(i, 0, 0); }
-  R.skin = W.skin; R.domMat = W.skin ? MARBLE.domino(W.skin) : domMaterial(); R.mats.push(R.domMat); if (W.skin) { const g2 = roundBoxGeo(DT, DH, DW, .14, 1); MARBLE.sides(g2); R.domGeo.dispose(); R.domGeo = g2; }
+  const set = SETS.now().id; R.skin = W.skin; R.set = set === 'classic' ? null : set; SETS.only(R.set); // toast is toast at any size
+  if (R.set) { R.domGeo = SETS.geo(set); R.domMat = SETS.mat(set); } else if (W.skin) { R.domGeo = roundBoxGeo(DT, DH, DW, .14, 1); MARBLE.sides(R.domGeo); R.domMat = MARBLE.domino(W.skin); } else { R.domGeo = plainGeo(); R.domMat = domMaterial(); } R.mats.push(R.domMat);
   R.cap = 0; ensureCap(256);
   const hm = o => new T3.MeshBasicMaterial(Object.assign({ color: 0xffffff, toneMapped: false }, o));
   R.handle = new T3.Mesh(new T3.SphereGeometry(1, 18, 12), hm()); R.handleLine = new T3.Line(new T3.BufferGeometry().setFromPoints([new T3.Vector3(), new T3.Vector3()]), new T3.LineBasicMaterial({ color: 0xffffff, toneMapped: false }));
@@ -768,6 +770,7 @@ function menuGround(g, W) { // each board is a tile cut out of its own ground
     const f = new T3.Mesh(new T3.PlaneGeometry(r.w, r.h), mt); f.rotation.x = -Math.PI / 2; f.position.set(r.x + r.w / 2, 0, r.y + r.h / 2); f.receiveShadow = true; f.userData.layer = 'g'; g.add(f); R.pick.push(f);
   }
 }
+function plainGeo() { const g = roundBoxGeo(DT, DH, DW, .26, 2), uv = g.attributes.uv, n = uv.count / 6; for (let i = n * 2; i < uv.count; i++) uv.setXY(i, 0, 0); return g; } // pips only on the two big faces
 // glossy domino: tinted body, ivory pips and centre line
 function domMaterial() {
   const t = canvasTex('pips', 128, 256, (c, w, h) => { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; const dot = (x, y) => { c.beginPath(); c.arc(x * w, y * h, 12.5, 0, 7); c.fill(); }; for (const [x, y] of [[.28, .14], [.72, .14], [.5, .25], [.28, .36], [.72, .36], [.28, .66], [.72, .84], [.5, .75]]) dot(x, y); c.fillRect(w * .16, h * .492, w * .68, h * .016 + 2); }); t.encoding = T3.LinearEncoding;

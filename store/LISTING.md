@@ -57,3 +57,23 @@ No sign-in, no purchases, no network use and no permissions. The whole game is i
 To see it quickly: open the app and tap "Start in the playroom". A short lesson shows how to draw a line of dominoes from the marble to the block tower; press Topple to run it. Every room is open from the start. "Freestyle", above the room list, is the same rooms with no goal. "Next door" is the second house.
 
 Haptics play on iPhone as dominoes fall; they can be turned off in settings.
+
+---
+
+# Draft for version 1.1 (not submitted)
+
+For when 1.0 is out and Sam says go. New screenshots would be needed from the boards outside.
+
+| Field | Value |
+| --- | --- |
+| Subtitle | Dominoes that outgrow the house |
+
+**What's new**
+
+The dominoes have got out of the house. Fifteen new boards, each with bigger slabs than the last: the front yard, a parking lot, Main Street, a wind farm, a skyline, and one domino for the whole city. People run. Nobody gets hurt.
+
+Seven new kinds of domino to earn, from toast to townhouses, each with its own sound. And a new board every day, sometimes on the moon.
+
+**Promotional text**
+
+It starts with a line of dominoes on a playroom floor. It ends with a marble slab three miles tall coming down on a city.

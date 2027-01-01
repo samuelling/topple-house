@@ -7,6 +7,7 @@ src/art.js     the look: themes, textures, furniture, walls, light, particles
 src/nextdoor.js  the same for the house next door: furniture and targets of its six rooms
 src/town.js    everything outside: buildings that come apart, towers that fall, things that break
 src/world.js   the country round each board: sky, streets, fields, traffic, and the people running away
+src/sets.js    domino sets: toast, books, piano keys and the rest, unlocked as you go
 src/ui.js      three.js scene, touch controls and game flow (/*__ART__*/ slot)
 src/music.js   the soundtrack: synthesised instruments and a swing sequencer
 src/sfx.js     sound effects; every domino colour is a note
@@ -19,7 +20,7 @@ src = root / 'src'
 page = (src / 'page.html').read_text()
 engine = (src / 'engine.js').read_text()
 engine = engine[:engine.index('// ===ENGINE END===')]
-ui = (src / 'ui.js').read_text().replace('/*__ART__*/', (src / 'art.js').read_text() + (src / 'nextdoor.js').read_text() + (src / 'town.js').read_text() + (src / 'world.js').read_text())
+ui = (src / 'ui.js').read_text().replace('/*__ART__*/', (src / 'art.js').read_text() + (src / 'nextdoor.js').read_text() + (src / 'town.js').read_text() + (src / 'world.js').read_text() + (src / 'sets.js').read_text())
 music = (src / 'music.js').read_text()
 body = page.replace('/*__ENGINE__*/', engine).replace('/*__MUSIC__*/', music).replace('/*__SFX__*/', (src / 'sfx.js').read_text()).replace('/*__UI3D__*/', ui)
 

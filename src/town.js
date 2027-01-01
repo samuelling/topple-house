@@ -401,7 +401,7 @@ const WRECK = (() => {
       else if (sim.t >= p.t0) { const v = p.push || [th.hit.dx * 22 + R1(26), R1(20), th.hit.dy * 22 + R1(26)]; free(p, v[0], v[1], v[2], 5); } }
       if (left) S.wait = true; else th.done = true; } }
     let n = 0; for (const p of S.live) {
-      p.vy -= G0 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.ax += p.wx * dt; p.ay += p.wy * dt; p.az += p.wz * dt;
+      p.vy -= G0 * FLOAT * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.ax += p.wx * dt; p.ay += p.wy * dt; p.az += p.wz * dt;
       if (p.d && p.d.st) { const fr = face(p.d, p.x, p.z); if (fr.on && p.y + p.r > fr.h) { p.y = Math.max(p.r * .5, fr.h - p.r); if (p.vy > 0) p.vy = 0; } }
       const sea = WORLD.wet(p.x, p.z), fl = sea ? -26 : pileAt(p.x, p.z) + p.r; let rest = false; if (sea && p.y < -2) { if (!p.dip) { p.dip = true; if (Math.random() < .3) FX.smoke(p.x, -2, p.z, 1, 16, '#f4fbff', 1.6 + p.R * .3, .9, 2); } p.vy = Math.max(p.vy, -9 - p.R); p.vx *= .96; p.vz *= .96; p.wx *= .96; p.wz *= .96; }
       if (p.y < fl) { p.y = fl; if (p.vy < -70 && p.hit < 3) { if (p.vy < -170 && Math.random() < .12) FX.smoke(p.x, fl, p.z, 1, 16, '#e6dccd', 2 + p.R * .4, 1); p.vy *= -.11; p.vx *= .46; p.vz *= .46; p.wx *= .4; p.wz *= .4; p.hit++; } else { rest = true; if (p.s[1] > Math.max(p.s[0], p.s[2]) * 1.3) { p.ax = 0; p.az = p.az < 0 ? -1.5708 : 1.5708; } else { p.ax = near(p.ax); p.az = near(p.az); } heap(p); p.st = 3; } }

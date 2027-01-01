@@ -16,7 +16,7 @@ const WORLDS = {
 // Two houses. Each has a sandbox of its own ('house', 'nextdoor') with every inside door open.
 const isHouse = id => id === 'house' || id === 'nextdoor', houseOf = id => isHouse(id) ? id : Object.keys(HOUSES).find(h => HOUSES[h].includes(roomOf(id))) || 'house';
 // Every room can also be opened in freestyle ('free:bedroom'): the same room with no goal, its own saved build, and as many parts as you like.
-const FREE = 'free:', roomOf = id => id.startsWith(FREE) ? id.slice(FREE.length) : id, knownRoom = id => isHouse(id) || !!levelDef(roomOf(id));
+const FREE = 'free:', roomOf = id => id === 'day' ? today().room : id.startsWith(FREE) ? id.slice(FREE.length) : id, knownRoom = id => isHouse(id) || !!levelDef(roomOf(id));
 const HINTS = {
   playroom: ['Start your line right in front of the marble. The first domino squares itself up.', 'Lines bend, so go round the beanbag. Let go just short of the tower and the line finishes itself.', 'For the third domino, start a second line on top of an existing domino, and run it somewhere far from the first.'],
   bedroom: ['The bell is up on the nightstand, so a line on the floor can\'t reach it. The catapult in the far corner can.', 'Run a line up between the dresser and the bed, round the nightstand and into the catapult. Any side of it works.', 'For the third domino, put the trampoline next to the nightstand, pointed at the bell, and drag the catapult\'s ring onto it.'],
@@ -63,7 +63,7 @@ function loadSave() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(KEY) || window.__shellSave || 'null'); if (!s) s = fromV1(JSON.parse(localStorage.getItem(OLDKEY) || 'null')); } catch (e) { s = null; }
   s = s || {};
-  s.marks = s.marks || {}; s.best = s.best || {}; s.layouts = s.layouts || {}; s.tricks = s.tricks || {}; s.chain = s.chain || {}; s.learned = s.learned || {};
+  s.marks = s.marks || {}; s.best = s.best || {}; s.layouts = s.layouts || {}; s.tricks = s.tricks || {}; s.chain = s.chain || {}; s.learned = s.learned || {}; s.days = s.days || { n: 0, run: 0, last: -99 };
   s.settings = Object.assign({ spacing: 5.6, smart: true, shaky: false, slow: false, music: true, haptics: true, free: false, musicVol: .5, sfxVol: .8, follow: true, loose: true, color: -1 }, s.settings || {});
   return s;
 }
@@ -91,6 +91,19 @@ const nMarks = id => { const m = marksOf(id); return (m.job ? 1 : 0) + (m.all ? 
 
 let G = null;
 function levelDef(id) { return LEVELS.find(l => l.id === id); }
+// ---------- today's topple: one board a day, the same for everyone, with a twist and a set of dominoes to play it in ----------
+const DAY = { on: null, memo: null }, DAY1 = Date.UTC(2026, 11, 31) / 864e5;
+const dayNo = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5 - DAY1); };
+function today() {
+  const n = dayNo(), m = (a, b) => ((a % b) + b) % b; if (DAY.memo && DAY.memo.n === n) return DAY.memo;
+  // dealt like cards, so every one comes round before any comes round twice: 28 boards, and the seven sets each week
+  const deal = (list, salt) => { const a = list.slice(), r = seeded(m(Math.floor(n / a.length) * 7919 + salt, 99991) + 1); for (let k = 0; k < 5; k++) r(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a[m(n, a.length)]; };
+  const L = deal(LEVELS, 411), rules = twistsFor(L); // and a board never has the same twist two times running
+  return DAY.memo = { n, room: L.id, rule: rules[m(Math.floor(n / LEVELS.length) + LEVELS.indexOf(L), rules.length)], set: deal(SETS.LIST.slice(1), 83).id };
+}
+const dayHow = d => `${{ few: `with ${fewFor(d.room)} dominoes`, moon: 'on the moon', night: 'at night', grow: 'bigger every time' }[d.rule]}, ${SETS.of(d.set).in}`;
+// three for every board, and one for every day you've finished the daily one
+const earned = () => LEVELS.reduce((s, l) => s + nMarks(l.id), 0) + SAVE.days.n;
 
 /*__ART__*/
 
@@ -224,7 +237,7 @@ function syncBox() {
   for (let i = 0; i < n; i++) {
     const row = Math.floor(i / B.nx), col = i % B.nx;
     _m.makeTranslation(B.x0 + col * 1.75, 1 + DH / 2, -B.z0 + row * 4.9); B.dm.setMatrixAt(i, _m); // back rows first, so what's left stays in view
-    B.dm.setColorAt(i, inks()[SAVE.settings.color >= 0 ? SAVE.settings.color : row % PAL.length]);
+    B.dm.setColorAt(i, inkOf(SAVE.settings.color >= 0 ? SAVE.settings.color : row % PAL.length, i));
   }
   B.dm.count = n; B.dm.instanceMatrix.needsUpdate = true; if (B.dm.instanceColor) B.dm.instanceColor.needsUpdate = true;
   // gadget models, a few of each kind that's left
@@ -445,7 +458,7 @@ function ensureCap(n) {
 const PIN = lin('#ff5a3c'), PIN_OK = lin('#3ddc84');
 const _m = new T3.Matrix4(), _r = new T3.Matrix4(), _c = new T3.Color(), _v = new T3.Vector3();
 const PAL_LIN = PAL.map(lin), SEL_LIN = lin('#ffd36b'), BAD_LIN = lin('#ff2a1a'), PALE_LIN = lin('#e9e2da'), TINTS = { marble: ['#f6cabc', '#f7deae', '#ffffff', '#c3e0cb', '#bdd3ee', '#d9c9ee'], stone: ['#e8b8a4', '#ead2a0', '#fbf6ea', '#bcd0ae', '#aebfd0', '#c8b6cc'], concrete: ['#f0b4a4', '#f2d69c', '#ffffff', '#b8d4b4', '#aac4e0', '#ccbcdc'] }; for (const k in TINTS) TINTS[k] = TINTS[k].map(lin); // six quarries for each kind of stone
-const inks = () => TINTS[R.skin] || PAL_LIN;
+const inks = () => TINTS[R.skin] || PAL_LIN, inkOf = (c, i) => R.set ? SETS.ink(R.set, c, i) : inks()[(c || 0) % PAL.length];
 function domMatrix(d, out) {
   const s = d.s || 1, q = d.k || 1, m = d.m || 1, T = DT * q * m, H = DH * q, big = q !== 1 || m !== 1, pop = d.born != null && !d.st ? Math.min(1, (performance.now() - d.born) / 170) : 1;
   if (d.st === 4) {
@@ -454,7 +467,8 @@ function domMatrix(d, out) {
   if (d.st === 5) {
     out.makeTranslation(d.fx, d.lz + T / 2, d.fy); _r.makeRotationY(-d.a); out.multiply(_r); _r.makeRotationZ(-s * Math.PI / 2); out.multiply(_r); return big ? out.scale(_v.set(q * m, q, q)) : out;
   }
-  const ph = d.st ? d.ph || 0 : 0;
+  let ph = d.st ? d.ph || 0 : 0;
+  if (ph > .8 && d.onto != null && G && G.sim) { const o = G.sim.d[d.onto]; if (o && o.st && o.st < 4) ph = Math.min(ph, Math.PI / 2 - Math.atan2(o.T, d.ontoU + o.T)); } // a fallen row lies like roof tiles, each one's top on the next one's back
   const base = d.z != null ? d.z : layerZ(G.W, d.L || 'g', d.x, d.y);
   out.makeTranslation(d.x + Math.cos(d.a) * s * T / 2, base, d.y + Math.sin(d.a) * s * T / 2);
   _r.makeRotationY(-d.a); out.multiply(_r);
@@ -469,9 +483,9 @@ function syncDominoes(doms, sel, bad, loose) {
   for (let i = 0; i < doms.length; i++) {
     M.setMatrixAt(i, domMatrix(doms[i], _m));
     const isSel = sel && sel.has(i);
-    _c.copy(inks()[(doms[i].c || 0) % PAL.length]);
-    if (loose && loose[i] && !isSel) _c.lerp(PALE_LIN, .62);
-    if (isSel) _c.lerp(bad ? BAD_LIN : SEL_LIN, bad ? .8 : .55);
+    _c.copy(inkOf(doms[i].c, i));
+    if (R.set) { if (isSel) _c.addScalar(bad ? 6 : 4); else if (loose && loose[i]) _c.addScalar(2); } // the set's own material knows what these mean
+    else { if (loose && loose[i] && !isSel) _c.lerp(PALE_LIN, .62); if (isSel) _c.lerp(bad ? BAD_LIN : SEL_LIN, bad ? .8 : .55); }
     M.setColorAt(i, _c);
   }
   M.count = doms.length;
@@ -681,9 +695,12 @@ function goRoom(id) { const t = THEME[roomOf(id)] || THEME.house; Sfx.s('click',
 const SEEN = {}; // places you've already had the first look at
 function openRoom(id, lesson) {
   stopLesson(); unstash(); if (lesson) stash(id);
-  const house = isHouse(id) && id, room = roomOf(id), sandbox = house || room !== id; // sandbox: no goal, plenty of parts
+  const day = id === 'day' ? today() : null, house = isHouse(id) && id, room = roomOf(id), sandbox = house || id.startsWith(FREE); DAY.on = day; // sandbox: no goal, plenty of parts
+  if (day && (!SAVE.day || SAVE.day.n !== day.n)) { for (const k of PARTS) delete SAVE.layouts['day' + k]; SAVE.day = { n: day.n, best: 0, done: 0 }; } // yesterday's build is cleared away
+  const moon = !!day && day.rule === 'moon'; setGravity(moon ? .3 : 1); FLOAT = moon ? .22 : 1;
   const W = house ? buildWorld(HOUSES[house], true) : buildWorld([room], false);
-  const L = house ? null : levelDef(room);
+  let L = house ? null : levelDef(room); if (day && day.rule === 'few') L = { ...L, budget: fewFor(room) };
+  if (day && day.rule === 'grow') W.grow = { f: 1.05, max: 2.4, on: true }; if (moon) W.pace *= 1.5;
   if (sandbox) { W.toolbox = { ...SANDBOX_TOOLBOX }; W.ordered = false; }
   const savedProps = sandbox && SAVE.layouts[id + ':props'];
   const props = W.props.map((p, i) => savedProps && savedProps[i] ? { ...p, x: savedProps[i][0], y: savedProps[i][1], a: savedProps[i][2], L: savedProps[i][3] === 'g' || W.tops[savedProps[i][3]] ? savedProps[i][3] : p.L } : { ...p });
@@ -704,14 +721,14 @@ function openRoom(id, lesson) {
   };
   $('menu').hidden = true; $('game').hidden = false; $('app').dataset.room = room;
   $('t1').textContent = house ? 'Whole house' : L.name;
-  $('t2').textContent = house ? 'No goal, no limit, every door open.' : sandbox ? 'Freestyle, no limits.' : L.goal;
+  $('t2').textContent = house ? 'No goal, no limit, every door open.' : sandbox ? 'Freestyle, no limits.' : day ? `Today: ${dayHow(day)}. ${L.goal.match(/^.*?[.!](?= |$)/)[0]}` : L.goal;
   resize();
   settleExtras(W, layout, gadgets); buildRoom3D(W, room); buildProps3D(); buildLabels(); buildPartsBox();
   TURN.key = ''; placeBox();
-  $('hintBtn').hidden = !HINTS[id]; $('resultCard').hidden = true; $('missBar').hidden = true; $('hintBox').hidden = true; $('colorPop').hidden = true;
+  $('hintBtn').hidden = !HINTS[room] || sandbox; $('resultCard').hidden = true; $('missBar').hidden = true; $('hintBox').hidden = true; $('colorPop').hidden = true;
   $('resNote').hidden = true; lesson = lesson || lessonFor(id); if (lesson) beginLesson(lesson);
   setTool('build'); updateHud(); hideAllBars(); buildTray();
-  fitCamera(false); for (const s of R.sides) s.h = null; updateWalls(1); FOLK.aside(layout, gadgets); if (!lesson && W.wide && !SEEN[room]) { SEEN[room] = 1; flyIn(); } else $('labels').classList.remove('away');
+  fitCamera(false); if (moon && !W.wide) space(R.group); for (const s of R.sides) s.h = null; updateWalls(1); FOLK.aside(layout, gadgets); if (!lesson && W.wide && !SEEN[room]) { SEEN[room] = 1; flyIn(); } else $('labels').classList.remove('away');
   scheduleCheck(0);
   Music.setMood('build');
   if (sandbox && !SAVE.settings.marbleTip) { SAVE.settings.marbleTip = 1; setTimeout(() => { if (G && G.id === id && G.mode === 'edit') toast('Tap the marble to start your chain somewhere else.'); }, 900); }
@@ -733,8 +750,8 @@ function sizeTag() {
   el.style.opacity = Math.min(1, G.tagT * 3); el.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -100%)`;
 }
 function closeRoom(home) {
-  if (G) { saveLayout(); MENU.house = home === true ? 'house' : houseOf(G.id); }
-  wipe(THEME[MENU.house].bg, () => { G = null; Sfx.rolling(0); $('game').hidden = true; $('menu').hidden = false; $('labels').innerHTML = ''; Music.setMood('menu'); openMenu(); });
+  if (G) { saveLayout(); if (G.id !== 'day') MENU.house = home === true ? 'house' : houseOf(G.id); }
+  wipe(THEME[MENU.house].bg, () => { G = null; DAY.on = null; setGravity(1); FLOAT = 1; Sfx.rolling(0); $('game').hidden = true; $('menu').hidden = false; $('labels').innerHTML = ''; Music.setMood('menu'); openMenu(); });
 }
 function saveLayout() {
   if (!G) return;
@@ -837,10 +854,11 @@ function updateHud() {
   const loose = SAVE.settings.loose && G.chk && n ? G.chk.n : 0, lk = $('link');
   lk.hidden = !n || !G.chk || !SAVE.settings.loose; lk.textContent = loose ? `${loose} not linked` : 'all linked'; lk.classList.toggle('bad', !!loose);
   if (!G.sandbox) {
-    const m = marksOf(G.id); $('goals').innerHTML = '';
-    [[m.job, 'Finish the job'], [m.all, `Topple ${G.L.chain} in one run`], [m.bonus, TRICKS[G.L.bonus].name]].forEach(([on, txt]) => { const s = document.createElement('span'); s.className = on ? 'on' : ''; s.innerHTML = '<b></b>'; s.append(txt); $('goals').append(s); });
+    const m = marksOf(G.id), D = DAY.on && SAVE.day; $('goals').innerHTML = '';
+    (D ? [[D.done, 'Today\'s topple']] : [[m.job, 'Finish the job'], [m.all, `Topple ${G.L.chain} in one run`], [m.bonus, TRICKS[G.L.bonus].name]]).forEach(([on, txt]) => { const s = document.createElement('span'); s.className = on ? 'on' : ''; s.innerHTML = '<b></b>'; s.append(txt); $('goals').append(s); });
   }
-  $('goals').hidden = G.sandbox; { const g = G.W.grow, b = $('growBtn'); b.hidden = !g; $('colorBtn').hidden = !!g; if (g) { b.setAttribute('aria-pressed', String(g.on)); b.lastElementChild.textContent = g.on ? 'Growing' : 'Same size'; b.disabled = G.mode !== 'edit'; } }
+  $('goals').hidden = G.sandbox; { const g = G.W.grow && !(DAY.on && DAY.on.rule === 'grow') && G.W.grow, b = $('growBtn'); b.hidden = !g; $('colorBtn').hidden = !!g; if (g) { // when growing is the day's twist, there's no turning it off
+      b.setAttribute('aria-pressed', String(g.on)); b.lastElementChild.textContent = g.on ? 'Growing' : 'Same size'; b.disabled = G.mode !== 'edit'; } }
   const busy = G.mode !== 'edit';
   $('dock').classList.toggle('busy', busy); document.querySelectorAll('.tool, .part').forEach(b => { if (busy) b.disabled = true; else if (b.classList.contains('tool')) b.disabled = false; else b.disabled = gadLeft(b.dataset.k) <= 0; });
   $('clearBtn').disabled = RUNNING.includes(G.mode) || nothingOut();
@@ -938,7 +956,7 @@ function updateTargets(hits, playing) {
   for (const T of R.tvs) { T.v = (T.v || 0) + ((tvOn ? 1 : 0) - (T.v || 0)) * .25; T.screenM.emissiveIntensity = T.v * 1.8; T.light.intensity = T.v * 2.8 * (1 + Math.sin(now * 9) * .12); if (T.v > .02) drawTv(T, now); }
   if (R.water) { R.water.tex.offset.x = Math.sin(now * .25) * .04; R.water.tex.offset.y = now * .008 % 1; }
   const all = !!(G && !G.sandbox) && nHit === R.targets.length && !orderProblem(hits) && !(G.sim && G.sim.oops);
-  if (G && !G.sandbox) setDone(G.id === 'living' ? lampOff : all, false);
+  if (G && !G.sandbox) setDone(G.room === 'living' ? lampOff : all, false);
   const st = { done: all, age: all ? Math.min(...Object.values(R.age)) : -1, hit: id => R.age[id] != null ? R.age[id] : -1, n: () => nHit }; for (const f of R.anim) f(now, st);
 }
 function updateHelpers(playing) {
@@ -1006,13 +1024,15 @@ function unveil() {
 let calls = [];
 function callout(text, sub, x, y, z, cls) {
   const el = document.createElement('div'); el.className = 'call ' + (cls || ''); el.innerHTML = '<b></b><i></i>'; el.firstChild.textContent = text; el.lastChild.textContent = sub || ''; $('labels').append(el);
-  const [sx, sy] = toScreen(x, y, z); let py = Math.max(130, Math.min(CH - 190, sy - 20)); for (let k = 0; k < 6; k++) { const c = calls.find(c => Math.abs(c.py - py) < 46 && Math.abs(c.px - sx) < 230); if (!c) break; py = c.py - 50 > 120 ? c.py - 50 : c.py + 50 + k * 20; }
-  const w = 100, c = { el, t: 0, px: Math.max(w, Math.min(CW - w, sx)), py }; calls.push(c); return c;
+  // all of it on the screen, clear of the card at the top, and not on top of the last one
+  const [sx, sy] = toScreen(x, y, z), w = Math.min(CW / 2, el.offsetWidth / 2 + 12), top = callTop(), px = Math.max(w, Math.min(CW - w, sx)); let py = Math.max(top, Math.min(CH - 190, sy - 20)); for (let k = 0; k < 7; k++) { const c = calls.find(c => Math.abs(c.py - py) < 46 && Math.abs(c.px - px) < w + c.w); if (!c) break; py = c.py - 50 > top ? c.py - 50 : c.py + 50 + k * 20; }
+  const c = { el, t: 0, px, py, w }; calls.push(c); return c;
 }
+const callTop = () => { const r = $('hudTop').getBoundingClientRect(); return Math.max(60, r.height ? r.bottom - $('stage').getBoundingClientRect().top + 38 : 60); };
 let cash = null;
 function cashCall(e) {
   const b = e.b, sub = e.combo > 1 ? `×${e.combo}` : !b.job ? b.label : '';
-  if (e.combo > 1 && cash && calls.includes(cash)) { cash.sum += e.worth; cash.t = .07; cash.el.firstChild.textContent = money(cash.sum); cash.el.lastChild.textContent = sub; const [sx, sy] = toScreen(b.cx, b.z1 + 6, b.cy); cash.px += (Math.max(100, Math.min(CW - 100, sx)) - cash.px) * .5; cash.py += (Math.max(130, Math.min(CH - 190, sy - 20)) - cash.py) * .5; return; }
+  if (e.combo > 1 && cash && calls.includes(cash)) { cash.sum += e.worth; cash.t = .07; cash.el.firstChild.textContent = money(cash.sum); cash.el.lastChild.textContent = sub; const [sx, sy] = toScreen(b.cx, b.z1 + 6, b.cy); cash.px += (Math.max(100, Math.min(CW - 100, sx)) - cash.px) * .5; cash.py += (Math.max(callTop(), Math.min(CH - 190, sy - 20)) - cash.py) * .5; return; }
   if (!e.worth) return; cash = callout(money(e.worth), sub, b.cx, b.z1 + 6, b.cy, 'cash'); cash.sum = e.worth;
 }
 function stepCallouts(dt) { calls = calls.filter(c => { c.t += dt; if (c.t > 1.9) { c.el.remove(); return false; } const p = Math.min(1, c.t / .22), s = REDUCE ? 1 : .6 + .4 * (1 - Math.pow(1 - p, 3)) + Math.sin(p * Math.PI) * .12; c.el.style.transform = `translate(${c.px}px, ${c.py - c.t * 12}px) translate(-50%, -50%) scale(${s})`; c.el.style.opacity = c.t > 1.5 ? (1.9 - c.t) / .4 : 1; return true; }); }
@@ -1033,7 +1053,7 @@ function drainEvents() {
   for (; G.evp < S.events.length; G.evp++) {
     const e = S.events[G.evp], g = e.g, pan = g ? panOf(g.x, g.y, g.z) : 0;
     if (e.type === 'target') buzz(20, 'hit'); else if (e.type === 'fire' || e.type === 'bounce') buzz(12);
-    if (e.type === 'fall') { const d = S.d[e.i]; if (d.fixed != null) continue; if (!quiet) buzz(4, 'fall'); if (R.skin) Sfx.slab(d.c, panOf(d.x, d.y, d.z), (quiet ? .18 : .34) * Math.min(1.5, .8 + d.k * .1), 1.5 / Math.pow(d.k, .34)); else Sfx.domino(d.c, panOf(d.x, d.y, d.z), quiet ? .16 : .3, 1 / Math.pow(d.k, .42)); }
+    if (e.type === 'fall') { const d = S.d[e.i]; if (d.fixed != null) continue; if (!quiet) buzz(4, 'fall'); if (R.set) Sfx.piece(R.set, d.c, G.notes++, panOf(d.x, d.y, d.z), quiet ? .18 : .34, d.k, !!R.skin); else if (R.skin) Sfx.slab(d.c, panOf(d.x, d.y, d.z), (quiet ? .18 : .34) * Math.min(1.5, .8 + d.k * .1), 1.5 / Math.pow(d.k, .34)); else Sfx.domino(d.c, panOf(d.x, d.y, d.z), quiet ? .16 : .3, 1 / Math.pow(d.k, .42)); }
     else if (bigEvent(e, S, quiet)) { /* buildings, towers and breakages */ }
     else if (e.type === 'fire') { Sfx.s('creak', .7, g.k === 'trebuchet' ? .75 : 1.05, pan); FX.dust(g.x, g.z + 6, g.y); }
     else if (e.type === 'lift') { for (let k = 0; k < g.power / GADGETS.lift.speed * 11; k++) Sfx.s('ratchet', .22, 1 + k * .02, pan, k / 11); }
@@ -1085,14 +1105,14 @@ function payoff(id) {
   const done = G.sim.hits.length === G.W.targets.length && !orderProblem(G.sim.hits);
   if (o.kind === 'pedal') { const b = G.W.furniture.find(f => f.k === 'toilet'); if (b) for (let k = 0; k < 3; k++) FX.splash(b.x + b.w * .44 + (k - 1) * 3, b.z - 2, b.y + b.h / 2); }
   if (o.kind === 'pinata') FX.sweets(t.x, z, t.y); if (o.kind === 'gnome') FX.dust(t.x, z + 4, t.y);
-  if (G.id === 'garage' && done) Sfx.s('horn', .45, 1, 0, .5);
-  if (G.id === 'lab') { Sfx.s('zap', .4, 1, 0, .1); if (done) { Sfx.s('boom', .5, .55, 0, .5); Sfx.s('groan', .6, 1, 0, 2.2); } }
+  if (G.room === 'garage' && done) Sfx.s('horn', .45, 1, 0, .5);
+  if (G.room === 'lab') { Sfx.s('zap', .4, 1, 0, .1); if (done) { Sfx.s('boom', .5, .55, 0, .5); Sfx.s('groan', .6, 1, 0, 2.2); } }
   if (o.kind === 'rocket' && done) Sfx.s('liftoff', .9, 1, 0, .2);
   if (o.kind === 'cereal') FX.hoops(t.x, z + 1, t.y, h.dx, h.dy); else if (o.kind !== 'duck') FX.spark(t.x, z + 8, t.y, '#fff0b0', 18);
   if (run && !G.sandbox) {
     const last = done; G.warp = last ? .22 : .4; G.warpHold = last ? .55 : .3;
     if (G.dir && !REDUCE) { const tall = camera.aspect < 1 ? 1.4 : 1; G.dir.focus = { until: G.dir.t + (last ? 1.7 : .7), pose: { ...clearView({ tx: t.x, ty: z + 8, tz: t.y, dist: 140 * tall, az: G.dir.az0 + .28, el: .52 }), k: 4 } }; }
-    if (last && G.id === 'lab' && G.dir && !REDUCE) { const sl = G.W.furniture.find(f => f.k === 'slab'); if (sl) G.dir.focus = { until: G.dir.t + 5, pose: { tx: sl.x + sl.w / 2 + 14, ty: 46, tz: sl.y + sl.h / 2, dist: 215 * (camera.aspect < 1 ? 1.5 : 1), az: G.dir.az0 + .12, el: .5, k: 2.6 } }; }
+    if (last && G.room === 'lab' && G.dir && !REDUCE) { const sl = G.W.furniture.find(f => f.k === 'slab'); if (sl) G.dir.focus = { until: G.dir.t + 5, pose: { tx: sl.x + sl.w / 2 + 14, ty: 46, tz: sl.y + sl.h / 2, dist: 215 * (camera.aspect < 1 ? 1.5 : 1), az: G.dir.az0 + .12, el: .5, k: 2.6 } }; }
     if (last && o.kind === 'rocket' && G.dir && !REDUCE) { const tall = camera.aspect < 1 ? 1.35 : 1; G.dir.focus = { until: G.dir.t + 6, pose: { tx: t.x, ty: 74, tz: t.y, dist: 330 * tall, az: G.dir.az0 + .3, el: .3, k: 3 } }; }
     if (last) FX.confetti(t.x, z + 6, t.y, 110);
   }
@@ -1119,7 +1139,7 @@ function advanceSim(dt) {
   if (G.mode === 'run') { if (G.cash) G.shown = (G.shown || 0) + (G.sim.damage - (G.shown || 0)) * Math.min(1, dt * 9); $('playT').textContent = G.cash ? money(G.shown) : scoreOf(G.sim).toLocaleString(); } else $('playT').textContent = `${G.sim.nFell} down`;
   if (simDone(G.sim)) {
     G.doneFor = (G.doneFor || 0) + dt;
-    const end = G.mode === 'run' && R.done && !REDUCE && !G.sandbox && SHOWTIME[G.id];
+    const end = G.mode === 'run' && R.done && !REDUCE && !G.sandbox && SHOWTIME[G.room];
     if (G.doneFor > .5 && !(WRECK.busy() && G.doneFor < 1.6) && !(end && G.sim.t - Math.max(...G.sim.hits.map(h => h.t)) < end)) finishPlayback();
   }
 }
@@ -1162,7 +1182,7 @@ function play(mode, fromIdx, fromGad) {
   if (fromGad != null) fireGadget(G.sim, G.sim.gad[fromGad]);
   else if (fromIdx != null) topple(G.sim, fromIdx, 1, 3);
   else { startRun(G.sim); Sfx.s('click', .4, .8); }
-  G.mode = mode; G.acc = 0; G.doneFor = 0; G.evp = 0; G.warp = 1; G.later = null;
+  G.mode = mode; G.notes = 0; G.acc = 0; G.doneFor = 0; G.evp = 0; G.warp = 1; G.later = null;
   G.sel.clear(); G.selProp = -1; G.selGad = -1; G.gadVer++; updateSelBar(); endFly(); G.pace = null; G.lastH = 0; G.stop = 0; const first = G.W.wide && (() => { if (G.pre && fromGad == null && fromIdx == null) return G.pre; const q = makeSim(G.W, G.layout, G.props, G.gadgets); if (fromGad != null) fireGadget(q, q.gad[fromGad]); else if (fromIdx != null) topple(q, fromIdx, 1, 3); else startRun(q); return runToEnd(q, STEP); })(); if (first && mode !== 'run') FOLK.brief(first, paceOf(20 * G.W.k0));
   $('playTxt').textContent = mode === 'preview' ? 'Quick test' : G.cash ? 'Damage' : 'Show score';
   $('slowBtn').textContent = SAVE.settings.slow ? 'Full speed' : 'Slow motion'; $('slowBtn').hidden = mode === 'preview';
@@ -1214,17 +1234,39 @@ function showResult() {
     $('missTxt').textContent = G.sim.oops ? 'Oh no' : r.missing.length === G.W.targets.length ? 'Not this time' : r.missing.length ? `${G.W.targets.length - r.missing.length} of ${G.W.targets.length} done` : 'Wrong order'; $('missBar').hidden = false; Music.jingle(false); return;
   }
   G.mode = 'done'; toWide(); if (G.dir) { const a = clearArea(); if (CW > 900) a[1] = 1 - 2 * 450 / CW; else if (CW > CH) { a[0] = -.98; a[1] = 1 - 2 * 400 / CW; } else a[2] = 0; G.dir.out = { ...fitPose(roomPoints().slice(0, 8), G.dir.az0, G.home.el, G.home.ty, a), k: 2.4 }; }
-  const m = SAVE.marks[G.id] || (SAVE.marks[G.id] = {}), before = { ...m }, sc = G.cash ? G.sim.damage : scoreOf(G.sim), rec = sc > (SAVE.best[G.id] || 0);
-  m.job = 1; if (r.all) m.all = 1; if (r.bonus) m.bonus = 1; if (rec) SAVE.best[G.id] = sc; persist();
-  $('resBig').textContent = SUCCESS[G.id]; $('resScore').textContent = G.cash ? money(sc) : sc.toLocaleString(); $('resBest').textContent = rec ? (G.cash ? 'of damage, your best here' : 'Your best show here') : `Best ${G.cash ? money(SAVE.best[G.id]) : SAVE.best[G.id].toLocaleString()}`;
+  const sc = G.cash ? G.sim.damage : scoreOf(G.sim), had = earned(), say = v => G.cash ? money(v) : v.toLocaleString(), rows = [], D = DAY.on && SAVE.day; let rec, best;
+  if (D) { // the daily board: one domino for finishing it, and a run of days to keep going
+    const S = SAVE.days, first = !D.done; rec = sc > D.best; D.best = best = Math.max(D.best, sc); if (first) { D.done = 1; S.n++; S.run = S.last === D.n - 1 ? S.run + 1 : 1; S.last = D.n; }
+    rows.push([1, first, 'Today\'s topple', first ? 'That\'s one more domino earned.' : 'Done. Play it again for a better score.'], [S.run > 1, first, S.run > 1 ? `${S.run} days in a row` : 'Two days in a row', S.run > 1 ? '' : 'There\'s a new one tomorrow.']);
+  } else {
+    const m = SAVE.marks[G.id] || (SAVE.marks[G.id] = {}), before = { ...m }; rec = sc > (SAVE.best[G.id] || 0); m.job = 1; if (r.all) m.all = 1; if (r.bonus) m.bonus = 1; if (rec) SAVE.best[G.id] = sc; best = SAVE.best[G.id];
+    rows.push([m.job, !before.job, 'Finish the job', ''], [m.all, !before.all, `Topple ${L.chain} in one run`, m.all ? '' : `${r.fell} went down this time`], [m.bonus, !before.bonus, TRICKS[L.bonus].name, m.bonus ? '' : TRICKS[L.bonus].how]);
+  }
+  persist(); $('resBig').textContent = SUCCESS[G.room]; $('resScore').textContent = say(sc); $('resBest').textContent = rec ? (D ? (G.cash ? 'of damage, today\'s best' : 'Today\'s best') : G.cash ? 'of damage, your best here' : 'Your best show here') : `Best ${say(best)}`;
   const key = $('resKey'); key.innerHTML = '';
-  [['job', 'Finish the job', L.goal], ['all', `Topple ${L.chain} in one run`, m.all ? '' : `${r.fell} went down this time`], ['bonus', TRICKS[L.bonus].name, m.bonus ? '' : TRICKS[L.bonus].how]].forEach(([k, a, b], i) => {
-    const li = document.createElement('li'); li.className = (m[k] ? 'on' : '') + (m[k] && !before[k] ? ' new' : ''); li.style.setProperty('--i', i); li.innerHTML = '<b></b><div><strong></strong><span></span></div>'; li.querySelector('strong').textContent = a; if (!m[k]) li.querySelector('span').textContent = b; key.append(li);
-  });
+  rows.forEach(([on, fresh, t, sub], i) => { const li = document.createElement('li'); li.className = (on ? 'on' : '') + (on && fresh ? ' new' : ''); li.style.setProperty('--i', i); li.innerHTML = '<b></b><div><strong></strong><span></span></div>'; li.querySelector('strong').textContent = t; li.querySelector('span').textContent = sub; key.append(li); });
+  const won = SETS.LIST.filter(q => q.at > had && q.at <= earned()).pop(), box = $('resSet'); box.hidden = !won; if (won) { box.innerHTML = '<div><strong></strong><span></span></div><button class="pill dark">Use it</button>'; box.prepend(SETS.portrait(won.id, 132, 96)); box.querySelector('strong').textContent = `New dominoes: ${won.name}`; box.querySelector('span').textContent = 'They work in every room, and outside too.'; box.querySelector('button').onclick = e => { if (!DAY.on) { useSet(won.id); return; } SAVE.settings.set = won.id; persist(); e.target.textContent = 'In use'; e.target.disabled = true; toast('They\'re out for every board but today\'s.'); }; } // the daily board keeps the set it came with
   const tr = $('resTricks'); tr.innerHTML = ''; for (const t of G.sim.tricks) { const s = document.createElement('span'); s.textContent = TRICKS[t.id].name; tr.append(s); } tr.hidden = !G.sim.tricks.length;
-  const idx = LEVELS.findIndex(l => l.id === G.id); $('resNext').textContent = idx === LEVELS.length - 1 ? 'Back to the start' : houseOf(G.id) !== houseOf(LEVELS[idx + 1].id) ? 'Go ' + WORLDS[houseOf(LEVELS[idx + 1].id)].name.toLowerCase() : G.town ? 'Next' : 'Next room';
+  const idx = LEVELS.findIndex(l => l.id === G.id); $('resNext').textContent = D ? 'Share' : idx === LEVELS.length - 1 ? 'Back to the start' : houseOf(G.id) !== houseOf(LEVELS[idx + 1].id) ? 'Go ' + WORLDS[houseOf(LEVELS[idx + 1].id)].name.toLowerCase() : G.town ? 'Next' : 'Next room';
   Music.jingle(true);
-  setTimeout(() => { if (G && G.mode === 'done') { $('resultCard').hidden = false; m.job && Sfx.s('star', .3); } }, REDUCE ? 200 : 1500);
+  setTimeout(() => { if (G && G.mode === 'done') { $('resultCard').hidden = false; Sfx.s('star', .3); } }, REDUCE ? 200 : 1500);
+}
+
+// ---------- domino sets ----------
+function useSet(id) { SAVE.settings.set = id; persist(); document.querySelectorAll('.scrim').forEach(s => { s.hidden = true; }); Sfx.s('blocks', .4, 1.2); if (G) { const at = G.id; saveLayout(); wipe((THEME[G.room] || THEME.house).bg, () => openRoom(at)); } else wipe(THEME[MENU.house].bg, openMenu); }
+const PICS = {};
+function renderSets() {
+  const u = $('setList'), n = earned(), next = SETS.next(), cur = SETS.of(SAVE.settings.set || 'classic').id; u.innerHTML = '';
+  $('setTxt').textContent = `You've earned ${n}. ` + (next ? `${next.name} at ${next.at}. Every board has three to earn, and today's topple is worth one a day.` : 'That\'s every set there is.');
+  for (const s of SETS.LIST) {
+    const ok = n >= s.at, b = document.createElement('button'), c = document.createElement('canvas'), p = PICS[s.id] || (PICS[s.id] = SETS.portrait(s.id, 330, 240)); c.width = 330; c.height = 240; const q = c.getContext('2d'); q.drawImage(p, 0, 0); if (!ok) { q.globalCompositeOperation = 'source-in'; q.fillStyle = 'rgba(43,29,42,.3)'; q.fillRect(0, 0, 330, 240); }
+    b.disabled = !ok; b.setAttribute('aria-pressed', String(s.id === cur)); b.append(c); const t = document.createElement('strong'), w = document.createElement('span'); t.textContent = s.name; w.textContent = s.id === cur ? 'In use' : ok ? 'Use' : `${s.at - n} to go`; b.append(t, w); b.addEventListener('click', () => { Sfx.piece(s.id === 'classic' ? '' : s.id, 2, 7, 0, .4, 1); useSet(s.id); }); u.append(b);
+  }
+}
+function shareDay() {
+  const d = DAY.on, D = SAVE.day, L = levelDef(d.room), on = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric' }), text = `Topple House, ${on}\n${L.name}, ${dayHow(d)}\n${G.cash ? money(D.best) + ' of damage' : D.best.toLocaleString() + ' points'}${SAVE.days.run > 1 ? `, ${SAVE.days.run} days in a row` : ''}\nhttps://linglab.org/topple-house/`;
+  const copy = () => navigator.clipboard.writeText(text).then(() => toast('Copied. Paste it anywhere.'), () => toast('Couldn\'t copy that here.'));
+  if (navigator.share && TOUCH) navigator.share({ text }).catch(e => { if (e.name !== 'AbortError') copy(); }); else if (navigator.clipboard) copy(); else toast('Couldn\'t copy that here.');
 }
 
 // ---------- lessons: learn each mode by playing it ----------
@@ -1259,14 +1301,14 @@ const isEmpty = id => !(SAVE.layouts[id] || []).length && !(SAVE.layouts[id + ':
 function lessonFor(id) {
   if (!isEmpty(id)) return null;
   if (id === 'playroom') return !SAVE.learned.mission && !marksOf(id).job ? 'mission' : null;
-  return roomOf(id) !== id && !SAVE.learned.free && !Object.keys(SAVE.chain).length ? 'free' : null;
+  return id.startsWith(FREE) && !SAVE.learned.free && !Object.keys(SAVE.chain).length ? 'free' : null;
 }
 // replaying a lesson borrows the room: whatever was standing there is put aside and comes back afterwards
 const PARTS = ['', ':gad', ':props', ':aim'];
 function stash(id) { if (!isEmpty(id) || SAVE.layouts[id + ':props']) SAVE.stash = { id, was: PARTS.map(k => SAVE.layouts[id + k] || null) }; for (const k of PARTS) delete SAVE.layouts[id + k]; persist(); }
 function unstash() { const t = SAVE.stash; if (!t) return; PARTS.forEach((k, i) => { if (t.was[i]) SAVE.layouts[t.id + k] = t.was[i]; else delete SAVE.layouts[t.id + k]; }); delete SAVE.stash; persist(); }
 function beginLesson(kind) { $('stack').classList.add('teach'); $('hintBtn').hidden = true; const p = starter(); Object.assign(LESSON, { on: kind, at: 0, seen: {}, cam: null, key: '', out: false, from: p && [p.x, p.y, p.L || 'g'] }); if (kind === 'free') SAVE.settings.marbleTip = 1; }
-function stopLesson() { $('stack').classList.remove('teach'); if (G && LESSON.on) $('hintBtn').hidden = !HINTS[G.id]; LESSON.on = null; LESSON.out = false; LESSON.key = ''; $('lesson').hidden = true; $('hand').toggleAttribute('hidden', true); document.querySelectorAll('.glow').forEach(e => e.classList.remove('glow')); }
+function stopLesson() { $('stack').classList.remove('teach'); if (G && LESSON.on) $('hintBtn').hidden = !HINTS[G.room] || G.sandbox; LESSON.on = null; LESSON.out = false; LESSON.key = ''; $('lesson').hidden = true; $('hand').toggleAttribute('hidden', true); document.querySelectorAll('.glow').forEach(e => e.classList.remove('glow')); }
 function endLesson() { // finished or skipped
   if (LESSON.on) { SAVE.learned[LESSON.on] = 1; persist(); }
   stopLesson(); if (SAVE.stash && G) { const id = G.id; wipe(THEME[G.room] ? THEME[G.room].bg : THEME.house.bg, () => openRoom(id)); } else if (G) coach();
@@ -1337,6 +1379,11 @@ const isLight = hex => { const c = lin(hex); return c.r * .2126 + c.g * .7152 + 
 const nextUp = () => !SAVE.settings.free && (LEVELS.find(l => HOUSES[MENU.house].includes(l.id) && !marksOf(l.id).job) || LEVELS.find(l => !marksOf(l.id).job)); // carry on in the world you're looking at
 const tallest = L => fmtSize(L.tallest || (L.kmax || L.k0 || 1) * DH * L.unit, false); // the biggest domino you get to stand there
 function renderMenu() {
+  { // your dominoes, and today's board once you know how this works
+    const n = earned(), nx = SETS.next(), cur = SETS.of(SAVE.settings.set || 'classic'), d = today(), b = $('todayBtn'), D = SAVE.day && SAVE.day.n === d.n && SAVE.day.done, run = SAVE.days.last >= d.n - 1 ? SAVE.days.run : 0, show = !SAVE.settings.free && (n > 0);
+    b.hidden = !show; b.classList.toggle('on', !!D); b.lastElementChild.textContent = run > 1 ? run : ''; b.setAttribute('aria-label', `Today's topple: ${levelDef(d.room).name}, ${dayHow(d)}.${D ? ' Done.' : ''}${run > 1 ? ` ${run} days in a row.` : ''}`);
+    $('setsBtn').hidden = SAVE.settings.free; $('setsN').textContent = `${n} ${n === 1 ? 'domino' : 'dominoes'} earned`; $('setsT').textContent = nx ? `${nx.name} at ${nx.at}` : 'Every set unlocked'; const c = $('setsPic'), q = c.getContext('2d'); q.clearRect(0, 0, c.width, c.height); q.drawImage(PICS[cur.id] || (PICS[cur.id] = SETS.portrait(cur.id, 330, 240)), 0, 0, c.width, c.height);
+  }
   const free = SAVE.settings.free, host = $('strip'); host.innerHTML = ''; const next = nextUp();
   document.querySelectorAll('#menuMode button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.free === '1') === free)));
   const RM = HOUSES[MENU.house], town = TOWN_MENU();
@@ -1356,9 +1403,9 @@ function renderMenu() {
   $('playNext').onclick = () => goRoom(next ? next.id : first ? FREE + 'playroom' : free && town ? FREE + RM[0] : sand);
   if (!next && !first) $('playNext').textContent = free && town ? `Play in the ${levelDef(RM[0]).name.toLowerCase()}` : 'Open the whole house';
   if (free) { const all = LEVELS.map(l => FREE + l.id).concat(['house', 'nextdoor']), top = Math.max(0, ...all.map(k => SAVE.chain[k] || 0)); $('tally').textContent = top ? `Longest chain so far: ${top.toLocaleString()} dominoes` : ''; return; }
-  const tot = LEVELS.reduce((s, l) => s + nMarks(l.id), 0); $('tally').textContent = `${tot} of ${LEVELS.length * 3} dominoes earned, ${Object.keys(SAVE.tricks).length} of ${Object.keys(TRICKS).length} tricks found`;
+  $('tally').textContent = '';
 }
-function renderTricks() { const u = $('trickList'); u.innerHTML = ''; for (const k in TRICKS) { const li = document.createElement('li'); li.className = SAVE.tricks[k] ? 'on' : ''; li.innerHTML = '<b></b><div><strong></strong><span></span></div>'; li.querySelector('strong').textContent = TRICKS[k].name; li.querySelector('span').textContent = TRICKS[k].how; u.append(li); } }
+function renderTricks() { const u = $('trickList'); u.innerHTML = ''; $('trickHead').textContent = `Trick book, ${Object.keys(SAVE.tricks).length} of ${Object.keys(TRICKS).length}`; for (const k in TRICKS) { const li = document.createElement('li'); li.className = SAVE.tricks[k] ? 'on' : ''; li.innerHTML = '<b></b><div><strong></strong><span></span></div>'; li.querySelector('strong').textContent = TRICKS[k].name; li.querySelector('span').textContent = TRICKS[k].how; u.append(li); } }
 
 // =====================================================================
 // input
@@ -1691,7 +1738,7 @@ function onPlaced(i, g, gid) {
     return;
   }
   const d = G.layout[i], sc = SAVE.settings.color; d.c = sc >= 0 ? sc : i % PAL.length; d.g = gid; d.born = performance.now();
-  Sfx.place(d.c, R.skin); buzz(5); FOLK.near(d); if (G.W.extras.length && G.layout.length < 400) { settleExtras(G.W, G.layout, G.gadgets); WRECK.aside(); }
+  if (R.set) Sfx.piece(R.set, d.c, i, 0, .17, 1); else Sfx.place(d.c, R.skin); buzz(5); FOLK.near(d); if (G.W.extras.length && G.layout.length < 400) { settleExtras(G.W, G.layout, G.gadgets); WRECK.aside(); }
   updateHud();
   if (SAVE.settings.shaky && Math.random() < 0.014) {
     const near = G.layout.some((o, j) => j !== i && Math.hypot(o.x - d.x, o.y - d.y) < DH + 1);
@@ -1995,7 +2042,7 @@ $('restandBtn').addEventListener('click', () => { restand(); toWide(); });
 $('fixBtn').addEventListener('click', restand);
 $('resBack').addEventListener('click', () => { if (SAVE.stash) { goRoom(G.id); return; } $('resNote').hidden = true; restand(); toWide(); });
 $('resAgain').addEventListener('click', () => { $('resultCard').hidden = true; G.mode = 'edit'; G.sim = null; G.lastHits = null; FX.clear(); setDone(false, true); play('run'); });
-$('resNext').addEventListener('click', () => { const idx = LEVELS.findIndex(l => l.id === G.id); saveLayout(); if (idx < LEVELS.length - 1) goRoom(LEVELS[idx + 1].id); else { MENU.house = 'house'; closeRoom(true); } });
+$('resNext').addEventListener('click', () => { if (DAY.on) { shareDay(); return; } const idx = LEVELS.findIndex(l => l.id === G.id); saveLayout(); if (idx < LEVELS.length - 1) goRoom(LEVELS[idx + 1].id); else { MENU.house = 'house'; closeRoom(true); } });
 $('flipBtn').addEventListener('click', () => { pushUndo(); flipSel(); });
 function nudgePower(d) {
   if (G.selGad < 0) return;
@@ -2020,12 +2067,13 @@ $('lesNext').addEventListener('click', () => { if (LESSON.out) endLesson(); else
 $('learnMission').addEventListener('click', () => replayLesson('mission')); $('learnFree').addEventListener('click', () => replayLesson('free'));
 $('viewBtn').addEventListener('click', () => { cam.view = (cam.view + 1) % CAMV.length; cam.el = G.W.wide ? [1.3, .76, .36][cam.view] : CAMV[cam.view].el; if (G.dir) G.dir.user = true; fitCamera(true); toast(CAMV[cam.view].name + ' view'); });
 $('fitBtn').addEventListener('click', () => { if (G.dir) G.dir.user = true; fitCamera(false); });
-$('hintBtn').addEventListener('click', () => { const h = HINTS[G.id]; if (!h) return; $('hintTxt').textContent = h[G.hint % h.length]; $('hintNo').textContent = `Hint ${G.hint % h.length + 1} of ${h.length}`; $('hintBox').hidden = false; });
+$('hintBtn').addEventListener('click', () => { const h = HINTS[G.room]; if (!h) return; $('hintTxt').textContent = h[G.hint % h.length]; $('hintNo').textContent = `Hint ${G.hint % h.length + 1} of ${h.length}`; $('hintBox').hidden = false; });
 $('hintMore').addEventListener('click', () => { G.hint++; $('hintBtn').click(); });
 $('hintClose').addEventListener('click', () => { G.hint++; $('hintBox').hidden = true; });
 // domino colours: each one is a note
-function syncColor() { const c = SAVE.settings.color; $('colorBtn').style.setProperty('--sw', c < 0 ? `conic-gradient(${PAL.map((p, i) => `${p} ${i * 60}deg ${(i + 1) * 60}deg`).join(',')})` : PAL[c]); document.querySelectorAll('#colorPop button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.c === c))); }
+function syncColor() { const c = SAVE.settings.color; $('colorBtn').style.setProperty('--sw', c < 0 ? `conic-gradient(${PAL.map((p, i) => `${p} ${i * 60}deg ${(i + 1) * 60}deg`).join(',')})` : PAL[c]); document.querySelectorAll('#colorPop button[data-c]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.c === c))); }
 for (let c = -1; c < PAL.length; c++) { const b = document.createElement('button'); b.dataset.c = c; b.setAttribute('aria-label', c < 0 ? 'Every colour in turn' : NAMES[c]); b.style.background = c < 0 ? `conic-gradient(${PAL.map((p, i) => `${p} ${i * 60}deg ${(i + 1) * 60}deg`).join(',')})` : PAL[c]; b.addEventListener('click', () => { SAVE.settings.color = c; persist(); if (c >= 0) Sfx.s && Sfx.domino(c, 0, .4); syncColor(); $('colorPop').hidden = true; if (G && G.sel.size) { pushUndo(); let k = 0; for (const i of G.sel) G.layout[i].c = c < 0 ? k++ % PAL.length : c; saveLayout(); } else if (G && G.mode === 'edit') setTool('build'); }); $('colorPop').append(b); }
+{ const b = document.createElement('button'); b.id = 'moreSets'; b.textContent = 'Sets'; $('colorPop').append(b); }
 $('growBtn').addEventListener('click', () => { const g = G && G.W.grow; if (!g || G.mode !== 'edit') return; g.on = !g.on; Sfx.s('click', .3, g.on ? 1.3 : .9); buzz(8); if (G.tool !== 'build') setTool('build'); toast(g.on ? 'Each domino is bigger than the last again.' : 'New dominoes stay the size of the one they follow.'); updateHud(); });
 $('colorBtn').addEventListener('click', () => { $('colorPop').hidden = !$('colorPop').hidden; });
 
@@ -2034,10 +2082,10 @@ const pct = v => +v === 0 ? 'off' : Math.round(v * 100) + '%';
 function openSheet(id) {
   const s = SAVE.settings; $('spacing').value = s.spacing; spLabel(); $('musicVol').value = s.music ? s.musicVol : 0; $('sfxVol').value = s.sfxVol; $('mvVal').textContent = pct($('musicVol').value); $('svVal').textContent = pct(s.sfxVol);
   for (const k of ['smart', 'shaky', 'slow', 'follow', 'loose', 'haptics']) $(k).checked = s[k];
-  renderTricks(); $(id).hidden = false; $(id).querySelector('.close').focus({ preventScroll: true });
+  renderTricks(); if (id === 'setSheet') renderSets(); $(id).hidden = false; $(id).querySelector('.close').focus({ preventScroll: true });
 }
 $('setBtn').addEventListener('click', () => { if (G.mode === 'edit') openSheet('settings'); });
-$('menuSet').addEventListener('click', () => openSheet('settings')); $('menuHow').addEventListener('click', () => openSheet('howSheet'));
+$('menuSet').addEventListener('click', () => openSheet('settings')); $('setsBtn').addEventListener('click', () => openSheet('setSheet')); $('todayBtn').addEventListener('click', () => goRoom('day')); $('moreSets').addEventListener('click', () => { $('colorPop').hidden = true; openSheet('setSheet'); }); $('menuHow').addEventListener('click', () => openSheet('howSheet'));
 document.querySelectorAll('.scrim').forEach(s => { s.addEventListener('click', e => { if (e.target === s) s.hidden = true; }); s.querySelector('.close').addEventListener('click', () => { s.hidden = true; }); });
 window.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.scrim').forEach(s => { s.hidden = true; }); });
 function spLabel() { const v = +$('spacing').value; $('spVal').textContent = `${v.toFixed(1)} cm`; }

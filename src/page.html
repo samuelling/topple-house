@@ -1,5 +1,5 @@
 <title>Topple House</title>
-<meta name="claude:search" content="A 3D domino-toppling puzzle game set in a model house. Lay lines of colourful dominoes through seven rooms, send marbles flying with catapults, trampolines, lifts and ramps, then topple the lot to ring a bell, flip a lamp or tip a duck into the bath. Each domino colour plays a note, and there is a whole-house sandbox. A physics toy like a Rube Goldberg machine builder.">
+<meta name="claude:search" content="A 3D domino-toppling puzzle game that starts in a model house and ends with marble slabs coming down on a city. Lay lines of dominoes through 28 boards, send marbles flying with catapults, trampolines, lifts and ramps, set off firecrackers, and watch each domino get bigger than the last, out through the wall into yards, streets, fields and a skyline. Each domino colour plays a note, there are domino sets to earn (toast, books, piano keys, ice, neon), a new board every day, and a freestyle mode with no goal. A physics toy like a Rube Goldberg machine, for touch or mouse.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -40,8 +40,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 @media (prefers-reduced-motion: reduce) { #load i { animation: none; } }
 
 /* menu */
-#mTop { position: absolute; left: 0; right: 0; top: 0; padding: var(--t) var(--r) 0 var(--l); display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; pointer-events: none; }
-#mTop > * { pointer-events: auto; }
+#mTop { position: absolute; left: 0; right: 0; top: 0; padding: var(--t) var(--r) 0 var(--l); pointer-events: none; }
+#mTop > .row { position: absolute; top: var(--t); right: var(--r); } #mTop > .row, #mTop .go, #mTop button { pointer-events: auto; }
 #mTop h1 { margin: 0; font: 400 clamp(36px, 11vw, 46px)/.92 var(--f-display); color: var(--cream); }
 #mTop p { margin: 8px 0 0; color: #fff; max-width: 30ch; line-height: 1.35; }
 #mBot { position: absolute; left: 0; right: 0; bottom: 0; }
@@ -65,13 +65,19 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 #mega b { margin: 0 3px 0 4px; } #mega svg { height: 21.0px; width: auto; vertical-align: -3px; }
 #mega i { font: 700 15px/1 Figtree, system-ui; letter-spacing: -.04em; vertical-align: .62em; margin-left: 1px; color: #b9d7ff; text-shadow: 1.2px .9px 0 #f2369b; }
 #mega:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; border-radius: 10px; }
-#playNext { margin-top: 14px; }
+#mTop .go { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; width: max-content; max-width: 100%; } #mTop .go .topple { margin: 0; }
+#todayBtn { position: relative; height: 56px; padding: 0 17px 0 15px; border-radius: 16px; background: var(--cream); color: var(--ink); box-shadow: var(--drop); font: 400 15px/1 var(--f-display); display: flex; align-items: center; gap: 9px; white-space: nowrap; flex: none; } #todayBtn[hidden] { display: none; }
+#todayBtn b { width: 11px; height: 21px; border-radius: 3px; border: 2px solid currentColor; opacity: .5; } #todayBtn.on b { background: #2f9a5f; border-color: #2f9a5f; opacity: 1; } #todayBtn i { position: absolute; top: -8px; right: -7px; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; background: var(--ink); color: var(--cream); font: 700 13px/24px var(--f-body); text-align: center; } #todayBtn i:empty { display: none; }
+#setsBtn { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 5px 16px 5px 7px; border-radius: 14px; background: rgba(255,255,255,.15); color: #fff; text-align: left; } #setsBtn[hidden] { display: none; } #setsBtn canvas { width: 55px; height: 40px; display: block; } #setsBtn strong { display: block; font-weight: 700; font-size: 14px; line-height: 1.25; } #setsBtn span span { display: block; font-size: 13px; line-height: 1.25; opacity: .86; }
+@media (hover: hover) { #setsBtn:hover { background: rgba(255,255,255,.24); } }
+#setList { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; margin-top: 14px; } #setList button { padding: 8px 8px 11px; border-radius: 16px; background: var(--cream2); text-align: center; } #setList canvas { width: 100%; height: auto; display: block; } #setList strong { display: block; font: 400 15px/1.2 var(--f-display); margin-top: 2px; } #setList span { font-size: 13px; color: var(--soft); } #setList button[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: -3px; } #setList button:disabled { opacity: 1; cursor: default; } #setList button:disabled strong { opacity: .5; }
+#resSet { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 6px 10px 6px 6px; border-radius: 14px; background: var(--cream2); } #resSet[hidden] { display: none; } #resSet canvas { width: 66px; height: 48px; flex: none; } #resSet div { flex: 1; min-width: 0; line-height: 1.25; } #resSet strong { display: block; } #resSet span { font-size: 13px; color: var(--soft); }
 #tally { margin-top: 10px !important; font-size: 13.5px; }
-@media (min-width: 900px) and (min-aspect-ratio: 11/10) { #mTop { padding: 40px 40px 0 48px; } #mTop h1 { font-size: 76px; } #mTop p { font-size: 18px; margin-top: 16px; } #playNext { margin-top: 24px; } #strip { justify-content: center; } #mega { margin: 2px 26px 12px auto; } #menuRow { margin-inline: auto; } }
+@media (min-width: 900px) and (min-aspect-ratio: 11/10) { #mTop { padding: 40px 40px 0 48px; } #mTop > .row { top: 40px; right: 40px; } #mTop h1 { font-size: 76px; } #mTop p { font-size: 18px; margin-top: 16px; } #mTop .go { margin-top: 24px; } #setsBtn { margin-top: 18px; } #strip { justify-content: center; } #mega { margin: 2px 26px 12px auto; } #menuRow { margin-inline: auto; } }
 
 /* phone on its side */
 @media (max-height: 499px) and (orientation: landscape) {
-  #mTop h1 { font-size: 34px; } #mTop p { display: none; } #playNext { margin-top: 12px; height: 48px; font-size: 14px; padding: 0 14px; }
+  #mTop h1 { font-size: 34px; } #mTop p { display: none; } #mTop .go { margin-top: 12px; } #playNext { height: 48px; font-size: 14px; padding: 0 14px; } #todayBtn { height: 48px; font-size: 14px; } #setsBtn { margin-top: 12px; }
   #menuRow { position: absolute; bottom: 100%; margin-bottom: 4px; } #menuMode button { height: 40px; font-size: 13px; padding: 0 13px; } #hopBtn, #hopBack { height: 46px; font-size: 13px; }
   #strip { padding-bottom: 5px; } #mega { padding: 3px 6px 2px; margin-bottom: 2px; font-size: 12px; } #mega svg { height: 17px; } #mega i { font-size: 12px; } .card { min-height: 0; width: auto; padding: 9px 13px; border-radius: 13px; } .card span { display: none; } .card strong { white-space: nowrap; font-size: 14px; } .card em { padding-top: 6px; } .card b { width: 8px; height: 14px; border-width: 1.5px; }
 }
@@ -99,7 +105,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .part:disabled { opacity: .5; cursor: default; } .part.out { opacity: .35; } .part[aria-pressed="true"] { background: var(--sun); }
 #colorBtn { width: 56px; height: 56px; border-radius: 14px; background: var(--cream); box-shadow: var(--drop); display: grid; place-items: center; flex: none; } #colorBtn::before { content: ""; width: 30px; height: 34px; border-radius: 7px; background: var(--sw); }
 #growBtn { min-width: 62px; padding: 0 8px; white-space: nowrap; } #growBtn[aria-pressed="true"] { background: var(--sun); } #growBtn rect { transition: y .2s, height .2s; } #growBtn[aria-pressed="false"] rect { y: 9px; height: 11px; }
-#colorPop { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 8px; background: var(--cream); border-radius: 16px; box-shadow: var(--drop); } #colorPop button { width: 38px; height: 46px; border-radius: 9px; } #colorPop button[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 1px; }
+#colorPop { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 8px; background: var(--cream); border-radius: 16px; box-shadow: var(--drop); } #colorPop button { width: 38px; height: 46px; border-radius: 9px; } #colorPop #moreSets { width: auto; padding: 0 12px; background: var(--ink); color: var(--cream); font: 400 14px/1 var(--f-display); } #colorPop button[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 1px; }
 #count { background: var(--cream); border-radius: 14px; box-shadow: var(--drop); height: 56px; padding: 0 13px; display: flex; flex-direction: column; justify-content: center; line-height: 1.15; white-space: nowrap; } #count div { font-size: 13px; } #cntN { font: 400 19px/1 var(--f-display); } #count.empty #cntN { color: var(--red); }
 #link { font-size: 13px; color: var(--go); font-weight: 700; } #link.bad { color: var(--red); }
 .seg { display: flex; background: var(--cream); border-radius: 16px; box-shadow: var(--drop); padding: 4px; gap: 2px; }
@@ -149,7 +155,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 
 .cardsheet { position: absolute; right: var(--r); bottom: var(--b); width: min(370px, calc(100% - 24px)); background: var(--cream); border-radius: 22px; box-shadow: 0 5px 0 rgba(43,29,42,.25); padding: 18px 18px 16px; animation: pop .35s cubic-bezier(.2,1.3,.5,1); } @keyframes pop { from { transform: translateY(30px); opacity: 0; } }
 @media (min-width: 900px) { #resultCard { right: 40px; bottom: auto; top: 50%; transform: translateY(-50%); animation: none; } }
-#resBig { font: 400 29px/1.05 var(--f-display); } .score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin-top: 6px; } #resScore { font: 400 25px var(--f-display); color: var(--red); white-space: nowrap; } #resBest { color: var(--soft); font-size: 14px; }
+#resNext { flex: 1 0 auto; } #resBig { font: 400 29px/1.05 var(--f-display); } .score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin-top: 6px; } #resScore { font: 400 25px var(--f-display); color: var(--red); white-space: nowrap; } #resBest { color: var(--soft); font-size: 14px; }
 .list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 9px; } .list li { display: flex; gap: 11px; align-items: flex-start; } .list strong { display: block; line-height: 1.3; } .list span { display: block; color: var(--soft); font-size: 14px; line-height: 1.35; } .list span:empty { display: none; }
 .list b { margin-top: 1px; color: var(--soft); } .list .on b { background: var(--red); border-color: var(--red); } .list .on.new b { animation: stand .45s calc(.25s + var(--i) * .16s) cubic-bezier(.2,1.6,.5,1) backwards; } @keyframes stand { from { transform: rotate(80deg); transform-origin: 100% 100%; } }
 #resTricks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 13px; } #resTricks span { background: var(--sun); border-radius: 8px; padding: 3px 9px; font-size: 13.5px; font-weight: 700; }
@@ -187,7 +193,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 
   <section id="menu" class="screen" aria-label="Rooms" hidden>
     <div id="mTop">
-      <div><h1>Topple<br>House</h1><p id="menuTxt">Line up dominoes through every room, then knock it all down. Finished rooms light up.</p><button class="topple" id="playNext">Start in the playroom</button><p id="tally"></p></div>
+      <div><h1>Topple<br>House</h1><p id="menuTxt">Line up dominoes through every room, then knock it all down. Finished rooms light up.</p><div class="go"><button class="topple" id="playNext">Start in the playroom</button><button id="todayBtn" hidden><b></b>Today<i></i></button></div><button id="setsBtn" hidden aria-haspopup="dialog"><canvas id="setsPic" width="110" height="80" aria-hidden="true"></canvas><span><strong id="setsN"></strong><span id="setsT"></span></span></button><p id="tally"></p></div>
       <div class="row"><button class="round" id="menuHow" aria-label="How to play and trick book"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.1-1.5 2.3"/><circle cx="12" cy="18.6" r=".6" fill="currentColor"/></svg></button><button class="round" id="menuSet" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h9M18 6h2M4 12h3M12 12h8M4 18h11"/><circle cx="15.5" cy="6" r="2.2"/><circle cx="9.5" cy="12" r="2.2"/><circle cx="17.5" cy="18" r="2.2"/></svg></button></div>
     </div>
     <div id="mBot">
@@ -235,7 +241,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     <div class="bar" id="missBar" hidden><span id="missTxt"></span><button class="pill dark" id="fixBtn">Fix it</button></div>
     <div class="cardsheet" id="resultCard" hidden role="dialog" aria-label="Result">
       <div id="resBig"></div><div class="score"><span id="resScore"></span><span id="resBest"></span></div>
-      <ul class="list" id="resKey"></ul><div id="resTricks"></div>
+      <ul class="list" id="resKey"></ul><div id="resSet" hidden></div><div id="resTricks"></div>
       <p id="resNote" hidden>Every room has three like these to earn. To just build, try Freestyle on the house screen.</p>
       <div class="acts"><button class="pill" id="resBack">Keep building</button><button class="pill" id="resAgain">Watch again</button><button class="pill hot" id="resNext">Next room</button></div>
     </div>
@@ -254,6 +260,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     <label class="set">Shaky hands<em>Like real life: setting one down can knock the line over.</em><input type="checkbox" class="sw" id="shaky"></label>
     <div class="acts"><button class="pill warn" id="resetAll">Reset all rooms</button></div>
   </div></div>
+  <div class="scrim" id="setSheet" hidden><div class="sheet" role="dialog" aria-label="Dominoes">
+    <header><h2>Dominoes</h2><button class="pill dark close">Done</button></header>
+    <p id="setTxt"></p><div id="setList"></div>
+  </div></div>
   <div class="scrim" id="howSheet" hidden><div class="sheet" role="dialog" aria-label="How to play">
     <header><h2>How to play</h2><button class="pill dark close">Done</button></header>
     <p>Learn by doing. Each lesson takes about a minute, and your own builds are left alone.</p>
@@ -265,7 +275,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     <p><strong>Preview</strong> is a quick test. <strong>Topple</strong> is the show, and the one that scores.</p>
     <p id="installTip" hidden><strong>Full screen.</strong> In Safari, tap Share, then Add to Home Screen. It opens like an app and works offline.</p>
     <p><strong>Freestyle.</strong> Switch to it above the room list for any room with no goal and no limit on parts. Those builds are saved separately. Tap the marble to move it, even up onto the furniture.</p>
-    <h3>Trick book</h3><ul class="list" id="trickList"></ul>
+    <h3 id="trickHead">Trick book</h3><ul class="list" id="trickList"></ul>
   </div></div>
   <canvas id="loupe" hidden aria-hidden="true"></canvas>
   <div id="wipe"></div>

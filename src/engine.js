@@ -329,6 +329,14 @@ const LEVELS = [
 ];
 const SANDBOX_TOOLBOX = { catapult: 20, trebuchet: 20, ramp: 20, lift: 20, trampoline: 20, truck: 20, cracker: 20 };
 
+// The fewest dominoes a known solution uses (tools/day.js proves them): the daily board sometimes gives you only a few more.
+const FEW = { playroom: 39, bedroom: 41, living: 63, kitchen: 58, bathroom: 20, hallway: 36, study: 24, garage: 30, garden: 70, attic: 75, party: 50, lab: 72, roof: 50,
+  breakout: 14, frontyard: 23, backyard: 19, parking: 55, stones: 21, roadside: 23, home: 16, funfair: 25, terrace: 16, highstreet: 30, chimneys: 13, windfarm: 32, harbor: 13, skyline: 14, last: 23 };
+const fewFor = id => Math.ceil(FEW[id] * 1.15) + 1;
+// The twists a daily board can come with, leaving out the ones nobody has shown a way through (tools/day.js again).
+const UNFAIR = { living: 'grow', kitchen: 'grow', bathroom: 'grow', lab: 'grow', roof: 'grow', party: 'moon' };
+const twistsFor = L => (L.wide ? ['night', 'moon', 'few'] : ['moon', 'grow', 'few']).filter(t => UNFAIR[L.id] !== t);
+
 // Whole-house sandbox: rooms at offsets, interior doors open.
 const HOUSE_OFFSETS = {
   bedroom: [0, 0], hallway: [300, 0], bathroom: [500, 0], living: [0, 380], kitchen: [500, 240], study: [300, 470], playroom: [500, 600],
@@ -1300,6 +1308,7 @@ function contacts(sim, i, allowLean) {
     if (s.kind === 'target') hitTarget(sim, s.ref, ux, uy);
     if (u < leanU) { leanU = u; lean = { kind: 'static', u0: Math.max(0, u), on: s }; }
   }
+  if (lean && lean.kind === 'dom') { d.onto = lean.j; d.ontoU = lean.u0; } // for the picture: where it ends up resting
   return allowLean ? lean : null;
 }
 // A domino on a furniture top whose tip has gone over the edge tumbles off.
@@ -1766,4 +1775,4 @@ function diagnose(sim) {
   return missed || { x: last.x, y: last.y, z: last.z, text: 'The line ends here with nothing in front of it.' };
 }
 // ===ENGINE END===
-if (typeof module !== 'undefined') module.exports = { arrangeTown, settleExtras, TIP, hOf, wOf, tOf, domPoly, fmtSize, setGravity, boltedGadgets, closestOnPoly, pointInPoly, satOverlap, circlePoly, TRICKS, HOUSES, ROOM_SCALE, dryRun, diagnose, launchPlan, snapAim, LEVELS, GADGETS, gadgetSurface, buildWorld, makeSim, startRun, stepSim, runToEnd, makeStroke, placeProblem, placeGadgetProblem, predictArc, floorAt, layerZ, layerAt, supportAt, gadgetPoly, fireGadget, simDone, stepTruck, DH, DW, DT };
+if (typeof module !== 'undefined') module.exports = { FEW, fewFor, twistsFor, arrangeTown, settleExtras, TIP, hOf, wOf, tOf, domPoly, fmtSize, setGravity, boltedGadgets, closestOnPoly, pointInPoly, satOverlap, circlePoly, TRICKS, HOUSES, ROOM_SCALE, dryRun, diagnose, launchPlan, snapAim, LEVELS, GADGETS, gadgetSurface, buildWorld, makeSim, startRun, stepSim, runToEnd, makeStroke, placeProblem, placeGadgetProblem, predictArc, floorAt, layerZ, layerAt, supportAt, gadgetPoly, fireGadget, simDone, stepTruck, DH, DW, DT };

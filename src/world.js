@@ -102,6 +102,19 @@ const WORLD = (() => {
   let N = null; // what belongs to the board on show
   function canvas(w, h) { const c = document.createElement('canvas'); c.width = Math.max(4, Math.round(w)); c.height = Math.max(4, Math.round(h)); return c; }
   function texOf(c) { const t = new T3.CanvasTexture(c); t.encoding = T3.sRGBEncoding; t.anisotropy = 8; R.free.push(() => { t.dispose(); c.width = c.height = 1; }); return t; }
+  // The daily board on the moon: the same streets, in grey dust, with craters
+  const onMoon = () => !!DAY.on && DAY.on.rule === 'moon';
+  function crater(q, x, y, R0) {
+    const L = Math.hypot(CAST[0], CAST[1]), ux = CAST[0] / L, uy = CAST[1] / L; let g = q.createRadialGradient(x, y, R0 * .9, x, y, R0 * 1.9); g.addColorStop(0, 'rgba(255,255,255,.2)'); g.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = g; q.beginPath(); q.arc(x, y, R0 * 1.9, 0, 7); q.fill();
+    g = q.createLinearGradient(x - ux * R0, y - uy * R0, x + ux * R0, y + uy * R0); g.addColorStop(0, 'rgba(18,18,38,.5)'); g.addColorStop(.45, 'rgba(30,30,50,.16)'); g.addColorStop(1, 'rgba(255,255,255,.38)'); q.fillStyle = g; q.beginPath(); q.arc(x, y, R0, 0, 7); q.fill();
+    const a = Math.atan2(-uy, -ux); q.lineWidth = Math.max(.5, R0 * .11); q.strokeStyle = 'rgba(255,255,255,.5)'; q.beginPath(); q.arc(x, y, R0, a - 1.1, a + 1.1); q.stroke(); q.strokeStyle = 'rgba(20,20,40,.26)'; q.beginPath(); q.arc(x, y, R0 * 1.08, a + Math.PI - 1, a + Math.PI + 1); q.stroke();
+  }
+  function lunar(c, q, n, x0, y0, x1, y1, lo, hi, keep) {
+    const was = keep && canvas(c.width, c.height), r = seeded(41); if (was) was.getContext('2d').drawImage(c, 0, 0);
+    q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'saturation'; q.fillStyle = '#777'; q.fillRect(0, 0, c.width, c.height); q.globalCompositeOperation = 'multiply'; q.fillStyle = '#d2cdc8'; q.fillRect(0, 0, c.width, c.height); q.restore();
+    for (let k = 0; k < n; k++) crater(q, x0 + r() * (x1 - x0), y0 + r() * (y1 - y0), lo + (r() < .05 ? hi : hi * .32) * Math.pow(r(), 2.2));
+    if (was) { q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'destination-in'; q.drawImage(was, 0, 0); q.restore(); } // the sea stays where it was
+  }
   // run a scene's drawing steps over one rectangle
   function paintLand(S, x0, y0, x1, y1, px, near) {
     const c = canvas((x1 - x0) * px, (y1 - y0) * px), q = c.getContext('2d'), P = penOf(q, { x0, y0, x1, y1, px, near }, S.U); q.scale(c.width / (x1 - x0), c.height / (y1 - y0)); q.translate(-x0, -y0); for (const f of S.steps) f(P);
@@ -110,15 +123,16 @@ const WORLD = (() => {
       if (soft) { for (const [k, al] of [[1, .13], [.72, .13]]) { q.fillStyle = `rgba(24,20,50,${al})`; q.beginPath(); q.ellipse(x + sx * .72, y + sy * .72, h * .42 * k, h * .3 * k, Math.atan2(sy, sx), 0, 7); q.fill(); } continue; }
       const B = turnedRect(x, y, w, d, a), H = hull([...B, ...B.map(([u, v]) => [u + sx, v + sy])]); q.fillStyle = 'rgba(24,20,50,.27)'; q.beginPath(); H.forEach((p, i) => q[i ? 'lineTo' : 'moveTo'](...p)); q.fill();
     }
+    if (onMoon()) lunar(c, q, 1500, ...S.region, 1.6, 70, !!S.sea);
     return c;
   }
   const flatMesh = (g, x0, y0, x1, y1, y, mt) => { const m = new T3.Mesh(new T3.PlaneGeometry(x1 - x0, y1 - y0), mt); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, (y0 + y1) / 2); m.receiveShadow = true; m.userData.flat = true; g.add(m); return m; };
   // ---------- the sky: a gradient, the sun's glow and drifting cloud, drawn on a dome that moves with the camera
   function sky(g, S) {
-    const u = { top: { value: new T3.Color() }, hor: { value: new T3.Color() }, sunC: { value: new T3.Color() }, sunD: { value: SUND.clone() }, now: { value: 0 }, cl: { value: S.sky.clouds == null ? .5 : S.sky.clouds }, star: { value: 0 } };
+    const u = { top: { value: new T3.Color() }, hor: { value: new T3.Color() }, sunC: { value: new T3.Color() }, sunD: { value: SUND.clone() }, now: { value: 0 }, cl: { value: onMoon() ? 0 : S.sky.clouds == null ? .5 : S.sky.clouds }, star: { value: 0 }, moon: { value: onMoon() ? 1 : 0 } };
     const m = new T3.ShaderMaterial({ uniforms: u, side: T3.BackSide, depthWrite: false, depthTest: false, toneMapped: false, fog: false,
       vertexShader: 'varying vec3 d; void main() { d = position; vec4 p = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p; }',
-      fragmentShader: `varying vec3 d; uniform vec3 top, hor, sunC, sunD; uniform float now, cl, star;
+      fragmentShader: `varying vec3 d; uniform vec3 top, hor, sunC, sunD; uniform float now, cl, star, moon;
         float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + vec2(1., 1.)), f.x), f.y); }
         float fb(vec2 p) { float s = 0., a = .5; for (int i = 0; i < 5; i++) { s += a * n2(p); p = p * 2.03 + 11.7; a *= .5; } return s; }
@@ -126,6 +140,10 @@ const WORLD = (() => {
           float s = max(dot(v, sunD), 0.); c += sunC * (pow(s, 6.) * .16 + pow(s, 60.) * .3 + smoothstep(.9994, .9997, s) * .8);
           if (star > .01 && t > .02) { vec2 q = v.xz / (v.y + .3) * 90.; float z = h2(floor(q)); c += star * step(.985, z) * smoothstep(.35, .0, length(fract(q) - .5)) * .8; }
           if (cl > .01 && v.y > .005) { vec2 q = v.xz / (v.y + .16) * 1.5 + vec2(now * .006, now * .002); float f = fb(q + fb(q * 1.7) * .5), e = smoothstep(.62 - cl * .24, .86 - cl * .16, f) * smoothstep(.0, .14, v.y); vec3 lit = mix(mix(hor, vec3(1.), .72), sunC * .35 + .75, .3), sh = mix(hor, top, .35); c = mix(c, mix(lit, sh, smoothstep(.4, 1., fb(q * 1.3 + vec2(.13, -.1))) * .7), e * .92); }
+          if (moon > .5) { // home, hanging over the houses
+            vec3 e = normalize(vec3(-.3, .235, -.93)), x = normalize(cross(vec3(0., 1., 0.), e)), y = cross(e, x); vec2 p = vec2(dot(v, x), dot(v, y)) / .165; float q = dot(p, p);
+            if (dot(v, e) > 0.) { c += vec3(.25, .5, 1.) * .35 * smoothstep(1.5, .9, q); if (q < 1.) { vec3 n = vec3(p, sqrt(1. - q)), w = vec3(n.x * .94 + n.z * .34, n.y, n.z); w.x += now * .004; float l = smoothstep(.5, .56, fb(w.xy * 2.1 + 4.)), k2 = smoothstep(.5, .78, fb(w.xy * 3.4 + vec2(now * .006, 9.))); vec3 g = mix(mix(vec3(.05, .2, .55), vec3(.1, .36, .74), n.z), mix(vec3(.2, .46, .18), vec3(.7, .6, .36), fb(w.xy * 5.)), l); g = mix(g, vec3(1.), k2 * .9); c = mix(c, g * (.1 + 1.05 * max(0., dot(n, normalize(vec3(.62, .42, .6))))) + vec3(.2, .4, .8) * pow(1. - n.z, 3.) * .6, smoothstep(1., .965, q)); } }
+          }
           gl_FragColor = vec4(c, 1.); }` });
     const d = new T3.Mesh(new T3.SphereGeometry(900, 40, 20), m); d.frustumCulled = false; d.renderOrder = -50; d.onBeforeRender = (r, s, cam) => { d.position.setFromMatrixPosition(cam.matrixWorld); d.updateMatrixWorld(); d.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse, d.matrixWorld); }; g.add(d); R.mats.push(m); return u;
   }
@@ -186,20 +204,21 @@ const WORLD = (() => {
     N.sky = sky(g, S); scene.fog = new T3.Fog(0xffffff, S.fog[0], S.fog[1]);
     const [X0, Y0, X1, Y1] = S.region, mg = 80, small = TOUCH || Math.min(innerWidth, innerHeight) < 600, gm = (c, o) => { const m = withEnv(new T3.MeshStandardMaterial({ map: texOf(c), roughness: .95, ...o }), .3); R.mats.push(m); return m; };
     // beyond the drawn land, the same country in general
-    { const c = canvas(512, 512), q = c.getContext('2d'); FAR[S.far.kind](q, 512, seeded(5), S.far); const t = texOf(c); t.wrapS = t.wrapT = T3.RepeatWrapping; const k = S.far.tile || 620; t.repeat.set(24000 / k, 24000 / k); const m = withEnv(new T3.MeshStandardMaterial({ map: t, roughness: 1 }), .3); R.mats.push(m); const f = new T3.Mesh(new T3.PlaneGeometry(24000, 24000), m); f.rotation.x = -Math.PI / 2; f.position.set(S.w / 2, S.far.y || -2.2, S.h / 2); f.renderOrder = -3; if (!S.far.none) g.add(f); }
+    { const c = canvas(512, 512), q = c.getContext('2d'); FAR[S.far.kind](q, 512, seeded(5), S.far); if (onMoon()) lunar(c, q, 26, 30, 30, 482, 482, 2, 40); const t = texOf(c); t.wrapS = t.wrapT = T3.RepeatWrapping; const k = S.far.tile || 620; t.repeat.set(24000 / k, 24000 / k); const m = withEnv(new T3.MeshStandardMaterial({ map: t, roughness: 1 }), .3); R.mats.push(m); const f = new T3.Mesh(new T3.PlaneGeometry(24000, 24000), m); f.rotation.x = -Math.PI / 2; f.position.set(S.w / 2, S.far.y || -2.2, S.h / 2); f.renderOrder = -3; if (!S.far.none) g.add(f); }
     if (S.sea) water(g, S);
-    const wide = paintLand(S, X0, Y0, X1, Y1, Math.min(2048, small ? 1500 : 2048) / Math.max(X1 - X0, Y1 - Y0), false); { // its rim fades into what's beyond
-      const q = wide.getContext('2d'), w = wide.width, h = wide.height, e = w * .1; q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'destination-out'; for (const [a, b, c, d, x, y, ww, hh] of [[0, 0, e, 0, 0, 0, e, h], [w, 0, w - e, 0, w - e, 0, e, h], [0, 0, 0, e, 0, 0, w, e], [0, h, 0, h - e, 0, h - e, w, e]]) { const gr = q.createLinearGradient(a, b, c, d); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = gr; q.fillRect(x, y, ww, hh); } }
+    const rim = (cv, e) => { const q = cv.getContext('2d'), w = cv.width, h = cv.height; q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'destination-out'; for (const [a, b, c, d, x, y, ww, hh] of [[0, 0, e, 0, 0, 0, e, h], [w, 0, w - e, 0, w - e, 0, e, h], [0, 0, 0, e, 0, 0, w, e], [0, h, 0, h - e, 0, h - e, w, e]]) { const gr = q.createLinearGradient(a, b, c, d); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = gr; q.fillRect(x, y, ww, hh); } };
+    const wide = paintLand(S, X0, Y0, X1, Y1, Math.min(2048, small ? 1500 : 2048) / Math.max(X1 - X0, Y1 - Y0), false); rim(wide, wide.width * .1); // fades into what's beyond
     const far = flatMesh(g, X0, Y0, X1, Y1, -.5, gm(wide, { transparent: true })); far.renderOrder = -2; far.material.polygonOffset = true; far.material.polygonOffsetFactor = 1; far.material.polygonOffsetUnits = 4; far.userData.layer = 'g';
-    const px = Math.min(small ? 3.4 : 4.4, 1900 / Math.max(S.w + 2 * mg, S.h + 2 * mg)), near = flatMesh(g, -mg, -mg, S.w + mg, S.h + mg, 0, gm(paintLand(S, -mg, -mg, S.w + mg, S.h + mg, px, true), S.sea ? { alphaTest: .5 } : {})); near.userData.layer = 'g'; R.pick.push(near); N.near = near;
-    if (S.hills) hills(g, S); scenery(g, S); for (const f of S.extra) f(g, S); if (S.clouds) clouds(g, S);
+    const px = Math.min(small ? 3.4 : 4.4, 1900 / Math.max(S.w + 2 * mg, S.h + 2 * mg)), own = paintLand(S, -mg, -mg, S.w + mg, S.h + mg, px, true); own.getContext('2d').setTransform(1, 0, 0, 1, 0, 0); rim(own, (mg - 8) * px); { const q = own.getContext('2d'), kx = wide.width / (X1 - X0), ky = wide.height / (Y1 - Y0); q.globalCompositeOperation = 'destination-over'; q.drawImage(wide, (-mg - X0) * kx, (-mg - Y0) * ky, (S.w + 2 * mg) * kx, (S.h + 2 * mg) * ky, 0, 0, own.width, own.height); } // its edge is the same picture as the land it lies on, so you can't see where it stops
+    const near = flatMesh(g, -mg, -mg, S.w + mg, S.h + mg, 0, gm(own, S.sea ? { alphaTest: .5 } : {})); near.userData.layer = 'g'; R.pick.push(near); N.near = near;
+    if (S.hills) hills(g, S); scenery(g, S); for (const f of S.extra) f(g, S); if (S.clouds && !onMoon()) clouds(g, S);
     FOLK.make(g, W, S); edge(g, S);
   }
   // how far you can build: a dashed line that only shows while you're laying something
   function edge(g, S) { const w = S.w, h = S.h, q = WT, P = [[q, q], [w - q, q], [w - q, h - q], [q, h - q], [q, q]].map(([x, y]) => new T3.Vector3(x, .5, y)), l = new T3.Line(new T3.BufferGeometry().setFromPoints(P), new T3.LineDashedMaterial({ color: 0xffffff, dashSize: 5, gapSize: 4, transparent: true, opacity: 0, toneMapped: false, fog: false })); l.computeLineDistances(); l.renderOrder = 3; g.add(l); N.edge = l; R.mats.push(l.material); }
   function hills(g, S) { // a ring of country that rises toward the horizon
     const H = S.hills, a = 120, b = 16, P = [], C = [], I = [], cx = S.w / 2, cz = S.h / 2, r = seeded(H.seed || 9), ph = [0, 1, 2, 3, 4, 5].map(() => r() * 6.28), cols = (H.cols || ['#7fae5c', '#93b866', '#6f9f55', '#a8b868']).map(lin), sand = lin(H.top || '#8fae7a'), q = new T3.Color();
-    for (let j = 0; j <= b; j++) for (let i = 0; i < a; i++) { const t = i / a * Math.PI * 2, u = j / b, R0 = H.from + (H.to - H.from) * Math.pow(u, 1.7), n = .5 + .5 * (Math.sin(t * 3 + ph[0]) * .4 + Math.sin(t * 7 + ph[1] + u * 5) * .3 + Math.sin(t * 13 + ph[2] + u * 9) * .2 + Math.sin(t * 29 + ph[3]) * .1), y = H.h * Math.pow(u, 1.25) * n * (H.sharp ? 1 + .5 * Math.abs(Math.sin(t * 17 + ph[4])) : 1); P.push(cx + Math.cos(t) * R0, y - 2.6, cz + Math.sin(t) * R0); q.copy(cols[Math.floor((Math.sin(i * 1.7 + j * 2.9) * .5 + .5) * 3.99)]).lerp(sand, Math.min(1, y / H.h)); C.push(q.r, q.g, q.b); }
+    for (let j = 0; j <= b; j++) for (let i = 0; i < a; i++) { const t = i / a * Math.PI * 2, u = j / b, R0 = H.from + (H.to - H.from) * Math.pow(u, 1.7), n = .5 + .5 * (Math.sin(t * 3 + ph[0]) * .4 + Math.sin(t * 7 + ph[1] + u * 5) * .3 + Math.sin(t * 13 + ph[2] + u * 9) * .2 + Math.sin(t * 29 + ph[3]) * .1), y = H.h * Math.pow(u, 1.25) * n * (H.sharp ? 1 + .5 * Math.abs(Math.sin(t * 17 + ph[4])) : 1); P.push(cx + Math.cos(t) * R0, y - 2.6, cz + Math.sin(t) * R0); q.copy(cols[Math.floor((Math.sin(i * 1.7 + j * 2.9) * .5 + .5) * 3.99)]).lerp(sand, Math.min(1, y / H.h)); if (onMoon()) { const v = (q.r * .3 + q.g * .6 + q.b * .1) * .8; q.setRGB(v, v * .98, v * .96); } C.push(q.r, q.g, q.b); }
     for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) { const p = j * a + i, k = j * a + (i + 1) % a; I.push(p, k, p + a, k, k + a, p + a); } const geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new T3.Float32BufferAttribute(C, 3)); geo.setIndex(I); geo.computeVertexNormals(); const f = geo.attributes.normal; if (f.getY(a * 2) < 0) { geo.setIndex(I.map((v, i) => I[i - i % 3 + [0, 2, 1][i % 3]])); geo.computeVertexNormals(); }
     const m = withEnv(new T3.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: !H.smooth }), .3); R.mats.push(m); const h = new T3.Mesh(geo, m); h.frustumCulled = false; g.add(h);
   }
@@ -223,6 +242,21 @@ const WORLD = (() => {
   const wet = (x, z) => !!(N && N.S.sea && x < 92 && z < 214); // over open water?
   return { build, frame, mood, paintLand, wet, get N() { return N; } };
 })();
+
+// A room on the moon: stars all the way round the house, and home in the distance. Placed for the view you start with.
+function space(g) {
+  const r = seeded(12), P = [], C = []; for (let k = 0; k < 1100; k++) { const u = r() * 2 - 1, a = r() * 6.283, s = Math.sqrt(1 - u * u), b = .3 + r() * r(); P.push(Math.cos(a) * s * 3600, u * 3600, Math.sin(a) * s * 3600); C.push(b, b * (.92 + r() * .08), b * (.88 + r() * .2)); }
+  const geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new T3.Float32BufferAttribute(C, 3));
+  const m = new T3.PointsMaterial({ size: 2.1, sizeAttenuation: false, vertexColors: true, depthWrite: false, toneMapped: false, fog: false }), stars = new T3.Points(geo, m); stars.frustumCulled = false; stars.renderOrder = -40; R.mats.push(m); g.add(stars);
+  const tex = canvasTex('earth', 256, 256, c => {
+    let q = c.createRadialGradient(128, 128, 96, 128, 128, 126); q.addColorStop(0, 'rgba(120,180,255,.75)'); q.addColorStop(1, 'rgba(120,180,255,0)'); c.fillStyle = q; c.fillRect(0, 0, 256, 256); c.beginPath(); c.arc(128, 128, 102, 0, 7); c.clip(); q = c.createRadialGradient(92, 88, 10, 128, 128, 120); q.addColorStop(0, '#4f9be8'); q.addColorStop(1, '#123a86'); c.fillStyle = q; c.fillRect(0, 0, 256, 256);
+    const s = seeded(23), blob = (x, y, z, n, col) => { c.fillStyle = col; c.beginPath(); for (let k = 0; k <= 18; k++) { const a = k / 18 * 6.283, d = z * (.62 + .5 * Math.sin(a * 2 + n) * Math.sin(a * 3 + n * 2) + s() * .24); c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d * 1.15); } c.fill(); };
+    blob(84, 92, 46, 1, '#5d9a48'); blob(104, 166, 34, 2.4, '#4f8c46'); blob(178, 104, 40, 4, '#b79a5c'); blob(184, 172, 24, 5, '#6a9a4a'); blob(128, 32, 26, 3, '#f4f8ff'); blob(128, 226, 30, 1.5, '#f4f8ff');
+    for (let k = 0; k < 26; k++) { c.strokeStyle = `rgba(255,255,255,${.3 + s() * .45})`; c.lineWidth = 2 + s() * 7; c.lineCap = 'round'; const y = 40 + s() * 176, x = 20 + s() * 180; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 24, y - 10 + s() * 20, x + 30 + s() * 40, y + s() * 12 - 6); c.stroke(); }
+    q = c.createRadialGradient(70, 62, 50, 92, 86, 138); q.addColorStop(0, 'rgba(4,8,26,0)'); q.addColorStop(.5, 'rgba(4,8,26,.3)'); q.addColorStop(.86, 'rgba(4,8,26,.9)'); q.addColorStop(1, 'rgba(4,8,26,.95)'); c.fillStyle = q; c.fillRect(0, 0, 256, 256);
+  });
+  const e = new T3.Sprite(new T3.SpriteMaterial({ map: tex, depthWrite: false, toneMapped: false, fog: false })), D = 2800, v = new T3.Vector3(), k = Math.tan(camera.fov * Math.PI / 360) * D, tall = camera.aspect < 1; R.mats.push(e.material); camera.updateMatrixWorld(); v.set((tall ? .6 : -.74) * k * camera.aspect, (tall ? -.36 : .18) * k, -D).applyMatrix4(camera.matrixWorld); e.position.copy(v); e.scale.setScalar(k * (tall ? .34 : .5)); e.renderOrder = -39; g.add(e);
+}
 
 // what the land looks like past the edge of the drawn part: one tile, repeated to the horizon
 const FAR = {

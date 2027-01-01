@@ -59,6 +59,13 @@ const Sfx = (() => {
     yield; let g5 = 0, g6 = 0; B.whoosh = buf(1.8, t => { const u = t / 1.8, e = Math.pow(u, 1.8) * (u > .94 ? (1 - u) / .06 : 1); g5 += (noise() - g5) * (.02 + .1 * u); g6 += (g5 - g6) * .12; return (g5 - g6) * e * 3; });
     yield; { const V = Array.from({ length: 9 }, (_, k) => ({ at: k * .085 + (k * 37 % 5) * .03, f: 330 + (k * 173 % 420), d: .42 + (k % 3) * .16, v: 5 + k % 4, a: 1 - k * .06 })); let h1 = 0, h2 = 0; B.panic = buf(1.7, t => { let c = 0; for (const o of V) { const q = t - o.at; if (q < 0 || q > o.d) continue; const u = q / o.d, p = o.f * (q * (1.22 - .34 * u)) + .012 * o.f * sin(W * o.v * q), w = (p % 1) * 2 - 1; c += (w * .5 + sin(W * p * 2) * .5 + sin(W * p * 3) * .4) * Math.sin(Math.PI * Math.min(1, u * 3) / 2) * Math.pow(1 - u, .6) * o.a; } h1 += (c - h1) * .22; h2 += (h1 - h2) * .03; return h1 - h2; }); }
     yield; let g7 = 0; B.bark = buf(.62, t => [0, .24].reduce((s, h) => { const q = t - h; if (q < 0 || q > .2) return s; g7 += (noise() - g7) * .5; const f = 520 - 900 * q, p = f * q; return s + (((p % 1) * 2 - 1) * .8 + sin(W * p * 2) * .5 + g7 * .5) * Math.min(1, q * 90) * ex(-q * 17); }, 0));
+    // the other domino sets
+    yield; { let c1 = 0, gate = 0; B.toast = buf(.2, t => { if (Math.random() < .09) gate = Math.random(); c1 += (noise() - c1) * .5; return c1 * gate * ex(-t * 26) * 2.2 + sin(W * 240 * t) * ex(-t * 46) * .5 + c1 * ex(-t * 190); }); }
+    yield; { let c2 = 0, c3 = 0; B.book = buf(.34, t => { c2 += (noise() - c2) * .16; c3 += (noise() - c3) * .5; return sin(W * (118 - 90 * t) * t) * ex(-t * 24) + c2 * ex(-t * 30) * 1.8 + (t > .05 ? c3 * ex(-(t - .05) * 34) * .35 : 0); }); }
+    yield; { const H2 = [[1, 1, 2.6], [2.001, .62, 3.4], [3.004, .34, 4.6], [4.01, .2, 6.2], [5.02, .12, 8], [6.04, .07, 10], [8.1, .03, 14]]; let c4 = 0; B.key = buf(1.7, t => { c4 += (noise() - c4) * .3; const f = 261.63; return H2.reduce((s, [r, a, d]) => s + a * (sin(W * f * r * t) + .5 * sin(W * f * r * 1.0012 * t)) * (ex(-t * d * 2.6) * .7 + ex(-t * d * .8) * .3), 0) * Math.min(1, t * 900) + c4 * ex(-t * 130) * .7; }); }
+    yield; B.clink = bell(1567.98, .8, [[1, 1, 8], [2.32, .55, 13], [4.18, .34, 20], [6.6, .18, 34]]); B.coin = bell(1046.5, 1, [[1, .7, 7], [1.506, .6, 8], [2.71, .6, 10], [4.16, .4, 14], [6.27, .2, 22]]);
+    yield; B.blip = buf(.4, t => { const f = 261.63, p = f * t, q = Math.min(1, t * 400); let s = 0; for (let k = 1; k < 12; k += 2) s += sin(W * p * k) / k * ex(-t * k * 3.2); return s * ex(-t * 8) * q + sin(W * p * .5) * .4 * ex(-t * 9) * q; });
+    yield; { let c5 = 0; B.knock = buf(.24, t => { c5 += (noise() - c5) * .4; return sin(W * 196 * t) * ex(-t * 34) + sin(W * 452 * t) * ex(-t * 52) * .6 + sin(W * 980 * t) * ex(-t * 120) * .3 + c5 * ex(-t * 150) * .9; }); }
     yield; let b1 = 0, b2 = 0; B.roll = buf(1.4, (t, i) => { b1 += (noise() - b1) * .2; b2 += (b1 - b2) * .04; return (b1 - b2) * (1 + .4 * sin(W * 9 * t / 1.4 * 1.4)); });
   }
   // made while you're looking at the menu, so the first tap doesn't stall
@@ -78,8 +85,18 @@ const Sfx = (() => {
     if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-.8, Math.min(.8, pan)); g.connect(p); p.connect(out); } else g.connect(out);
     s.start(ctx.currentTime + when);
   }
+  // A piano set plays this when things fall slowly enough to follow (Grieg, "In the Hall of the Mountain King", 1875),
+  // and runs up and down the white keys when they don't.
+  const TUNE = [-3, -1, 0, 2, 4, 0, 4, 3, -1, 3, 2, -2, 2, -3, -1, 0, 2, 4, 0, 4, 9, 7, 4, 0, 4, 7], RUN = Array.from({ length: 42 }, (_, k) => { const i = k < 21 ? k : 42 - k; return [0, 2, 4, 5, 7, 9, 11][i % 7] + 12 * Math.floor(i / 7); });
   return {
     start, NOTES,
+    // one piece of another set going over: c is its colour, n how many went before it, k its size
+    piece(set, c, n, pan, v = .3, k = 1, slow = false) {
+      if (!ctx) return; const now = ctx.currentTime; if (now - last < .012) { if (++count > 2) return; } else { last = now; count = 0; }
+      const r = 1 / Math.pow(Math.max(1, k), .3), near = (1 + (Math.random() - .5) * .22) * r, note = NOTES[(c || 0) % 6] / NOTES[0];
+      if (set === 'piano') play(B.key, v * (slow ? .95 : .7), Math.pow(2, (slow ? TUNE[n % 26] + 12 * (Math.floor(n / 26) % 3) : RUN[n % 42]) / 12), pan); else if (set === 'toast') play(B.toast, v * 1.5, near, pan); else if (set === 'books') play(B.book, v * 1.4, near, pan); else if (set === 'ice') play(B.clink, v * .58, note * r, pan); else if (set === 'gold') play(B.coin, v * .6, note * r, pan); else if (set === 'neon') play(B.blip, v * .74, note * r, pan); else play(B.knock, v * 1.4, near, pan);
+      if (slow) play(B.stone[(c || 0) % 3], v * (set === 'piano' ? .25 : .55), 1.5 / Math.pow(k, .34), pan); // big ones still land like big ones
+    },
     domino(c, pan, v = .3, rate = 1) { if (!ctx) return; const now = ctx.currentTime; if (now - last < .012) { if (++count > 2) return; } else { last = now; count = 0; } play(B.dom[c % 6], v * (.8 + Math.random() * .3) / Math.sqrt(rate), rate * (1 + (Math.random() - .5) * .006), pan); },
     slab(c, pan, v = .4, rate = 1) { if (!ctx) return; const now = ctx.currentTime; if (now - last < .012) { if (++count > 2) return; } else { last = now; count = 0; } play(B.stone[c % 3], v, rate * (1 + (Math.random() - .5) * .05), pan); }, // the same, for stone
     place(c, stone) { if (stone) play(B.stone[c % 3], .2, 1.5); else play(B.dom[c % 6], .13, 1); },

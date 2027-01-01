@@ -62,6 +62,12 @@ Play it at **https://linglab.org/topple-house/**, or open `index.html` directly 
 
 Each board has three dominoes to earn, in any order and over as many runs as you like: finish the job, topple a set number in one run (`chain` in `LEVELS`), and pull off the bonus trick. Small things stand around to break, and shuffle aside when you build where they are. Indoors a run scores 10 a domino, 250 a trick and 500 a target; outside it's counted in damage. The 29 tricks fill a trick book.
 
+## Reasons to come back
+
+**Domino sets.** Every domino you earn counts toward the next set: toast (3), books (8), piano keys (16), ice (26), gold (38), neon (52) and townhouses (70). They work on every board at every size, and each has its own sound. Piano keys run up and down the scale indoors and play Grieg's "In the Hall of the Mountain King" when the big slabs fall. Pick one from "dominoes earned" on the menu, or from the colour button while building. They live in `src/sets.js`; the thresholds are in `LIST`.
+
+**Today's topple** (the Today button on the menu, once you've earned your first domino) is one board a day, the same for everyone, in a set you may not have yet and with a twist: a tight number of dominoes, each one bigger than the last, at night, or on the moon, where things fall at a third of the speed, the streets are grey dust with craters and the rooms float in space. Every board comes round once before any repeats. Finishing it earns one domino and keeps a run of days going; Share copies the result as text. It's worked out from the date alone (`today()` in `src/ui.js`), so there's no server. `tools/day.js` proves that every board can be won with every twist it's allowed (`twistsFor` in `src/engine.js` leaves out six pairs nobody has shown a way through).
+
 ## Controls
 
 - **Build**: drag to lay a line on the floor or any tabletop with a dashed edge. Lines steer like a car, so they never kink too sharply to fall. Starting beside the marble squares the first domino up to it; letting go just short of a target, gadget or table edge finishes the line. Start on a domino to branch off it; tap one to pick it up.
@@ -74,7 +80,7 @@ Each board has three dominoes to earn, in any order and over as many runs as you
 - **Branching**: start on any standing domino and the new line sets off toward your finger from the nearest spot its fall will reach.
 - **Growing**, on the boards outside: each domino is bigger than the last. Tap it to carry on at one size.
 - **Bolted down**: some catapults are fixed to the floor. Drag the ring to aim them.
-- **Colours**: every domino colour is a note, so the order you lay them is the tune the line plays.
+- **Colours**: every domino colour is a note, so the order you lay them is the tune the line plays. The same button has the way to the other domino sets.
 - **Camera**: two fingers pan, pinch and turn; drag empty space to orbit. On a computer, right-drag and scroll.
 - The cardboard **parts box** beside each room holds what's left; tap a part to pick it up.
 
@@ -121,6 +127,7 @@ src/art.js      the look: themes, textures, furniture, walls, light and particle
 src/nextdoor.js the look of the six rooms next door
 src/town.js     the boards outside: buildings, stone and marble, and how things come apart
 src/world.js    everything around those boards: land, sky, water, scenery, traffic and people
+src/sets.js     the domino sets: how each one is drawn and when it's unlocked
 src/ui.js       game flow, camera, touch input, menu
 src/music.js    the soundtrack
 src/sfx.js      sound effects
@@ -166,6 +173,7 @@ In `ui.js`, `buildGadgetMesh` builds the model and `animateGadget` moves it duri
 node tools/solve.js   # proves the job, the count and the bonus can all be done in each of the first seven rooms
 node tools/nextdoor.js # the same next door, with at least two different ways to win each room (add a room's name to check just that one)
 node tools/bigger.js  # the same for the 15 boards outside
+node tools/day.js     # today's topple: every board can be won with every twist it can come with
 node tools/bounce.js  # drops marbles on trampolines all over every room and checks that none gets stuck
 node tools/aim.js     # from every floor spot, aim each launcher at each goal and count hits
 ```
