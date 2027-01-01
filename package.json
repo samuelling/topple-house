@@ -1,6 +1,7 @@
 {
   "name": "topple-house",
   "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
   "description": "3D domino-toppling game set in a cutaway dollhouse",
   "scripts": {
     "build": "python3 build.py",

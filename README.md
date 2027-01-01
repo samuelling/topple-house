@@ -181,3 +181,9 @@ node tools/aim.js     # from every floor spot, aim each launcher at each goal an
 ## Moving to iPhone
 
 `src/engine.js` has no browser dependencies and holds all the rules: rooms, physics, gadgets and the stroke builder that lays out dominoes. A native version ports that file to Swift, and only the rendering and touch layer gets rebuilt (SceneKit or RealityKit with the same geometry).
+
+## License
+
+Free to use, change and share, but not for money: PolyForm Noncommercial 1.0.0, in `LICENSE`. Nobody may sell Topple House, or anything made from it, without Sam's permission; ask at [megazine.org/contact](https://megazine.org/contact/).
+
+Parts made by other people keep their own licenses, copied in `ios/ToppleHouse/Game.bundle/LICENSES.txt`: three.js (MIT), and the fonts Dela Gothic One and Figtree (SIL Open Font License). Grieg's "In the Hall of the Mountain King" (1875) is in the public domain.
