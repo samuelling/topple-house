@@ -3,18 +3,27 @@
 const PAL = ['#ee4b35', '#ff9a2e', '#ffd02e', '#2fb36d', '#2f86e0', '#8d55d6'];
 const NAMES = ['Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Violet'];
 const SUCCESS = { playroom: 'Timber!', bedroom: 'Good morning!', living: 'Lights out.', kitchen: 'Breakfast is served.', bathroom: 'Splashdown!', hallway: 'Ding-dong!', study: 'Trophy toppled!',
-  garage: 'Open sesame!', garden: 'Gnome, sweet gnome.', attic: 'What a racket!', party: 'Surprise!', lab: 'It\'s alive!', roof: 'We have liftoff!' };
+  garage: 'Open sesame!', garden: 'Gnome, sweet gnome.', attic: 'What a racket!', party: 'Surprise!', lab: 'It\'s alive!', roof: 'We have liftoff!',
+  breakout: 'We\'re out!', frontyard: 'Freshly squeezed.', backyard: 'Shed happens.', parking: 'Validated.', stones: 'Rocked.', roadside: 'Checked out.', home: 'It was a nice house.',
+  funfair: 'There it goes!', terrace: 'Ten down.', highstreet: 'The bakery lives!', chimneys: 'Smoke break over.', windfarm: 'Blown away.', harbor: 'Bon voyage.', skyline: 'Going down.', last: 'Nothing left to knock over.' };
+// Four worlds, each one further from the domino box than the last.
+const WORLDS = {
+  house: { name: 'First house', go: 'Back home', txt: 'Line up dominoes through every room, then knock it all down. Finished rooms light up.' },
+  nextdoor: { name: 'Next door', go: 'Go next door', txt: 'Next door has louder toys: trucks, firecrackers, and a rocket on the roof.' },
+  street: { name: 'Outside', go: 'Out through the wall', txt: 'The lab leaked into the domino box. Now every domino you lay is bigger than the last.' },
+  city: { name: 'Far out', go: 'Out into the world', txt: 'Concrete, then marble. The slabs are as tall as the buildings now, and everyone is running.' },
+};
 // Two houses. Each has a sandbox of its own ('house', 'nextdoor') with every inside door open.
-const isHouse = id => !!HOUSES[id], houseOf = id => isHouse(id) ? id : Object.keys(HOUSES).find(h => HOUSES[h].includes(roomOf(id))) || 'house';
+const isHouse = id => id === 'house' || id === 'nextdoor', houseOf = id => isHouse(id) ? id : Object.keys(HOUSES).find(h => HOUSES[h].includes(roomOf(id))) || 'house';
 // Every room can also be opened in freestyle ('free:bedroom'): the same room with no goal, its own saved build, and as many parts as you like.
 const FREE = 'free:', roomOf = id => id.startsWith(FREE) ? id.slice(FREE.length) : id, knownRoom = id => isHouse(id) || !!levelDef(roomOf(id));
 const HINTS = {
   playroom: ['Start your line right in front of the marble. The first domino squares itself up.', 'Lines bend, so go round the beanbag. Let go just short of the tower and the line finishes itself.', 'For the third domino, start a second line on top of an existing domino, and run it somewhere far from the first.'],
-  bedroom: ['The bell is up on the nightstand, so a line on the floor can\'t reach it. Drag the catapult into the room and it aims itself at the bell.', 'Run a line from the marble into the catapult. Any side of it works.', 'For the third domino, drag the catapult\'s ring onto a trampoline next to the nightstand, and point the trampoline at the bell.'],
+  bedroom: ['The bell is up on the nightstand, so a line on the floor can\'t reach it. The catapult in the far corner can.', 'Run a line up between the dresser and the bed, round the nightstand and into the catapult. Any side of it works.', 'For the third domino, put the trampoline next to the nightstand, pointed at the bell, and drag the catapult\'s ring onto it.'],
   living: ['The lamp switch is on the floor behind the sofa: one long line reaches it.', 'Branch a second line off the first and run it into a catapult aimed at the remote.', 'For the third domino, stand eight or more dominoes on the coffee table leading to the remote, and throw the marble at the first one.'],
   kitchen: ['The marble starts on the worktop. Run the line to the edge and let go: a cross shows where the last domino will land.', 'Start a floor line just past that cross. Send it to the trebuchet, which can reach the island.', 'The cereal has to go before the spoon, so give the spoon the longer line.', 'For the third domino, set off a second gadget anywhere on the way.'],
-  bathroom: ['Dominoes won\'t stand on the bath mat, but the toilet roll rolls. Knock it toward the tub.', 'For the third domino, leave the roll alone and lob a marble over the mat with the catapult.'],
-  hallway: ['Lines run down the stairs by themselves: the spacing stretches for you.', 'The doorbell is on the wall, so finish with a catapult aimed at it.', 'For the third domino you need sixty in one run. Two lines down the stairs will do it.'],
+  bathroom: ['Dominoes won\'t stand on the bath mat, but the toilet roll rolls. Knock it toward the tub.', 'The flush pedal is next to the toilet. One branch off your line will reach it.', 'For the third domino, leave the roll alone and lob a marble over the mat with the catapult.'],
+  hallway: ['Lines run down the stairs by themselves: the spacing stretches for you.', 'The doorbell is too high for a line. Run yours into the catapult at the bottom.', 'For the third domino, send a marble up the lift onto the shoe bench, and have a line up there fall off the end onto another.'],
   study: ['The marble rolls off the desk and lands on the floor. Start a line where it lands.', 'Run the line into the pulley lift. Set the lift a little higher than the top shelf and point its arrow at the trophy.', 'For the third domino, catch the marble on the ramp first, with its high end against the desk.'],
   garage: ['Dominoes won\'t stand on the oil, but the toy truck drives straight through it. Put it at the end of a line, pointing at the paint cans.', 'There\'s more than one way to the cans: the truck over the oil, a throw across it, or a long line all the way round the van.', 'The door button is high on the wall. Throw a marble at it, or send the truck up the ramp and into it.', 'For the third domino, the truck has to leave the ground. Point it at the low end of the ramp.'],
   garden: ['Nothing stands in the sandpit. A truck, a throw or a firecracker close to the edge will all get the digging gnome.', 'The picnic table and the treehouse are both in reach of the catapult and the pulley lift, so choose who gets which.', 'For the third domino, stand ten or more dominoes close round the firecracker.'],
@@ -22,6 +31,21 @@ const HINTS = {
   party: ['The piñata hangs over the dance floor. Throw a marble at it, bounce one off a trampoline, or jump the truck into it.', 'To jump the truck, put it in front of the ramp\'s low end and raise the ramp until it gets there.', 'The record and the cake are both up on tables: the lift, the catapult and a stunt jump can each take one.', 'For the third domino, one marble has to bounce on two trampolines. Aim the catapult at the first, and point the first at the second.'],
   lab: ['Red, then yellow, then blue. Give each one a longer line than the last.', 'The truck drives through the acid, which is a short cut to the red lever.', 'Yellow is up on the lab bench and blue is on top of the machine. The lift, the catapult, a firecracker and the trebuchet can each take one.', 'For the third domino, set off four different gadgets in one run.'],
   roof: ['Nothing stands in the gap. The trebuchet throws right over it, and the truck can jump it off a ramp.', 'The fuel valve and the clamp can go in either order, as long as both go before the rocket.', 'For the third domino you need a hundred and twenty in one run. Throw a marble across the gap and start a second line on the far roof.'],
+  breakout: ['Start at the marble and drag. Each domino is a little bigger than the one before, so a longer line ends bigger.', 'The label on the wall says how tall a domino it takes. The tag on your line says how tall the newest one is.', 'For the third domino, one run needs dominoes five times the size of others in it. Take the long way round the room.'],
+  frontyard: ['Give the line room to grow before it gets to the doghouse. The label says how tall a domino it takes.', 'Start a second line on top of an existing domino to reach the lemonade stand.', 'For the third domino, knock over six flamingos in one run. Draw right through them: they hop out from under each domino, into the way of the next.'],
+  roadside: ['The motel is the nearest. The line has time to grow on the way up to the diner.', 'The billboard falls either way: onto the diner, or onto the gas station.', 'For the third domino, set the giant donut rolling. Hit it square from below and it goes all the way up to the pumps.'],
+  windfarm: ['A turbine falls the way it faces and takes its neighbor. Get the first one going and the row follows.', 'The rows don\'t meet. Carry the fall round each corner with slabs of your own, or put a firecracker in the corner.', 'For the third domino, have two lines falling at the same time, well apart.'],
+  harbor: ['Nothing stands on the water. A crane reaches most of the way across it, if you hit it from behind.', 'A full-grown slab off the end of the quay reaches the ship too.', 'For the third domino, drop something enormous in the harbor.'],
+  backyard: ['Run the line down the garden first, so it has time to grow before it gets to the shed.', 'A firecracker is enough for the greenhouse. Put it close by and run a small line into it.', 'For the third domino, knock the old tree onto the shed. It falls whichever way it\'s hit.'],
+  parking: ['Once the line is big enough for a car, press Growing. The rest of it stays that size.', 'The toy truck squashes cars too, and a firecracker will do the bus.', 'For the third domino, the truck has to leave the ground. Point it at the low end of the ramp.'],
+  stones: ['The stones knock each other over round the ring. There\'s one gap for you to bridge.', 'The tall stone falls the way it\'s pushed. Coming round the ring from the far side, it lands on the gift shop.', 'For the third domino, send five sheep running. Some of them are standing where the stones fall.'],
+  home: ['Take the long way to the front door, so the line has time to grow.', 'Big dominoes make wide turns. Leave yourself room before the last one.', 'For the third domino, one domino has to flatten the garage and the house together. Come up the drive.'],
+  terrace: ['Draw straight through the houses. The slabs stand in the gaps between them.', 'Carry the line round the corner, or run a second one along the road and come back from the other end.', 'For the third domino, break five small things: trees, lamps, parked cars. They shuffle out from under a slab, and the next one lands on them.'],
+  chimneys: ['Nothing in the box is tall enough for a cooling tower. The chimneys are.', 'A chimney falls the way it\'s hit, so come at it from the side away from its tower.', 'For the third domino, have two lines falling at the same time, well apart.'],
+  highstreet: ['Two lines work well here, one up each side of the fountain.', 'A firecracker flattens a building, and one between two shops takes both. Keep it away from the bakery.', 'For the third domino, flatten eight buildings in one run. That\'s everything except the bakery.'],
+  funfair: ['Almost anything flattens the tea cups. The giant slide needs something bigger.', 'Hit the Ferris wheel square from behind and it rolls straight through the haunted house.', 'A firecracker takes the haunted house too, but for the third domino the wheel has to roll.'],
+  skyline: ['The towers on the left take each other. At the far corner, carry the fall round with slabs of your own.', 'A slab can tip something about twice its height, so the line has to be big before it gets to a tower.', 'For the third domino, bring a tower down on something else. The stadium is right there.'],
+  last: ['Go all the way round the outside: along the front, up the left side, and into the first tall one at the back.', 'It takes a big slab to move the first tall one. A firecracker beside it works too.', 'For the third domino, have two lines falling at the same time, well apart.'],
 };
 const $ = id => document.getElementById(id);
 const REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -56,10 +80,11 @@ function persist() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(store, 300);
 }
-const packLayout = l => l.map(d => [Math.round(d.x * 10) / 10, Math.round(d.y * 10) / 10, Math.round(d.a * 1000) / 1000, d.c, d.g, d.L && d.L !== 'g' ? d.L : 0]);
-const unpackLayout = a => (a || []).map(([x, y, ang, c, g, L]) => ({ x, y, a: ang, c: c || 0, g: g || 0, L: L || 'g' }));
+const packLayout = l => l.map(d => [Math.round(d.x * 10) / 10, Math.round(d.y * 10) / 10, Math.round(d.a * 1000) / 1000, d.c, d.g, d.L && d.L !== 'g' ? d.L : 0, ...(d.k && d.k !== 1 ? [d.k] : [])]);
+const unpackLayout = a => (a || []).map(([x, y, ang, c, g, L, k]) => ({ x, y, a: ang, c: c || 0, g: g || 0, L: L || 'g', ...(k ? { k } : {}) }));
+const heavy = (l, skin) => { if (skin) for (const d of l) d.m = MARBLE_THICK; return l; };
 const r1 = v => Math.round(v * 10) / 10;
-const packGad = l => l.map(g => [g.k, r1(g.x), r1(g.y), Math.round(g.a * 1000) / 1000, g.L || 'g', g.power, ...(g.aim ? g.aim.map(r1) : [])]);
+const packGad = l => l.filter(g => !g.lock).map(g => [g.k, r1(g.x), r1(g.y), Math.round(g.a * 1000) / 1000, g.L || 'g', g.power, ...(g.aim ? g.aim.map(r1) : [])]);
 const unpackGad = a => (a || []).map(([k, x, y, ang, L, power, ax, ay, az]) => ({ k, x, y, a: ang, L: L || 'g', power: power || GADGETS[k].pdef, aim: ax != null ? [ax, ay, az] : null }));
 const marksOf = id => SAVE.marks[id] || {};
 const nMarks = id => { const m = marksOf(id); return (m.job ? 1 : 0) + (m.all ? 1 : 0) + (m.bonus ? 1 : 0); };
@@ -83,10 +108,11 @@ function buildProps3D() {
 // cat's-eye marble: a swirl under clear glass
 const MARBLE_MAT = () => { if (!MAT.marble) { const t = canvasTex('marble', 256, 128, (c, w, h) => { c.fillStyle = '#2f7fd6'; c.fillRect(0, 0, w, h); for (const [col, y, a] of [['#ffffff', .5, 20], ['#ffcf3f', .42, 12], ['#ff6a4d', .6, 12], ['#bfe6ff', .72, 9]]) { c.strokeStyle = col; c.lineWidth = a; c.beginPath(); for (let x = -10; x <= w + 10; x += 6) c.lineTo(x, h * y + Math.sin(x / w * Math.PI * 4 + y * 9) * 15); c.stroke(); } });
   MAT.marble = withEnv(new T3.MeshPhysicalMaterial({ map: t, roughness: .04, clearcoat: 1, clearcoatRoughness: .02 }), 2); } return MAT.marble; };
-function makeBallMesh(k, r) {
+function makeBallMesh(k, r, look) {
   const o = { k, grp: new T3.Group(), spin: new T3.Group() };
   o.grp.add(o.spin); R.group.add(o.grp);
-  if (k === 'truck') { truckModel(o.spin, o); o.spin.position.y = -r; o.grp.traverse(n => { if (n.isMesh) n.castShadow = n.receiveShadow = true; }); }
+  if (k === 'wheel') (look === 'donut' ? donutModel : wheelModel)(o, r);
+  else if (k === 'truck') { truckModel(o.spin, o); o.spin.position.y = -r; o.grp.traverse(n => { if (n.isMesh) n.castShadow = n.receiveShadow = true; }); }
   else if (k === 'roll') {
     const roll = new T3.Mesh(new T3.CylinderGeometry(r, r, 10, 28, 1, true), new T3.MeshStandardMaterial({ color: lin('#fbfaf6'), roughness: .95, side: T3.DoubleSide }));
     roll.rotation.x = Math.PI / 2; roll.castShadow = true; o.spin.add(roll);
@@ -100,13 +126,14 @@ function makeBallMesh(k, r) {
 }
 // balls: in edit mode the room's props, while playing every ball in the simulation (thrown ones too)
 function syncBalls(list, playing) {
-  for (let i = 0; i < list.length; i++) if (!R.balls[i] || R.balls[i].k !== list[i].k) { if (R.balls[i]) R.group.remove(R.balls[i].grp); R.balls[i] = makeBallMesh(list[i].k, list[i].r); } // (what was a marble last time can be a truck now)
+  for (let i = 0; i < list.length; i++) if (!R.balls[i] || R.balls[i].k !== list[i].k) { if (R.balls[i]) R.group.remove(R.balls[i].grp); R.balls[i] = makeBallMesh(list[i].k, list[i].r, list[i].look); } // (what was a marble last time can be a truck now)
   R.balls.forEach((o, i) => {
     const b = list[i];
     o.grp.visible = !!b; if (!b) { o.last = null; return; }
     const z = playing && b.z != null ? b.z : layerZ(G.W, b.L || 'g', b.x, b.y) + b.r;
     const prev = o.last || [b.x, b.y];
     o.grp.position.set(b.x, z, b.y);
+    if (b.k === 'wheel') { const on = playing && b.v > 0; if (!playing) o.turn = 0; else if (on) o.turn = (o.turn || 0) - Math.hypot(b.x - (o.last || [b.x])[0], b.y - (o.last || [0, b.y])[1]) / b.r * b.dir; o.grp.rotation.y = -b.a; o.spin.rotation.z = o.turn + (playing || b.look ? 0 : G.time * .1); for (const c of o.cabs) c.rotation.z = -o.spin.rotation.z; o.last = [b.x, b.y]; return; }
     const dx = b.x - prev[0], dy = b.y - prev[1], dist = Math.hypot(dx, dy);
     if (b.k === 'truck') { // nose follows the slope or the flight
       o.tilt = (o.tilt || 0) + ((b.pitch || 0) - (o.tilt || 0)) * .25; o.grp.rotation.set(0, -b.a, 0); o.spin.rotation.z = o.tilt; const on = b.drive > 0; for (const w of o.wheels) w.rotation.z -= on ? .5 : dist / 2.1; o.key.rotation.x += on ? .35 : 0; if (on && b.ground && Math.random() < .3) FX.smoke(b.x - Math.cos(b.a) * 9, z - b.r + 1, b.y - Math.sin(b.a) * 9, 1, 8, '#efe8e0', 1); o.last = [b.x, b.y]; return;
@@ -116,7 +143,7 @@ function syncBalls(list, playing) {
     o.last = [b.x, b.y];
   });
   for (const a of R.arrows) {
-    const p = G.props[a.i]; a.obj.visible = !playing && !!p;
+    const p = G.props[a.i]; a.obj.visible = !playing && !!p && !G.fly;
     if (p) { a.obj.position.set(p.x, layerZ(G.W, p.L || 'g', p.x, p.y) + .6, p.y); a.obj.rotation.y = -(p.a || 0); }
   }
 }
@@ -132,7 +159,7 @@ const homeAz = () => {
   const own = (THEME[G.room] || {}).az; if (own) return own; const [x0, y0, x1, y1] = G.W.bounds;
   if (G.house || CW > CH * .8 || x1 - x0 < (y1 - y0) * 1.25) return 0;
   const key = [G.id, CW, CH].join(); // whichever way round shows the room bigger
-  if (TURN.key !== key && R && R.box) { TURN.key = key; const d = [-Math.PI / 2, 0].map(a => { TURN.az = a; return fitPose(roomPoints(), a, CAMV[1].el, 10, clearArea()).dist; }); TURN.az = d[0] < d[1] ? -Math.PI / 2 : 0; }
+  if (TURN.key !== key && R && R.ready) { TURN.key = key; const d = [-Math.PI / 2, 0].map(a => { TURN.az = a; return fitPose(roomPoints(), a, CAMV[1].el, 10, clearArea()).dist; }); TURN.az = d[0] < d[1] ? -Math.PI / 2 : 0; }
   return TURN.az;
 };
 function boxSpot() { // screen-left of the room when there's width to spare, otherwise just in front of it
@@ -153,6 +180,7 @@ function boxLabel(c, w, h, line1, line2) {
   if (line2) { c.font = '500 26px Figtree, system-ui, sans-serif'; c.fillText(line2, w / 2, h * .84, w - 60); }
 }
 function buildPartsBox() {
+  R.ready = true; if (isWide(G.W)) return;
   const grp = new T3.Group(); R.group.add(grp);
   const kraft = mat('#d2a56f', { roughness: .95 }), inside = mat('#b0834f', { roughness: 1 }), edge = mat('#e0b885', { roughness: .95 });
   const { w, d, h } = BOX, t = 1;
@@ -196,7 +224,7 @@ function syncBox() {
   for (let i = 0; i < n; i++) {
     const row = Math.floor(i / B.nx), col = i % B.nx;
     _m.makeTranslation(B.x0 + col * 1.75, 1 + DH / 2, -B.z0 + row * 4.9); B.dm.setMatrixAt(i, _m); // back rows first, so what's left stays in view
-    B.dm.setColorAt(i, PAL_LIN[SAVE.settings.color >= 0 ? SAVE.settings.color : row % PAL.length]);
+    B.dm.setColorAt(i, inks()[SAVE.settings.color >= 0 ? SAVE.settings.color : row % PAL.length]);
   }
   B.dm.count = n; B.dm.instanceMatrix.needsUpdate = true; if (B.dm.instanceColor) B.dm.instanceColor.needsUpdate = true;
   // gadget models, a few of each kind that's left
@@ -237,6 +265,7 @@ function buildGadgetMesh(gd) {
   const S = GADGETS[gd.k], grp = new T3.Group();
   const wd = WOODS && wood('honey', .4), dark = paint({ catapult: '#d9472f', trebuchet: '#2f6fb0', ramp: '#3f8f6a', lift: '#7a4fae', trampoline: '#2a2f38', truck: '#e8402e', cracker: '#d3322b' }[gd.k], .35), metal = chrome();
   const o = { grp, k: gd.k, kind: S.kind };
+  if (gd.lock) { box(grp, S.len + 9, 1, S.wid + 9, 0, .5, 0, paint('#8d959c', .45)); for (const [u, v] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const b = new T3.Mesh(new T3.CylinderGeometry(1.1, 1.1, .9, 6), metal); b.position.set(u * (S.len / 2 + 2.6), 1.4, v * (S.wid / 2 + 2.6)); b.castShadow = true; grp.add(b); } } // bolted to the floor
   const ammoAt = (parent, x, y) => { const m = new T3.Mesh(new T3.SphereGeometry(2.2, 16, 12), MARBLE_MAT()); m.position.set(x, y, 0); parent.add(m); o.ammo = m; };
   if (S.kind === 'launcher') {
     box(grp, S.len, S.base, S.wid, 0, S.base / 2, 0, dark);
@@ -413,24 +442,26 @@ function ensureCap(n) {
   R.group.add(R.dom); R.cap = cap;
 }
 
+const PIN = lin('#ff5a3c'), PIN_OK = lin('#3ddc84');
 const _m = new T3.Matrix4(), _r = new T3.Matrix4(), _c = new T3.Color(), _v = new T3.Vector3();
-const PAL_LIN = PAL.map(lin), SEL_LIN = lin('#ffd36b'), BAD_LIN = lin('#ff2a1a'), PALE_LIN = lin('#e9e2da');
+const PAL_LIN = PAL.map(lin), SEL_LIN = lin('#ffd36b'), BAD_LIN = lin('#ff2a1a'), PALE_LIN = lin('#e9e2da'), TINTS = { marble: ['#f6cabc', '#f7deae', '#ffffff', '#c3e0cb', '#bdd3ee', '#d9c9ee'], stone: ['#e8b8a4', '#ead2a0', '#fbf6ea', '#bcd0ae', '#aebfd0', '#c8b6cc'], concrete: ['#f0b4a4', '#f2d69c', '#ffffff', '#b8d4b4', '#aac4e0', '#ccbcdc'] }; for (const k in TINTS) TINTS[k] = TINTS[k].map(lin); // six quarries for each kind of stone
+const inks = () => TINTS[R.skin] || PAL_LIN;
 function domMatrix(d, out) {
-  const s = d.s || 1, pop = d.born != null && !d.st ? Math.min(1, (performance.now() - d.born) / 170) : 1;
+  const s = d.s || 1, q = d.k || 1, m = d.m || 1, T = DT * q * m, H = DH * q, big = q !== 1 || m !== 1, pop = d.born != null && !d.st ? Math.min(1, (performance.now() - d.born) / 170) : 1;
   if (d.st === 4) {
-    out.makeTranslation(d.fx, d.fz, d.fy); _r.makeRotationY(-d.a); out.multiply(_r); _r.makeRotationZ(-s * d.spin); out.multiply(_r); return out;
+    out.makeTranslation(d.fx, d.fz, d.fy); _r.makeRotationY(-d.a); out.multiply(_r); _r.makeRotationZ(-s * d.spin); out.multiply(_r); return big ? out.scale(_v.set(q * m, q, q)) : out;
   }
   if (d.st === 5) {
-    out.makeTranslation(d.fx, d.lz + DT / 2, d.fy); _r.makeRotationY(-d.a); out.multiply(_r); _r.makeRotationZ(-s * Math.PI / 2); out.multiply(_r); return out;
+    out.makeTranslation(d.fx, d.lz + T / 2, d.fy); _r.makeRotationY(-d.a); out.multiply(_r); _r.makeRotationZ(-s * Math.PI / 2); out.multiply(_r); return big ? out.scale(_v.set(q * m, q, q)) : out;
   }
   const ph = d.st ? d.ph || 0 : 0;
   const base = d.z != null ? d.z : layerZ(G.W, d.L || 'g', d.x, d.y);
-  out.makeTranslation(d.x + Math.cos(d.a) * s * DT / 2, base, d.y + Math.sin(d.a) * s * DT / 2);
+  out.makeTranslation(d.x + Math.cos(d.a) * s * T / 2, base, d.y + Math.sin(d.a) * s * T / 2);
   _r.makeRotationY(-d.a); out.multiply(_r);
   if (ph) { _r.makeRotationZ(-s * ph); out.multiply(_r); }
   if (pop < 1) { const k = 1 + .32 * Math.sin(pop * Math.PI) - (1 - pop) * .6; out.scale(_v.set(1, k, 1)); }
-  _r.makeTranslation(-s * DT / 2, DH / 2, 0); out.multiply(_r);
-  return out;
+  _r.makeTranslation(-s * T / 2, H / 2, 0); out.multiply(_r);
+  return big ? out.scale(_v.set(q * m, q, q)) : out;
 }
 function syncDominoes(doms, sel, bad, loose) {
   ensureCap(doms.length);
@@ -438,7 +469,7 @@ function syncDominoes(doms, sel, bad, loose) {
   for (let i = 0; i < doms.length; i++) {
     M.setMatrixAt(i, domMatrix(doms[i], _m));
     const isSel = sel && sel.has(i);
-    _c.copy(PAL_LIN[(doms[i].c || 0) % PAL.length]);
+    _c.copy(inks()[(doms[i].c || 0) % PAL.length]);
     if (loose && loose[i] && !isSel) _c.lerp(PALE_LIN, .62);
     if (isSel) _c.lerp(bad ? BAD_LIN : SEL_LIN, bad ? .8 : .55);
     M.setColorAt(i, _c);
@@ -448,14 +479,14 @@ function syncDominoes(doms, sel, bad, loose) {
 }
 
 // ---------- camera ----------
-const COACHED = { playroom: 1, bedroom: 1 };
+const COACHED = { playroom: 1, bedroom: 1, breakout: 1, terrace: 1 };
 const CAMV = [{ name: 'Overhead', el: 1.36 }, { name: 'Angled', el: 0.86 }, { name: 'Low', el: 0.42 }];
 const cam = { tx: 0, ty: 0, tz: 0, dist: 600, az: 0, el: 0.86, view: 1, minD: 60, maxD: 3000 };
 function applyCamera() {
   const ce = Math.cos(cam.el);
   camera.position.set(cam.tx + cam.dist * Math.sin(cam.az) * ce, cam.ty + cam.dist * Math.sin(cam.el), cam.tz + cam.dist * Math.cos(cam.az) * ce);
   camera.lookAt(cam.tx, cam.ty, cam.tz);
-  if (G && G.shake > 0) { const q = G.shake * G.shake * 1.7; camera.position.x += Math.sin(G.time * 71) * q; camera.position.y += Math.sin(G.time * 93) * q; }
+  if (G && G.shake > 0) { const w = G.W.wide, q = G.shake * G.shake * (w ? cam.dist * .0085 : 1.7), f = w ? .55 : 1; camera.position.x += Math.sin(G.time * 71 * f) * q; camera.position.y += Math.sin(G.time * 93 * f) * q; if (w) camera.rotateZ(Math.sin(G.time * 29) * G.shake * G.shake * .006); }
   camera.updateMatrixWorld();
 }
 // the clear part of the screen, between the bars: [left, right, bottom, top] in -1..1
@@ -472,7 +503,7 @@ function clearArea() {
 }
 // Pull back just far enough that every point fits in the clear part of the screen
 function fitPose(pts, az, el, ty, area) {
-  const tv = Math.tan(camera.fov * Math.PI / 360), th = tv * camera.aspect, sa = Math.sin(az), ca = Math.cos(az), se = Math.sin(el), ce = Math.cos(el), [xl, xr, yb, yt] = area;
+  const tv = Math.tan(FOV0 * Math.PI / 360), th = tv * camera.aspect, sa = Math.sin(az), ca = Math.cos(az), se = Math.sin(el), ce = Math.cos(el), [xl, xr, yb, yt] = area;
   let tx = pts.reduce((s, p) => s + p[0], 0) / pts.length, tz = pts.reduce((s, p) => s + p[2], 0) / pts.length, dist = 600;
   for (let k = 0; k < 30; k++) {
     let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
@@ -488,12 +519,14 @@ function roomPoints() {
   if (side) for (const x of [x0, x1]) for (const y of [y0, y1]) P.push([x, 0, y], [x, Math.sin(az) < 0 === (x === x1) ? TALL_IN * .8 : 44, y]);
   else
   for (const x of [x0, x1]) { P.push([x, floorAt(G.W, (x0 + x1) / 2, front + (front > back ? -9 : 9)), front], [x, G.house ? 100 : TALL_IN * .8, back], [x, 0, back], [x, G.W.stairs.length || G.house ? 30 : 44, front]); }
-  if (!G.house) for (const t of G.W.targets) P.push([t.x, t.z1 + 7 + 26 * Math.max(330 / CH, 300 / CW), t.y]); // the tall ones, with room for their names
+  if (G.W.wide) { // the board and whatever stands on it
+    P.length = 0; for (const x of [x0, x1]) for (const y of [y0, y1]) P.push([x, 0, y]); for (const b of G.W.blocks) P.push([b.cx, b.z1 + (b.job && !b.quiet ? 26 : 8), b.cy]); for (const f of G.W.fixed) P.push([f.x, Math.min(150, f.z + f.H + (f.job && !f.quiet ? 26 : 8)), f.y]);
+  } else if (!G.house) for (const t of G.W.targets) P.push([t.x, t.z1 + 7 + 26 * Math.max(330 / CH, 300 / CW), t.y]); // the tall ones, with room for their names
   if (R.box) { const [bx, by] = boxSpot(), w = (BOX.w / 2 + 12) * boxK(), d = (BOX.d / 2 + 14) * boxK(); for (const sx of [-1, 1]) for (const sy of [-1, 1]) P.push([bx + sx * w, -5, by + sy * d]); }
   return P;
 }
 function fitCamera(keepAngles) {
-  if (!keepAngles) { cam.az = homeAz(); cam.view = 1; cam.el = G.house ? .92 : CAMV[1].el; }
+  if (!keepAngles) { cam.az = homeAz(); cam.view = 1; cam.el = G.house ? .92 : G.W.wide ? .76 : CAMV[1].el; }
   const p = fitPose(roomPoints(), cam.az, cam.el, G.W.stairs.length && !G.house ? 30 : 10, clearArea());
   Object.assign(cam, p); cam.minD = 50; cam.maxD = cam.dist * 2;
   G.home = p; applyCamera();
@@ -502,28 +535,63 @@ function fitCamera(keepAngles) {
 const _o = new THREE.Vector3(), _d = new THREE.Vector3();
 function hidden3(pose) { const ce = Math.cos(pose.el); _o.set(pose.tx + pose.dist * Math.sin(pose.az) * ce, pose.ty + pose.dist * Math.sin(pose.el), pose.tz + pose.dist * Math.cos(pose.az) * ce); _d.set(pose.tx, pose.ty, pose.tz).sub(_o); const L = _d.length(); raycaster.set(_o, _d.normalize()); raycaster.far = L - 14; const h = raycaster.intersectObject(R.furn, true).length > 0; raycaster.far = Infinity; return h; }
 function clearView(p) { for (const [da, el] of [[0, p.el], [-.55, p.el], [.45, p.el], [0, p.el + .25], [-.9, p.el + .1], [.8, p.el + .1], [0, 1.05]]) { const q = { ...p, az: p.az + da, el }; if (!hidden3(q)) return q; } return { ...p, el: 1.2 }; }
+// Out of doors: a camera at street level, to one side of something that's about to be hit. dir is which way it will fall.
+function streetPose(x, y, H, dir, o = {}) {
+  const W = G.W, tall = camera.aspect < 1 ? 1.5 : 1, out = []; const blocked = (q, tx, tz) => { const ce = Math.cos(q.el), cx = q.tx + q.dist * Math.sin(q.az) * ce, cz = q.tz + q.dist * Math.cos(q.az) * ce, cy = q.ty + q.dist * Math.sin(q.el); let n = 0; for (const b of W.blocks) { if (b === o.of || Math.abs(b.cx - x) < b.w / 2 + 2 && Math.abs(b.cy - y) < b.h / 2 + 2) { if (Math.abs(cx - b.cx) < b.w / 2 + 6 && Math.abs(cz - b.cy) < b.h / 2 + 6 && cy < b.top + 6) n += 3; continue; } for (let k = 0; k <= 10; k++) { const t = k / 10, px = cx + (tx - cx) * t, pz = cz + (tz - cz) * t, py = cy + (q.ty - cy) * t; if (Math.abs(px - b.cx) < b.w / 2 + 3 && Math.abs(pz - b.cy) < b.h / 2 + 3 && py < b.top + 2) { n += k < 2 ? 2 : 1; break; } } } for (const f of W.furniture) if (!f.r && f.z > 14 && Math.max(f.x - cx, cx - f.x - f.w, 0) + Math.max(f.y - cz, cz - f.y - f.h, 0) < 90) n += .4; for (const f of W.furniture) for (let k = 0; k <= 8; k++) { const t = k / 9, px = cx + (tx - cx) * t, pz = cz + (tz - cz) * t; if (cy + (q.ty * .2 - cy) * t < f.z && (f.r ? Math.hypot(px - f.cx, pz - f.cy) < f.r + 4 : px > f.x - 2 && px < f.x + f.w + 2 && pz > f.y - 2 && pz < f.y + f.h + 2)) { n += k < 2 ? 3 : 1; break; } }
+    for (const f of W.fixed) { if (o.not === f.id || Math.hypot(f.x - x, f.y - y) < Math.max(f.W, f.T) * .6) continue; const P = domPoly(f); for (let k = 0; k <= 16; k++) { const t = k / 18, px = cx + (tx - cx) * t, pz = cz + (tz - cz) * t; if (cy + (q.ty - cy) * t < f.H && pointInPoly(px, pz, P)) { n += f.W > 60 ? 4 : k < 3 ? 2 : .6; break; } } } return n; };
+  const a0 = o.az0 == null ? cam.az : o.az0, fa = Math.atan2(dir[1], dir[0]); for (const side of [1, -1]) for (const turn of [.0, .35, -.35, .7]) for (const far of [1, 1.35]) { const phi = fa + side * (Math.PI / 2 - turn), az = Math.PI / 2 - phi, off = Math.abs(Math.atan2(Math.sin(az - a0), Math.cos(az - a0))); const q = { tx: x, ty: H * (o.up || .42), tz: y, dist: (38 + H * 2.15) * tall * far * (o.far || 1), az: a0 + Math.atan2(Math.sin(az - a0), Math.cos(az - a0)), el: o.el || .17 }; out.push({ q, bad: blocked(q, x, y) * 3 + Math.max(0, off - 1.5) * 4 + off * .5 + Math.abs(turn) * .4 + (far > 1 ? .2 : 0) }); }
+  const best = out.sort((a, b) => a.bad - b.bad)[0]; return o.must && best.bad > 5 ? null : best.q;
+}
+// The run has already been played through once in silence, so the camera can be standing in the right place before anything happens there.
+function planShots(S0) {
+  const L = [], W = G.W, goal = S0.hits.length === W.targets.length && !S0.oops ? S0.hits[S0.hits.length - 1].t : -1, dirOf = d => d ? [Math.cos(d.a) * d.s, Math.sin(d.a) * d.s] : [1, 0];
+  for (const e of S0.events) {
+    if (e.type === 'crush') { const b = e.b, d = e.i >= 0 ? S0.d[e.i] : null, H = Math.max(b.top, d ? Math.min(d.H * .85, 130) : 0, Math.max(b.w, b.h) * .5), mid = d ? Math.min(.5, 12 / Math.max(12, Math.hypot(b.cx - d.x, b.cy - d.y)) + .22) : 0; L.push({ t: e.t, b, x: b.cx + (d ? (d.x - b.cx) * mid : 0), y: b.cy + (d ? (d.y - b.cy) * mid : 0), H, dir: [e.dx, e.dy], w: b.top * Math.sqrt(b.w * b.h) * (b.job ? 1.6 : .7) * (b.boom ? 3 : 1) * (Math.abs(e.t - goal) < .05 ? 5 : 1) }); }
+    else if (e.type === 'giant') { const d = S0.d[e.i], f = e.f, c = dirOf(d); L.push({ t: e.t + .5 * Math.sqrt(f.H / 8) * .5, x: f.x + c[0] * f.H * .3, y: f.y + c[1] * f.H * .3, not: f.id, H: f.H, dir: c, w: f.H * f.H * (f.job ? 1 : .8) * (S0.hitSet.has(f.id) && Math.abs(S0.hits.find(h => h.id === f.id).t - goal) < .05 ? 4 : 1), long: 1 }); }
+    else if (e.type === 'wheel') L.push({ t: e.t, x: e.r.x + Math.cos(e.r.a) * e.r.dir * 20, y: e.r.y + Math.sin(e.r.a) * e.r.dir * 20, H: e.r.r * 2, dir: [Math.cos(e.r.a) * e.r.dir, Math.sin(e.r.a) * e.r.dir], w: 4000, long: 1 }); else if (e.type === 'splash' && e.sea) L.push({ t: e.t, x: e.x, y: e.y, H: 50, dir: dirOf(S0.d[e.i]), w: 1500 });
+  }
+  L.sort((a, b) => b.w - a.w); const got = []; for (const q of L) { const H = q.H, p = paceOf(H), pre = (q.long ? .9 : 1.15) * p, post = (q.long ? 1.9 : 1.25) * p; if (got.length > 4 || q.w < 260) break; if (got.some(g => q.t - pre < g.t1 + .9 * p && q.t + post > g.t0 - .9 * p)) continue;
+    if (H > 200) { // the last one: first from the far end of town, looking up at it, and then from the air
+      const land = S0.events.find(e => e.type === 'crush' && e.t > q.t - 1), t = land ? land.t : q.t; got.push({ t, t0: t - 3.6 * p, t1: t - .5 * p, pose: { tx: 133, ty: 58, tz: 210, dist: 170, az: cam.az + .16, el: .045, k: 9 }, H, cut: 1 }, { t, t0: t - .5 * p, t1: t + 2.6 * p, pose: { tx: 132, ty: 16, tz: 200, dist: 520 * (camera.aspect < 1 ? 1.5 : 1), az: cam.az - .8, el: .2, k: 9 }, H, cut: 1 }); continue; }
+    const pose = streetPose(q.x, q.y, H, q.dir, { az0: got.length ? got[got.length - 1].pose.az : G.room === 'breakout' ? -.4 : cam.az, not: q.not, of: q.b, must: 1 }); if (!pose) continue; got.push({ t: q.t, b: q.b, t0: q.t - pre, t1: q.t + post, pose: { ...pose, k: 5.5 }, H }); }
+  return got.sort((a, b) => a.t0 - b.t0);
+}
+const LOOK = { breakout: { tx: 168, ty: 24, tz: 86, dist: 132, az: -1.32, el: .13 }, last: { tx: 138, ty: 74, tz: 130, dist: 250, az: -.34, el: .09 } };
+// The first look at a place is from the pavement, where the buildings are the size they are. Then up, and there's the board.
+function flyIn() {
+  if (!G.W.wide || REDUCE || SAVE.settings.follow === false) return; const B = [...G.W.blocks.filter(b => b.job), ...G.W.blocks, ...G.W.fixed.map(f => ({ cx: f.x, cy: f.y, top: f.H }))], b = B.sort((a, c) => (c.job ? 1 : 0) - (a.job ? 1 : 0) || c.top - a.top)[0]; if (!b) return;
+  const H = Math.max(24, Math.min(90, b.top || b.H)), p = streetPose(b.cx, b.cy, H, [1, 0], { az0: cam.az - .5, el: .1, up: .5, far: Math.max(1.05, (b.w ? Math.max(b.w, b.h) : 0) / H * .78) }); p.dist = Math.min(p.dist, 230); if (LOOK[G.room]) Object.assign(p, LOOK[G.room]); G.fly = { t: 0, T: 3.1, from: p, to: { ...G.home } }; $('labels').classList.add('away'); stepFly(0);
+}
+function stepFly(dt) {
+  const F = G.fly; F.t += dt; const u = Math.min(1, Math.max(0, (F.t - .55) / (F.T - .55))), e = u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2, a = F.from, b = F.to, L = (k, q = e) => a[k] + (b[k] - a[k]) * q; cam.tx = L('tx'); cam.ty = L('ty'); cam.tz = L('tz'); cam.el = L('el'); cam.dist = Math.exp(Math.log(a.dist) + (Math.log(b.dist) - Math.log(a.dist)) * e); cam.az = a.az + (1 - e) * Math.min(.55, F.t) * .12 + Math.atan2(Math.sin(b.az - a.az), Math.cos(b.az - a.az)) * e; lens(FOV0 + 16 * (1 - e), 1); applyCamera(); if (u >= 1) endFly();
+}
+function endFly() { if (!G || !G.fly) return; const b = G.fly.to; G.fly = null; lens(FOV0, 1); Object.assign(cam, { tx: b.tx, ty: b.ty, tz: b.tz, dist: b.dist, az: b.az, el: b.el }); applyCamera(); $('labels').classList.remove('away'); }
+function lens(f, k) { const v = camera.fov + (f - camera.fov) * k; if (Math.abs(v - camera.fov) < .005) return; camera.fov = v; camera.updateProjectionMatrix(); }
 // The director: rides along with whatever is falling, flying or rolling
 function direct(dt) {
   const D = G.dir; if (!D || D.user || !SAVE.settings.follow) return;
-  D.t += dt; let goal, k = 2.7;
-  if (D.focus && D.t < D.focus.until) goal = { ...D.focus.pose };
+  D.t += dt; let goal, k = 2.7; const shot = D.shots && G.mode === 'run' && G.sim && D.shots.find(q => G.sim.t >= q.t0 && G.sim.t < q.t1);
+  if (shot) { goal = { ...shot.pose, az: shot.pose.az + Math.sin(D.t * .5) * .05 }; D.pos = null; if (!shot.on) { shot.on = true; D.vx = D.vz = 0; if (shot.cut) { Object.assign(cam, { tx: goal.tx, ty: goal.ty, tz: goal.tz, dist: goal.dist, az: goal.az, el: goal.el }); lens(FOV0 + 16, 1); } } }
+  else if (D.focus && D.t < D.focus.until) goal = { ...D.focus.pose };
   else if (D.out) goal = D.out;
   else {
-    let x = 0, y = 0, z = 0, w = 0; const pts = [];
+    let x = 0, y = 0, z = 0, w = 0, tallest = D.tall || 0; const pts = [];
     if (G.sim) {
-      for (const d of G.sim.d) if (d.st === 1 || d.st === 4) pts.push([d.fx != null ? d.fx : d.x, d.st === 4 ? d.fz : d.z, d.fx != null ? d.fy : d.y, 1]);
-      for (const b of G.sim.rollers) if (b.moving && Math.hypot(b.vx, b.vy) + Math.abs(b.vz) > 25) pts.push([b.x, b.z, b.y, b.thrown ? 4 : 1.5]);
+      for (const d of G.sim.d) if (d.st === 1 || d.st === 4) { tallest = Math.max(tallest, d.H); pts.push([d.fx != null ? d.fx : d.x, d.st === 4 ? d.fz : d.z, d.fx != null ? d.fy : d.y, 1]); }
+      for (const b of G.sim.rollers) if (b.moving && Math.hypot(b.vx, b.vy) + Math.abs(b.vz) > 25) { pts.push([b.x, b.z, b.y, b.thrown ? 4 : 1.5]); if (b.k === 'wheel') tallest = Math.max(tallest, b.r * 2); }
     }
     if (!pts.length) { if (!D.pos) return; pts.push([...D.pos, 1]); }
     for (const p of pts) { x += p[0] * p[3]; y += p[1] * p[3]; z += p[2] * p[3]; w += p[3]; } x /= w; y /= w; z /= w;
     let spread = 0; for (const p of pts) spread = Math.max(spread, Math.hypot(p[0] - x, p[2] - z));
     if (D.pos) { const v = Math.min(1, dt * 3); D.vx += ((x - D.pos[0]) / Math.max(dt, .001) - D.vx) * v * .5; D.vz += ((z - D.pos[2]) / Math.max(dt, .001) - D.vz) * v * .5; }
     D.pos = [x, y, z]; const lead = .3, tall = camera.aspect < 1 ? 1.45 : 1.05, cl = v => Math.max(-45, Math.min(45, v * lead));
-    goal = { tx: x + cl(D.vx), ty: y + 4, tz: z + cl(D.vz), dist: Math.min(G.home.dist, (150 + spread * 2.7) * tall), az: D.az0 + Math.sin(D.t * .38) * .4, el: .62 };
+    D.tall = tallest = Math.max(8, tallest - dt * 14); // stand back from the big ones
+    const wd = G.W.wide, [bx0, by0, bx1, by1] = G.W.bounds, in2 = (v, a, b) => G.town ? Math.max(a, Math.min(b, v)) : v; // whatever rolls off the board, the board is the star
+    goal = { tx: in2(x + cl(D.vx), bx0 + 20, bx1 - 20), ty: Math.max(G.town ? 4 : -99, y + 4 + (tallest - 8) * .22), tz: in2(z + cl(D.vz), by0 + 20, by1 - 20), dist: Math.min(G.home.dist, (wd ? 92 + spread * 2.3 + (tallest - 8) * 2.9 : 150 + spread * 2.7 + (tallest - 8) * 3.5) * tall), az: D.az0 + Math.sin(D.t * .38) * .4, el: wd ? .44 : .62 };
     if ((D.look = (D.look || 0) - dt) <= 0) { D.look = .25; D.up = hidden3(goal) ? hidden3({ ...goal, el: .92 }) ? .6 : .32 : 0; }
     goal.el += D.up || 0;
   }
-  if (goal.k) k = goal.k;
+  if (goal.k) k = goal.k; if (G.W.wide) lens(FOV0 + (D.out ? 0 : shot ? 16 : 10), 1 - Math.exp(-dt * 2.4));
   const a = 1 - Math.exp(-dt * k), b = 1 - Math.exp(-dt * k * .7);
   cam.tx += (goal.tx - cam.tx) * a; cam.ty += (goal.ty - cam.ty) * a; cam.tz += (goal.tz - cam.tz) * a; cam.dist += (goal.dist - cam.dist) * b; cam.az += Math.atan2(Math.sin(goal.az - cam.az), Math.cos(goal.az - cam.az)) * b; cam.el += (goal.el - cam.el) * b;
   applyCamera();
@@ -591,7 +659,7 @@ function floorPoint(sx, sy) {
   for (const h of hits) {
     const L = h.object.userData.layer;
     if (!L) return null; // furniture side or a surface you can't build on
-    if (L !== 'g' || (h.face && h.face.normal.y > 0.5)) return [h.point.x, h.point.z, h.point.y, L];
+    if (L !== 'g' || h.object.userData.flat || (h.face && h.face.normal.y > 0.5)) return [h.point.x, h.point.z, h.point.y, L];
   }
   return null;
 }
@@ -610,6 +678,7 @@ function wipe(color, mid) { // a circle of the next room's colour closes over th
   setTimeout(() => { mid(); requestAnimationFrame(() => requestAnimationFrame(() => { w.classList.remove('shut'); w.classList.add('open'); setTimeout(() => w.classList.remove('open'), 450); })); }, 330);
 }
 function goRoom(id) { const t = THEME[roomOf(id)] || THEME.house; Sfx.s('click', .3); wipe(t.bg, () => openRoom(id)); }
+const SEEN = {}; // places you've already had the first look at
 function openRoom(id, lesson) {
   stopLesson(); unstash(); if (lesson) stash(id);
   const house = isHouse(id) && id, room = roomOf(id), sandbox = house || room !== id; // sandbox: no goal, plenty of parts
@@ -618,8 +687,9 @@ function openRoom(id, lesson) {
   if (sandbox) { W.toolbox = { ...SANDBOX_TOOLBOX }; W.ordered = false; }
   const savedProps = sandbox && SAVE.layouts[id + ':props'];
   const props = W.props.map((p, i) => savedProps && savedProps[i] ? { ...p, x: savedProps[i][0], y: savedProps[i][1], a: savedProps[i][2], L: savedProps[i][3] === 'g' || W.tops[savedProps[i][3]] ? savedProps[i][3] : p.L } : { ...p });
-  const layout = unpackLayout(SAVE.layouts[id]);
-  const gadgets = unpackGad(SAVE.layouts[id + ':gad']);
+  const layout = heavy(unpackLayout(SAVE.layouts[id]), W.skin);
+  const bolts = sandbox ? [] : boltedGadgets(W), aims = SAVE.layouts[id + ':aim'] || []; bolts.forEach((g, i) => { if (aims[i]) { g.aim = aims[i].slice(); faceAim(g); } });
+  const gadgets = bolts.concat(unpackGad(SAVE.layouts[id + ':gad']).filter((g, i, all) => all.slice(0, i).filter(o => o.k === g.k).length < (W.toolbox[g.k] || 0)));
   for (const g of gadgets) if (GADGETS[g.k].kind === 'launcher') {
     if (!g.aim) g.aim = [g.x + Math.cos(g.a) * 100, g.y + Math.sin(g.a) * 100, null];
     if (g.aim[2] == null) { const t = W.targets.find(t => Math.hypot(t.x - g.aim[0], t.y - g.aim[1]) < 4); g.aim = t ? snapAim(W, t.x, t.y, t.mounted ? t.z0 : t.base).aim : [g.aim[0], g.aim[1], layerZ(W, layerAt(W, g.aim[0], g.aim[1]), g.aim[0], g.aim[1])]; }
@@ -630,34 +700,46 @@ function openRoom(id, lesson) {
     undo: [], tool: 'build', mode: 'edit', sim: null,
     sel: new Set(), selProp: -1,
     nextG: layout.reduce((m, d) => Math.max(m, d.g || 0), 0) + 1,
-    lastHits: null, spills: 0, time: 0, chk: null, miss: null, hint: 0, touched: false, warp: 1, home: { dist: 600 },
+    lastHits: null, spills: 0, time: 0, chk: null, miss: null, hint: 0, touched: false, warp: 1, home: { dist: 600 }, town: TOWN.has(room), cash: TOWN.has(room),
   };
   $('menu').hidden = true; $('game').hidden = false; $('app').dataset.room = room;
   $('t1').textContent = house ? 'Whole house' : L.name;
   $('t2').textContent = house ? 'No goal, no limit, every door open.' : sandbox ? 'Freestyle, no limits.' : L.goal;
   resize();
-  buildRoom3D(W, room); buildProps3D(); buildLabels(); buildPartsBox();
+  settleExtras(W, layout, gadgets); buildRoom3D(W, room); buildProps3D(); buildLabels(); buildPartsBox();
   TURN.key = ''; placeBox();
   $('hintBtn').hidden = !HINTS[id]; $('resultCard').hidden = true; $('missBar').hidden = true; $('hintBox').hidden = true; $('colorPop').hidden = true;
   $('resNote').hidden = true; lesson = lesson || lessonFor(id); if (lesson) beginLesson(lesson);
   setTool('build'); updateHud(); hideAllBars(); buildTray();
-  fitCamera(false); for (const s of R.sides) s.h = null; updateWalls(1);
+  fitCamera(false); for (const s of R.sides) s.h = null; updateWalls(1); FOLK.aside(layout, gadgets); if (!lesson && W.wide && !SEEN[room]) { SEEN[room] = 1; flyIn(); } else $('labels').classList.remove('away');
   scheduleCheck(0);
   Music.setMood('build');
   if (sandbox && !SAVE.settings.marbleTip) { SAVE.settings.marbleTip = 1; setTimeout(() => { if (G && G.id === id && G.mode === 'edit') toast('Tap the marble to start your chain somewhere else.'); }, 900); }
 }
 function buildLabels() {
-  const host = $('labels'); host.innerHTML = '';
-  for (const o of R.targets) { const el = document.createElement('div'); el.className = 'tlabel'; host.append(el); o.label = el; }
+  const host = $('labels'); host.innerHTML = ''; R.notes = [];
+  const add = cls => { const el = document.createElement('div'); el.className = 'tlabel ' + (cls || ''); host.append(el); return el; };
+  for (const o of R.targets) { if (o.t.quiet) continue; o.label = add(); }
+  if (!G.sandbox) for (const b of [...G.W.blocks, ...G.W.fixed]) if (b.keep) { const el = add('keep'); el.textContent = b.label; R.notes.push({ el, x: b.cx != null ? b.cx : b.x, y: b.cy != null ? b.cy : b.y, z: b.z1 != null ? b.z1 : b.z + b.H }); }
+  R.tag = add('size'); R.tag.hidden = true;
 }
-function closeRoom() {
-  if (G) { saveLayout(); MENU.house = houseOf(G.id); }
+// what a label says: the thing's name, and in the big worlds how tall a domino has to be to flatten it
+const targetText = o => (o.order ? o.order + '. ' : '') + o.t.label + (o.t.virtual && G.W.unit > 1 || (o.t.virtual && G.W.grow) ? ` <i>${fmtSize(o.t.need * G.W.unit, true)}</i>` : '');
+// the newest domino's size, riding along above it while you draw
+function sizeTag() {
+  const el = R.tag, d = gesture && gesture.type === 'stroke' && (G.W.unit > 1 || G.W.grow) && gesture.stroke.placed.length ? G.layout[gesture.stroke.placed[gesture.stroke.placed.length - 1]] : null; if (!el) return;
+  if (d) { G.tagD = d; G.tagT = .9; } else if (G.tagT > 0) G.tagT -= 1 / 60; const t = G.tagT > 0 && G.tagD; el.hidden = !t || G.mode !== 'edit'; if (el.hidden) return;
+  const H = hOf(t), [sx, sy] = toScreen(t.x, layerZ(G.W, t.L, t.x, t.y) + H + 3, t.y), txt = fmtSize(H * G.W.unit, false); if (el.textContent !== txt) el.textContent = txt;
+  el.style.opacity = Math.min(1, G.tagT * 3); el.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -100%)`;
+}
+function closeRoom(home) {
+  if (G) { saveLayout(); MENU.house = home === true ? 'house' : houseOf(G.id); }
   wipe(THEME[MENU.house].bg, () => { G = null; Sfx.rolling(0); $('game').hidden = true; $('menu').hidden = false; $('labels').innerHTML = ''; Music.setMood('menu'); openMenu(); });
 }
 function saveLayout() {
   if (!G) return;
   SAVE.layouts[G.id] = packLayout(G.layout);
-  SAVE.layouts[G.id + ':gad'] = packGad(G.gadgets);
+  SAVE.layouts[G.id + ':gad'] = packGad(G.gadgets); if (G.W.bolted.length && !G.sandbox) SAVE.layouts[G.id + ':aim'] = G.gadgets.filter(g => g.lock).map(g => g.aim.map(r1));
   if (G.sandbox) SAVE.layouts[G.id + ':props'] = G.props.map(p => [p.x, p.y, p.a, p.L || 'g']);
   persist();
 }
@@ -670,18 +752,18 @@ function undo() {
   const u = G.undo.pop(); G.layout = u.layout; G.props = u.props; G.gadgets = u.gadgets;
   G.sel.clear(); G.selProp = -1; G.selGad = -1; Sfx.s('click', .25, .9); changed();
 }
-function changed() { G.lastHits = null; G.gadVer++; G.touched = true; setMiss(null); updateHud(); updateSelBar(); buildTray(); saveLayout(); scheduleCheck(140); }
-function gadLeft(k) { return (G.W.toolbox[k] || 0) - G.gadgets.filter(g => g.k === k).length; }
+function changed() { G.lastHits = null; settleExtras(G.W, G.layout, G.gadgets); WRECK.aside(); FOLK.aside(G.layout, G.gadgets); G.gadVer++; G.touched = true; setMiss(null); updateHud(); updateSelBar(); buildTray(); saveLayout(); scheduleCheck(140); }
+function gadLeft(k) { return (G.W.toolbox[k] || 0) - G.gadgets.filter(g => g.k === k && !g.lock).length; }
 
 // ---------- the silent check: what's linked, and where falling dominoes will land ----------
 let chkTimer = 0;
 function scheduleCheck(ms) {
-  clearTimeout(chkTimer);
+  clearTimeout(chkTimer); if (G) G.pre = null;
   chkTimer = setTimeout(() => {
     if (!G || G.mode !== 'edit' || (gesture && gesture.type === 'stroke')) return;
     if (G.layout.length > 700) { G.chk = null; updateHud(); return; }
-    const s = dryRun(G.W, G.layout, G.props, G.gadgets);
-    G.chk = { loose: s.d.map(d => d.st === 0), n: s.d.filter(d => d.st === 0).length, win: !G.sandbox && s.hits.length === G.W.targets.length && !orderProblem(s.hits), hits: s.hits.length, land: s.d.map((d, i) => d.st === 5 ? [d.fx, d.lz, d.fy, i] : null).filter(Boolean), fired: s.gad.filter(g => g.fired >= 0).length };
+    const s = dryRun(G.W, G.layout, G.props, G.gadgets, STEP); G.pre = G.W.wide ? s : null; // kept for the camera and the crowd, who need to know what's coming
+    G.chk = { loose: s.mine.map(d => d.st === 0), n: s.mine.filter(d => d.st === 0).length, win: !G.sandbox && !s.oops && s.hits.length === G.W.targets.length && !orderProblem(s.hits), oops: s.oops && s.oops.id, will: new Set(s.hitSet), hits: s.hits.length, land: s.mine.map((d, i) => d.st === 5 ? [d.fx, d.lz, d.fy, i] : null).filter(Boolean), fired: s.gad.filter(g => g.fired >= 0).length };
     drawMarks(); updateHud();
   }, ms);
 }
@@ -756,9 +838,9 @@ function updateHud() {
   lk.hidden = !n || !G.chk || !SAVE.settings.loose; lk.textContent = loose ? `${loose} not linked` : 'all linked'; lk.classList.toggle('bad', !!loose);
   if (!G.sandbox) {
     const m = marksOf(G.id); $('goals').innerHTML = '';
-    [[m.job, 'Finish the job'], [m.all, 'Every domino falls'], [m.bonus, TRICKS[G.L.bonus].name]].forEach(([on, txt]) => { const s = document.createElement('span'); s.className = on ? 'on' : ''; s.innerHTML = '<b></b>'; s.append(txt); $('goals').append(s); });
+    [[m.job, 'Finish the job'], [m.all, `Topple ${G.L.chain} in one run`], [m.bonus, TRICKS[G.L.bonus].name]].forEach(([on, txt]) => { const s = document.createElement('span'); s.className = on ? 'on' : ''; s.innerHTML = '<b></b>'; s.append(txt); $('goals').append(s); });
   }
-  $('goals').hidden = G.sandbox;
+  $('goals').hidden = G.sandbox; { const g = G.W.grow, b = $('growBtn'); b.hidden = !g; $('colorBtn').hidden = !!g; if (g) { b.setAttribute('aria-pressed', String(g.on)); b.lastElementChild.textContent = g.on ? 'Growing' : 'Same size'; b.disabled = G.mode !== 'edit'; } }
   const busy = G.mode !== 'edit';
   $('dock').classList.toggle('busy', busy); document.querySelectorAll('.tool, .part').forEach(b => { if (busy) b.disabled = true; else if (b.classList.contains('tool')) b.disabled = false; else b.disabled = gadLeft(b.dataset.k) <= 0; });
   $('clearBtn').disabled = RUNNING.includes(G.mode) || nothingOut();
@@ -772,7 +854,9 @@ function coach() {
   if (G && G.mode === 'edit' && !marksOf(G.id).job && G.chk) {
     const n = G.layout.length, g = G.gadgets[0];
     if (G.id === 'playroom') t = !n ? 'Drag from the marble to the block tower to lay a line.' : G.chk.win ? 'It reaches. Press Topple!' : G.chk.n ? 'Pale dominoes won\'t fall. Start on the last linked one and drag to close the gap.' : 'Carry on: start on the last domino and drag to the tower.';
-    else if (G.id === 'bedroom') t = !g ? 'The bell is too high for a line. Drag the catapult into the room.' : g.k === 'catapult' && !lockedTarget(g) && !G.gadgets.some(o => o.k === 'trampoline') ? 'Drag the ring onto the bell to aim.' : G.chk.win ? 'That will do it. Press Topple!' : !n ? 'Now lay a line from the marble into the catapult.' : 'Keep going until the line runs into the catapult.';
+    else if (G.id === 'bedroom') t = g && !lockedTarget(g) && !G.gadgets.some(o => o.k === 'trampoline') ? 'Drag the ring onto the bell to aim.' : G.chk.win ? 'That will do it. Press Topple!' : !n ? 'The bell is too high for a line, but not for that catapult. Lay a line from the marble into it.' : G.chk.n ? 'Pale dominoes won\'t fall. Start on the last linked one and drag to close the gap.' : 'Keep going until the line runs into the catapult.';
+    else if (G.id === 'breakout') t = !n ? 'Drag from the marble to the wall. Watch the size of each domino.' : G.chk.win ? 'That\'s big enough. Press Topple!' : G.chk.n ? 'Pale dominoes won\'t fall. Start on the last linked one and carry on.' : 'Carry on to the wall. It takes a domino 30 cm tall.';
+    else if (G.id === 'terrace') t = !n ? 'Draw straight up from the marble, through all the houses.' : G.chk.win ? 'That\'s all ten. Press Topple!' : G.chk.n ? 'Pale slabs won\'t fall. Start on the last linked one and carry on.' : 'Now round the corner. Markers turn green on the houses you\'ll hit.';
   }
   if (LESSON.on) t = '';
   const c = $('coach'); if (c.textContent !== t) c.textContent = t; c.hidden = !t || !$('selBar').hidden;
@@ -800,7 +884,7 @@ function updateSelBar() {
     const g = G.gadgets[G.selGad];
     if (isLauncher(g)) { const st = aimStatus(g); $('selTxt').textContent = st.text; $('selTxt').classList.toggle('warn', st.bad); }
     else { $('selTxt').textContent = ''; $('powLab').textContent = GADGETS[g.k].label; $('powVal').textContent = GADGETS[g.k].fmt(g.power); }
-    $('flipBtn').hidden = true; $('testBtn').hidden = GADGETS[g.k].kind === 'ramp' || GADGETS[g.k].kind === 'tramp'; $('delBtn').hidden = false;
+    $('flipBtn').hidden = true; $('testBtn').hidden = GADGETS[g.k].kind === 'ramp' || GADGETS[g.k].kind === 'tramp'; $('delBtn').hidden = !!g.lock;
   } else if (G.selProp >= 0) {
     $('selTxt').textContent = G.props[G.selProp].k === 'marble' ? 'Starting marble' : 'Toilet roll';
     $('flipBtn').hidden = true; $('testBtn').hidden = true; $('delBtn').hidden = true;
@@ -811,20 +895,20 @@ function updateSelBar() {
 }
 function hideAllBars() { $('playBar').hidden = true; $('spillBar').hidden = true; updateSelBar(); }
 
-let CW = 0, CH = 0;
+let CW = 0, CH = 0, FOV0 = 28; // the lens you build with; runs use a wider one
 function resize() {
   const r = $('stage').getBoundingClientRect(), was = CW > CH * 1.05;
   CW = r.width; CH = r.height;
   if (!CW || !CH) return;
   renderer.setSize(CW, CH, false);
-  camera.aspect = CW / CH; camera.fov = CW < CH ? 34 : 28; camera.updateProjectionMatrix();
-  if (G && R && R.box) { const turned = was !== (CW > CH * 1.05); placeBox(); const moved = Math.abs(cam.dist / G.home.dist - 1) > .03 || Math.hypot(cam.tx - G.home.tx, cam.tz - G.home.tz) > 6; if (G.mode === 'edit' && (turned || !moved)) fitCamera(!turned); } else if (!G && MENU.on) fitMenu();
+  camera.aspect = CW / CH; camera.fov = FOV0 = CW < CH ? 34 : 28; camera.updateProjectionMatrix();
+  if (G && R && R.ready) { const turned = was !== (CW > CH * 1.05); placeBox(); const moved = Math.abs(cam.dist / G.home.dist - 1) > .03 || Math.hypot(cam.tx - G.home.tx, cam.tz - G.home.tz) > 6; if (G.mode === 'edit' && (turned || !moved)) fitCamera(!turned); } else if (!G && MENU.on) fitMenu();
 }
 
 // ---------- per-frame scene update ----------
 function updateTargets(hits, playing) {
   const now = G ? G.time : performance.now() / 1000;
-  let lampOff = false, tvOn = false, nHit = 0; R.hits = {}; R.age = {};
+  let lampOff = false, tvOn = false, nHit = 0; const tags = []; R.hits = {}; R.age = {};
   if (hits) for (const h of hits) { R.hits[h.id] = h.t; R.age[h.id] = G && G.sim ? Math.max(0, G.sim.t - h.t) : 9; }
   for (const o of R.targets) {
     const h = hits && hits.find(x => x.id === o.t.id);
@@ -833,22 +917,27 @@ function updateTargets(hits, playing) {
     if (h && o.kind === 'switch') lampOff = true;
     if (h && o.kind === 'remote') tvOn = true;
     const p = (now * .8 + o.t.x * .01) % 1;
-    o.ring.visible = !h && !!G; o.ring.scale.setScalar(.9 + p * .55); o.ringM.opacity = .95 * (1 - p) * (1 - p);
+    o.ring.visible = !h && !!G && !o.t.virtual; if (o.pin) { const ok = G && G.chk && G.mode === 'edit' && G.chk.will.has(o.t.id); o.pin.visible = !h && !!G && !G.sandbox && !playing && !G.fly; o.pin.position.y = o.pin.userData.y + Math.sin(now * 3.2 + o.t.x) * 1.6; o.pin.rotation.y = now * 1.4; o.pinM.color.copy(ok ? PIN_OK : PIN); } o.ring.scale.setScalar(.9 + p * .55); o.ringM.opacity = .95 * (1 - p) * (1 - p);
     if (h || o.wasHit) o.play(h || null, age); else if (o.kind === 'doorbell' || o.idle) o.play(null, 0);
     o.wasHit = !!h;
     if (!o.label) continue;
-    const [sx, sy, z] = toScreen(o.t.x, o.t.z1 + 7, o.t.y);
+    const [sx, sy0, z] = toScreen(o.t.x, Math.min(o.t.z1 + 7, o.t.base + 150), o.t.y), sy = sy0;
     const show = !(G && G.house) && z < 1 && !h && sx > -40 && sx < CW + 40 && sy > 0 && sy < CH && (!G.dir || !playing);
     o.label.hidden = !show;
     if (show) {
-      o.label.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -100%)`;
-      const txt = (o.order ? o.order + '. ' : '') + o.t.label; if (o.label.textContent !== txt) o.label.textContent = txt;
+      tags.push({ el: o.label, x: sx, y: sy, o });
+      const txt = targetText(o), ok = !!(G && G.chk && G.mode === 'edit' && G.chk.will.has(o.t.id)); if (o.txt !== txt) { o.txt = txt; o.label.innerHTML = txt; o.label.w = 0; } if (o.ok !== ok) { o.ok = ok; o.label.classList.toggle('ok', ok); }
     }
+  }
+  for (const n of R.notes || []) { const [sx, sy, z] = toScreen(n.x, n.z + 7, n.y), show = !!G && z < 1 && sx > -40 && sx < CW + 40 && sy > 0 && sy < CH && !playing; n.el.hidden = !show; if (show) { tags.push({ el: n.el, x: sx, y: sy }); n.el.classList.toggle('uhoh', !!(G.chk && G.chk.oops)); } }
+  if (tags.length) { // nearest the bottom first, and anything that would sit on top of another goes above it
+    tags.sort((a, b) => b.y - a.y); const done = [];
+    for (const t of tags) { const w = (t.el.w = t.el.w || t.el.offsetWidth) + 6, h = 30; let y = t.y; for (let k = 0; k < 6; k++) { const hit = done.find(d => Math.abs(d.x - t.x) < (d.w + w) / 2 && Math.abs(d.y - y) < h); if (!hit) break; y = hit.y - h; } done.push({ x: t.x, y, w }); t.el.style.transform = `translate(${t.x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`; }
   }
   for (const L of R.lamps) { const k = lampOff ? 0 : 1; L.v = L.v == null ? k : L.v + (k - L.v) * .3; L.shadeM.emissiveIntensity = .03 + .87 * L.v; L.light.intensity = 1.5 * L.v; L.pool.material.opacity = L.pool.userData.a * L.v; L.bulb.material.emissiveIntensity = 1.6 * L.v; }
   for (const T of R.tvs) { T.v = (T.v || 0) + ((tvOn ? 1 : 0) - (T.v || 0)) * .25; T.screenM.emissiveIntensity = T.v * 1.8; T.light.intensity = T.v * 2.8 * (1 + Math.sin(now * 9) * .12); if (T.v > .02) drawTv(T, now); }
   if (R.water) { R.water.tex.offset.x = Math.sin(now * .25) * .04; R.water.tex.offset.y = now * .008 % 1; }
-  const all = !!(G && !G.sandbox) && nHit === R.targets.length && !orderProblem(hits);
+  const all = !!(G && !G.sandbox) && nHit === R.targets.length && !orderProblem(hits) && !(G.sim && G.sim.oops);
   if (G && !G.sandbox) setDone(G.id === 'living' ? lampOff : all, false);
   const st = { done: all, age: all ? Math.min(...Object.values(R.age)) : -1, hit: id => R.age[id] != null ? R.age[id] : -1, n: () => nHit }; for (const f of R.anim) f(now, st);
 }
@@ -857,7 +946,7 @@ function updateHelpers(playing) {
   const showH = !playing && G.tool === 'move' && (G.sel.size || G.selProp >= 0 || G.selGad >= 0) && !!handlePos();
   R.handle.visible = R.handleLine.visible = !!showH;
   if (showH) {
-    const [hx, hy, cx, cy] = handlePos(), e = selZ() + 12;
+    const [hx, hy, cx, cy] = handlePos(), e = selE();
     R.handle.position.set(hx, e, hy); R.handle.scale.setScalar(handleRadiusWorld(hx, e, hy));
     R.handleLine.geometry.setFromPoints([new T3.Vector3(cx, e - 6, cy), new T3.Vector3(hx, e, hy)]);
   }
@@ -877,18 +966,18 @@ function handleRadiusWorld(x, y, z) {
 let lastT = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
-  const still = !gesture && performance.now() - PACE.busy > 1200 && (G ? G.mode === 'edit' && R.moodT <= 0 && !calls.length && !G.cine : true);
-  if (still && ++PACE.n % (G ? 4 : 2)) return; // idle: the rings and the sway don't need every frame
+  const still = !gesture && performance.now() - PACE.busy > 1200 && (G ? G.mode === 'edit' && R.moodT <= 0 && !calls.length && !G.fly : true);
+  if (still && ++PACE.n % (G && !G.W.wide ? 4 : 2)) return; // idle: the rings and the sway don't need every frame
   const raw = (now - lastT) / 1000, dt = Math.min(still ? 0.1 : 0.05, raw); lastT = now; if (!still) pace(raw);
   if (G && !$('game').hidden) {
     G.time += dt;
     if (G.mode === 'preview' || G.mode === 'run' || G.mode === 'spill') advanceSim(dt);
-    else if (G.mode === 'done') lingerSim(dt);
+    else if (G.mode === 'done') lingerSim(dt); else if ((G.mode === 'miss' || G.mode === 'spilled') && G.sim) WRECK.step(dt * (G.pace || G.W.pace), G.sim);
     else if (G.mode === 'rewind') advanceRewind(dt);
     if (G.shake > 0) { G.shake = Math.max(0, G.shake - dt * 2.6); applyCamera(); }
-    if (G.dir) direct(dt);
+    if (G.fly) stepFly(dt); else if (G.dir) direct(dt); else if (G.lens) { lens(FOV0, 1 - Math.exp(-dt * 5)); if (Math.abs(camera.fov - FOV0) < .02) G.lens = 0; }
     const playing = G.mode !== 'edit';
-    const doms = playing && G.sim ? G.sim.d : G.layout;
+    const doms = playing && G.sim ? G.sim.mine : G.layout;
     syncDominoes(doms, playing ? null : G.sel, G.dragBad, playing || !SAVE.settings.loose || !G.chk || G.chk.loose.length !== doms.length ? null : G.chk.loose);
     const sim = playing && G.sim;
     syncBalls(sim ? (G.mode === 'rewind' ? G.sim.rollers.slice(0, G.props.length) : G.sim.rollers) : G.props, !!sim && G.mode !== 'rewind');
@@ -897,7 +986,9 @@ function frame(now) {
     updateTargets(currentHits(), playing);
     updateHelpers(playing);
     { const away = !playing && (Math.abs(cam.dist / G.home.dist - 1) > .04 || Math.hypot(cam.tx - G.home.tx, cam.tz - G.home.tz) > 8 || Math.abs(cam.az - G.home.az) > .06 || Math.abs(cam.el - G.home.el) > .06); if ($('fitBtn').classList.contains('away') !== away) $('fitBtn').classList.toggle('away', away); }
-    updateWalls(dt); stepMood(dt); FX.step(dt); stepCallouts(dt);
+    updateWalls(dt); stepMood(dt); FX.step(dt); stepCallouts(dt); sizeTag();
+    WRECK.frame(dt, G.time, !playing && !!gesture && /^(stroke|drag|aim|grip|erase)$/.test(gesture.type), (playing && G.mode !== 'rewind') || !!(G.fly && G.fly.t < 1.9), R.mood.lit);
+    WORLD.frame(dt, G.time, { drawing: !playing && !!gesture && /^(stroke|drag|aim|grip)$/.test(gesture.type), sim: playing && G.mode !== 'rewind' ? G.sim : null, panic: playing }); if (FOLK.started && (G.mode === 'run' || G.mode === 'spill') && G.time > (G.yell || 0)) { G.yell = G.time + 1.7; Sfx.s('panic', .2 + Math.min(.16, FOLK.started * .02), .92 + Math.random() * .2, (Math.random() - .5) * .8); }
     if (playing || gesture || G.gadVer !== G.shVer) { shadeFor = .5; G.shVer = G.gadVer; } shadeFor -= dt; renderer.shadowMap.needsUpdate = shadeFor > 0;
     edgePan(dt); drawLoupe();
     renderer.render(scene, camera);
@@ -915,28 +1006,41 @@ function unveil() {
 let calls = [];
 function callout(text, sub, x, y, z, cls) {
   const el = document.createElement('div'); el.className = 'call ' + (cls || ''); el.innerHTML = '<b></b><i></i>'; el.firstChild.textContent = text; el.lastChild.textContent = sub || ''; $('labels').append(el);
-  const [sx, sy] = toScreen(x, y, z); let py = Math.max(130, Math.min(CH - 190, sy - 20)); for (const c of calls) if (Math.abs(c.py - py) < 46 && c.t < 1.2) py = c.py - 48 > 110 ? c.py - 48 : c.py + 48;
-  const w = 100; calls.push({ el, t: 0, px: Math.max(w, Math.min(CW - w, sx)), py });
+  const [sx, sy] = toScreen(x, y, z); let py = Math.max(130, Math.min(CH - 190, sy - 20)); for (let k = 0; k < 6; k++) { const c = calls.find(c => Math.abs(c.py - py) < 46 && Math.abs(c.px - sx) < 230); if (!c) break; py = c.py - 50 > 120 ? c.py - 50 : c.py + 50 + k * 20; }
+  const w = 100, c = { el, t: 0, px: Math.max(w, Math.min(CW - w, sx)), py }; calls.push(c); return c;
+}
+let cash = null;
+function cashCall(e) {
+  const b = e.b, sub = e.combo > 1 ? `×${e.combo}` : !b.job ? b.label : '';
+  if (e.combo > 1 && cash && calls.includes(cash)) { cash.sum += e.worth; cash.t = .07; cash.el.firstChild.textContent = money(cash.sum); cash.el.lastChild.textContent = sub; const [sx, sy] = toScreen(b.cx, b.z1 + 6, b.cy); cash.px += (Math.max(100, Math.min(CW - 100, sx)) - cash.px) * .5; cash.py += (Math.max(130, Math.min(CH - 190, sy - 20)) - cash.py) * .5; return; }
+  if (!e.worth) return; cash = callout(money(e.worth), sub, b.cx, b.z1 + 6, b.cy, 'cash'); cash.sum = e.worth;
 }
 function stepCallouts(dt) { calls = calls.filter(c => { c.t += dt; if (c.t > 1.9) { c.el.remove(); return false; } const p = Math.min(1, c.t / .22), s = REDUCE ? 1 : .6 + .4 * (1 - Math.pow(1 - p, 3)) + Math.sin(p * Math.PI) * .12; c.el.style.transform = `translate(${c.px}px, ${c.py - c.t * 12}px) translate(-50%, -50%) scale(${s})`; c.el.style.opacity = c.t > 1.5 ? (1.9 - c.t) / .4 : 1; return true; }); }
 
 // ---------- simulation playback ----------
+// Big things fall slowly. Out of doors the pace follows the tallest thing on its way down, in true centimetres.
+const paceOf = H => G.W.wide ? Math.max(.27, Math.min(1, 1.05 * Math.pow(8 / (Math.max(8, H) * G.W.unit), .165))) : G.W.pace;
+function keepPace(dt) {
+  if (!G.W.wide) { G.pace = G.W.pace; return; } let H = 0; for (const d of G.sim.d) if (d.st === 1 && d.H > H) H = d.H; for (const r of G.sim.rollers) if (r.k === 'wheel' && r.v > 4) H = Math.max(H, r.r * 1.6);
+  const want = paceOf(H || G.lastH || 8 * G.W.k0); if (H) G.lastH = H; G.pace = G.pace == null ? want : G.pace + (want - G.pace) * Math.min(1, dt * (want < G.pace ? 7 : 1.8));
+}
 const STEP = 1 / 480;
 const SHOWTIME = { garage: 1.7, party: 1.5, lab: 3.4, roof: 2.5 }; // seconds after the last target to watch what it sets off
-const scoreOf = s => s.nFell * 10 + s.tricks.length * 250 + (G.sandbox ? 0 : s.hits.length * 500) + (G.layout.length > 9 && s.nFell === G.layout.length ? 500 : 0);
+const scoreOf = s => s.nFell * 10 + s.nBroke * 50 + s.tricks.length * 250 + (G.sandbox ? 0 : s.hits.length * 500) + (G.layout.length > 9 && s.nFell === G.layout.length ? 500 : 0);
 const panOf = (x, y, z) => { const [sx] = toScreen(x, z, y); return (sx / CW * 2 - 1) * .7; };
 function drainEvents() {
   const S = G.sim, quiet = G.mode === 'preview';
   for (; G.evp < S.events.length; G.evp++) {
     const e = S.events[G.evp], g = e.g, pan = g ? panOf(g.x, g.y, g.z) : 0;
     if (e.type === 'target') buzz(20, 'hit'); else if (e.type === 'fire' || e.type === 'bounce') buzz(12);
-    if (e.type === 'fall') { const d = S.d[e.i]; if (!quiet) buzz(4, 'fall'); Sfx.domino(d.c, panOf(d.x, d.y, d.z), quiet ? .16 : .3); }
+    if (e.type === 'fall') { const d = S.d[e.i]; if (d.fixed != null) continue; if (!quiet) buzz(4, 'fall'); if (R.skin) Sfx.slab(d.c, panOf(d.x, d.y, d.z), (quiet ? .18 : .34) * Math.min(1.5, .8 + d.k * .1), 1.5 / Math.pow(d.k, .34)); else Sfx.domino(d.c, panOf(d.x, d.y, d.z), quiet ? .16 : .3, 1 / Math.pow(d.k, .42)); }
+    else if (bigEvent(e, S, quiet)) { /* buildings, towers and breakages */ }
     else if (e.type === 'fire') { Sfx.s('creak', .7, g.k === 'trebuchet' ? .75 : 1.05, pan); FX.dust(g.x, g.z + 6, g.y); }
     else if (e.type === 'lift') { for (let k = 0; k < g.power / GADGETS.lift.speed * 11; k++) Sfx.s('ratchet', .22, 1 + k * .02, pan, k / 11); }
     else if (e.type === 'release') Sfx.s('click', .4, 1, pan);
     else if (e.type === 'drive') { Sfx.s('ratchet', .4, .8, pan); Sfx.s('motor', .34, 1, pan); FX.smoke(g.x, g.z + 2, g.y, 5, 18, '#efe8e0', 1.4); }
     else if (e.type === 'fuse') Sfx.s('fuse', .4, 1, pan);
-    else if (e.type === 'boom') { Sfx.s('boom', .85, .9 + Math.random() * .2, pan); buzz(35, 'hit'); FX.boom(g.x, g.z + 2, g.y, g.power); G.shake = REDUCE ? 0 : 1; }
+    else if (e.type === 'boom') { const tank = g.k === 'tank'; Sfx.s('boom', .85, (tank ? .6 : .9) + Math.random() * .2, pan); if (tank) Sfx.s('quake', .9, 1.15, pan); buzz(35, 'hit'); FX.boom(g.x, g.z + 2, g.y, g.power); G.shake = REDUCE ? 0 : tank ? 1.7 : 1; }
     else if (e.type === 'bounce') Sfx.s('boing', .55, 1, pan);
     else if (e.type === 'land') { const d = S.d[e.i]; Sfx.s('thud', .3, 1.6); FX.dust(d.fx, d.lz, d.fy); }
     else if (e.type === 'thud') { Sfx.s('thud', Math.min(.6, e.v / 500), 1.2, panOf(e.x, e.y, e.z)); FX.dust(e.x, e.z, e.y); }
@@ -946,13 +1050,40 @@ function drainEvents() {
   }
   let v = 0; for (const b of S.rollers) if (b.moving && Math.abs(b.vz) < 5) v = Math.max(v, Math.hypot(b.vx, b.vy)); Sfx.rolling(v > 8 ? v : 0);
 }
+// Out of the house: what it looks and sounds like when something large gives way
+const shakeIt = (k, cap = 1.3) => { if (!REDUCE) G.shake = Math.min(cap, Math.max(G.shake || 0, k)); };
+const money = v => '$' + (v < 1e6 ? Math.round(v).toLocaleString() : v < 1e9 ? (v / 1e6).toFixed(v < 1e7 ? 1 : 0).replace('.0', '') + ' million' : (v / 1e9).toFixed(1).replace('.0', '') + ' billion');
+const TINKLE = { vase: 1, cups: 1.2, plates: 1.1, bottles: .9, jar: 1, lampkin: .9, snow: 1.3, flask: 1.1, bulb: 1.4, egg: 1.5 };
+function bigEvent(e, S, quiet) {
+  const v = quiet ? .5 : 1, SHAKE = (k, c) => shakeIt(quiet ? k * .4 : k, c);
+  if (e.type === 'giant') { const f = e.f, p = panOf(f.x, f.y, f.z), big = Math.min(1, f.H * G.W.unit / 9000); Sfx.s(f.k === 'tree' || f.k === 'billboard' ? 'creak' : 'strain', .6 * v, f.k === 'tree' ? .7 : Math.max(.42, 46 / f.H), p); Sfx.s('whoosh', (.25 + big * .4) * v, .9 - big * .35, p, .15); WRECK.giant(e, S); return true; }
+  if (e.type === 'mile') { if (!quiet && e.n >= 50) { callout(`${e.n.toLocaleString()} down`, '', e.x, e.z + 10, e.y); Sfx.s('star', .25, .8); } return true; }
+  if (e.type === 'crush') {
+    const b = e.b, sz = Math.min(1, b.top * Math.sqrt(b.w * b.h) / 1100), p = panOf(b.cx, b.cy, b.z1), car = /car$|bus|icecream/.test(b.k) && b.k !== 'carpark'; WRECK.crush(e, S); buzz(30, 'hit'); SHAKE(.45 + sz * .7); if (!quiet && sz > .3) G.stop = Math.max(G.stop || 0, .03 + sz * .05);
+    if (car) { Sfx.s('crunch', .8 * v, b.k === 'bus' ? .75 : 1, p); if (!quiet && Math.random() < .5) Sfx.s('alarm', .16, 1, p, .25); } else { Sfx.s('rubble', (.55 + sz * .4) * v, 1.25 - sz * .6, p); if (b.k === 'greenhouse') Sfx.s('shatter', .7 * v, .8, p); }
+    if (!quiet) cashCall(e);
+    return true;
+  }
+  if (e.type === 'break') { const x = e.e, p = panOf(x.x, x.y, x.z0); WRECK.broke(e); buzz(8); if (x.k === 'sheep' || x.k === 'cow') Sfx.s('baa', .3 * v, (x.k === 'cow' ? .5 : .9) + Math.random() * .2, p); else if (x.k === 'dog') Sfx.s('bark', .4 * v, 1, p); else if (x.k === 'car') { Sfx.s('crunch', .5 * v, 1.3, p); if (!quiet && Math.random() < .6) Sfx.s('alarm', .1, 1, p, .2); } else if (x.k === 'flamingo') Sfx.s('click', .5 * v, .6, p); else if (TINKLE[x.k]) Sfx.s('shatter', .34 * v, TINKLE[x.k], p); else if (x.k === 'hydrant') Sfx.s('steam', .4 * v, 1, p); else if (x.k === 'pot' || x.k === 'gnome' || x.k === 'cactus') Sfx.s('pot', .45 * v, 1, p); else if (x.k === 'pins') Sfx.s('blocks', .4 * v, 1.4, p); else Sfx.s('clunk', .3 * v, 1.3, p); return true; }
+  if (e.type === 'clonk') { Sfx.s('clunk', .5 * v, .7, panOf(e.x, e.y, e.z)); FX.dust(e.x, e.z, e.y); return true; }
+  if (e.type === 'slam') {
+    const d = S.d[e.i], cm = d.H * G.W.unit, k = Math.min(1, d.H / 110), big = Math.max(0, Math.min(1, Math.log10(cm / 200) / 2.2)), ux = Math.cos(d.a) * d.s, uy = Math.sin(d.a) * d.s, reach = d.H * Math.sin(d.ph), p = panOf(d.x, d.y, d.z); // big: 0 at two metres, 1 at three hundred
+    Sfx.s('slam', (.24 + k * .6) * v, 1.5 - k * .5 - big * .55, p); if (big > .25) Sfx.s('quake', (.18 + big * .75) * (.6 + k * .4) * v, 1.35 - big * .6, p); SHAKE(.16 + k * .9 + big * .55, 1.9); if (k > .25) buzz(18, 'hit'); if (!quiet && big > .3) G.stop = Math.max(G.stop || 0, .02 + big * k * .1);
+    const n = Math.min(14, 4 + Math.round(d.H / 8)), sz = 1.2 + d.H * (G.W.wide ? .05 : .035); for (let i = 0; i < n; i++) { const u = reach * (i + 1) / n; for (const q of [-1, 1]) FX.smoke(d.x + ux * u - uy * q * d.W * .55, d.z + 1, d.y + uy * u + ux * q * d.W * .55, 1, 14 + d.H * .5, i % 2 ? '#efe8dc' : '#dbd0c0', sz, 1.3 + big * 1.4, 1 - big * .68); } if (G.W.wide) { WRECK.slam(d); if (R.skin) FX.shards(d.x + ux * reach, 1, d.y + uy * reach, ['#e8e2d6', '#cfc8ba'], 10, ux * 60, uy * 60, .6 + d.H * .02); } return true;
+  }
+  if (e.type === 'splash') { const s2 = Math.min(1, e.H / 60); FX.wave(e.x, e.sea ? -2 : 1, e.y, e.H); Sfx.s('splash', .9 * v, 1 - s2 * .55, panOf(e.x, e.y, 0)); if (e.sea) Sfx.s('splash', .7 * v, .38, 0, .12); SHAKE(.3 + s2 * .6); return true; }
+  if (e.type === 'wheel') { Sfx.s('strain', .7 * v, .8); SHAKE(.5); return true; }
+  return false;
+}
 // Hitting a target: its sound, its mess, and a moment of slow motion
 function payoff(id) {
   const o = R.targets.find(o => o.t.id === id), h = G.sim.hits.find(h => h.id === id); if (!o) return;
   const t = o.t, z = t.mounted ? (t.z0 + t.z1) / 2 : t.base, run = G.mode === 'run', S = { bell: ['bell', .5], switch: ['click', .7], remote: ['click', .5], cereal: ['shake', .6], chime: ['glass', .55], duck: ['thud', .3], doorbell: ['ding', .6], trophy: ['trophy', .55], blocks: ['blocks', .7],
-    cans: ['cans', .6], button: ['ding', .5], gnome: ['pot', .6], drum: ['drum', .9], cymbal: ['crash', .6], gong: ['gong', .8], record: ['scratch', .5], cake: ['squish', .8], pinata: ['pop', .8], lever: ['clunk', .7], valve: ['steam', .5], rocket: ['clunk', .5] }[o.kind];
+    cans: ['cans', .6], button: ['ding', .5], gnome: ['pot', .6], drum: ['drum', .9], cymbal: ['crash', .6], gong: ['gong', .8], record: ['scratch', .5], cake: ['squish', .8], pinata: ['pop', .8], lever: ['clunk', .7], valve: ['steam', .5], rocket: ['clunk', .5], pedal: ['flush', .8] }[o.kind];
+  if (t.virtual) { bigPayoff(t); return; }
   Sfx.s(S[0], S[1]); if (o.kind === 'doorbell') Sfx.s('dong', .6, 1, 0, .55); if (o.kind === 'duck') { Sfx.s('splash', .7, 1, 0, .52 / (run ? .6 : 2)); G.later = { at: G.sim.t + .5, f: () => FX.splash(o.root.position.x + h.dx * 9, R.water.z + 1, R.water.cz) }; }
   const done = G.sim.hits.length === G.W.targets.length && !orderProblem(G.sim.hits);
+  if (o.kind === 'pedal') { const b = G.W.furniture.find(f => f.k === 'toilet'); if (b) for (let k = 0; k < 3; k++) FX.splash(b.x + b.w * .44 + (k - 1) * 3, b.z - 2, b.y + b.h / 2); }
   if (o.kind === 'pinata') FX.sweets(t.x, z, t.y); if (o.kind === 'gnome') FX.dust(t.x, z + 4, t.y);
   if (G.id === 'garage' && done) Sfx.s('horn', .45, 1, 0, .5);
   if (G.id === 'lab') { Sfx.s('zap', .4, 1, 0, .1); if (done) { Sfx.s('boom', .5, .55, 0, .5); Sfx.s('groan', .6, 1, 0, 2.2); } }
@@ -966,24 +1097,33 @@ function payoff(id) {
     if (last) FX.confetti(t.x, z + 6, t.y, 110);
   }
 }
+// the same for a building or a tower: slow down for the ones that matter, and pull back for the last
+function bigPayoff(t) {
+  const last = G.sim.hits.length === G.W.targets.length && !G.sim.oops, tall = camera.aspect < 1 ? 1.4 : 1, p = G.pace || G.W.pace; if (G.mode !== 'run' || G.sandbox) return;
+  if (last || !t.quiet) { G.warp = Math.min(1, (last ? .3 : .5) + (1 - p) * .55); G.warpHold = last ? .7 : .2; }
+  if (!last) return; const big = Math.max(t.z1 - t.base, t.r * 2);
+  for (let k = 0; k < 3; k++) FX.confetti(t.x + (k - 1) * 30, t.base + 20 + big * .4, t.y, 50); Sfx.s('cheer', .5, 1, 0, .5); FOLK.party();
+  if (G.dir && !REDUCE && !G.W.wide) G.dir.focus = { until: G.dir.t + 2.2, pose: { tx: t.x, ty: t.base + big * .2, tz: t.y, dist: Math.min(G.home.dist * .95, (190 + big * 2.2) * tall), az: G.dir.az0 + .2, el: .6, k: 2.6 } };
+}
 function advanceSim(dt) {
+  if (G.stop > 0 && G.mode === 'run') { G.stop -= dt; dt *= .05; } keepPace(dt); // a beat of stillness when something enormous lands
   if (G.warp < 1) { if (G.warpHold > 0) G.warpHold -= dt; else G.warp = Math.min(1, G.warp + dt * 1.8); }
-  const speed = (G.mode === 'preview' ? 2 : SAVE.settings.slow ? .25 : 1) * (G.mode === 'run' ? G.warp : 1);
+  const speed = (G.mode === 'preview' ? 2 : SAVE.settings.slow ? .25 : 1) * (G.mode === 'run' ? G.warp : 1) * G.pace;
   // nothing falling, just a marble trundling to a stop: get on with it
   const S = G.sim, dull = !S.d.some(d => d.st === 1 || d.st === 4) && !S.gad.some(g => g.fired >= 0 && S.t - g.fired < 1.5) && !S.rollers.some(b => b.moving && (Math.abs(b.vz) > 30 || Math.hypot(b.vx, b.vy) > 80));
   G.dull = dull ? (G.dull || 0) + dt : 0;
   G.acc = (G.acc || 0) + dt * speed * (G.dull > .5 ? 3 : 1);
-  let n = 0;
+  let n = 0; const t0 = G.sim.t;
   while (G.acc >= STEP && n < 400) { stepSim(G.sim, STEP); G.acc -= STEP; n++; }
-  drainEvents(); if (G.later && G.sim.t >= G.later.at) { G.later.f(); G.later = null; }
-  if (G.mode === 'run') $('playT').textContent = scoreOf(G.sim).toLocaleString(); else $('playT').textContent = `${G.sim.nFell} down`;
+  drainEvents(); WRECK.step(G.sim.t - t0, G.sim); if (G.later && G.sim.t >= G.later.at) { G.later.f(); G.later = null; }
+  if (G.mode === 'run') { if (G.cash) G.shown = (G.shown || 0) + (G.sim.damage - (G.shown || 0)) * Math.min(1, dt * 9); $('playT').textContent = G.cash ? money(G.shown) : scoreOf(G.sim).toLocaleString(); } else $('playT').textContent = `${G.sim.nFell} down`;
   if (simDone(G.sim)) {
     G.doneFor = (G.doneFor || 0) + dt;
     const end = G.mode === 'run' && R.done && !REDUCE && !G.sandbox && SHOWTIME[G.id];
-    if (G.doneFor > .5 && !(end && G.sim.t - Math.max(...G.sim.hits.map(h => h.t)) < end)) finishPlayback();
+    if (G.doneFor > .5 && !(WRECK.busy() && G.doneFor < 1.6) && !(end && G.sim.t - Math.max(...G.sim.hits.map(h => h.t)) < end)) finishPlayback();
   }
 }
-function lingerSim(dt) { G.sim.t += dt; } // keeps the payoff animations going behind the result
+function lingerSim(dt) { G.sim.t += dt; WRECK.step(dt * (G.pace || G.W.pace), G.sim); } // keeps the payoff animations going behind the result
 function finishPlayback() {
   const m = G.mode;
   G.doneFor = 0; Sfx.rolling(0);
@@ -994,7 +1134,7 @@ function finishPlayback() {
     G.lastHits = G.sim.hits.slice(); $('playBar').hidden = true;
     showResult();
   } else if (m === 'spill') {
-    const n = G.sim.d.filter(d => d.st !== 0).length;
+    const n = G.sim.mine.filter(d => d.st !== 0).length;
     G.spills++;
     G.mode = 'spilled'; $('playBar').hidden = true;
     $('spillTxt').textContent = n === 1 ? 'Oops. One knocked over.' : `Oops. ${n} knocked over.`;
@@ -1003,7 +1143,7 @@ function finishPlayback() {
   updateHud();
 }
 function startRewind() {
-  G.sim.d.forEach(d => { if (d.st >= 4) { d.st = 2; d.ph = Math.PI / 2; } });
+  G.sim.d.forEach(d => { if (d.st >= 4) { d.st = 2; d.ph = Math.PI / 2; } }); WRECK.mark(); FOLK.calm();
   G.rewind = { t: 0, from: G.sim.d.map(d => d.ph), at: G.sim.d.map(d => d.fellAt), T: Math.max(.1, G.sim.t), rollers: G.sim.rollers.map(r => [r.x, r.y, r.z]) };
   G.mode = 'rewind'; $('playTxt').textContent = 'Standing them back up'; $('playT').textContent = ''; FX.clear();
 }
@@ -1011,23 +1151,23 @@ function startRewind() {
 function advanceRewind(dt) {
   const RW = G.rewind; RW.t += dt / (REDUCE ? .1 : .8); const e = 1 - Math.pow(1 - Math.min(1, RW.t), 3);
   G.sim.d.forEach((d, i) => { if (RW.at[i] < 0) return; const start = (1 - RW.at[i] / RW.T) * .6, k = Math.max(0, Math.min(1, (RW.t - start) / .4)); d.ph = RW.from[i] * (1 - k * k * (3 - 2 * k)); if (k >= 1) d.st = 0; });
-  G.sim.rollers.forEach((r, i) => { const p = G.props[i]; if (!p) return; r.x = RW.rollers[i][0] + (p.x - RW.rollers[i][0]) * e; r.y = RW.rollers[i][1] + (p.y - RW.rollers[i][1]) * e; });
-  if (RW.t >= 1) { G.mode = 'edit'; G.sim = null; G.dir = null; G.lastHits = null; $('playBar').hidden = true; updateHud(); updateSelBar(); Music.setMood('build'); }
+  G.sim.rollers.forEach((r, i) => { const p = G.props[i]; if (!p) return; r.x = RW.rollers[i][0] + (p.x - RW.rollers[i][0]) * e; r.y = RW.rollers[i][1] + (p.y - RW.rollers[i][1]) * e; }); WRECK.rewind(Math.min(1, RW.t), G.sim);
+  if (RW.t >= 1) { G.mode = 'edit'; G.sim = null; G.dir = null; G.lens = 1; G.lastHits = null; $('playBar').hidden = true; updateHud(); updateSelBar(); Music.setMood('build'); }
 }
 function play(mode, fromIdx, fromGad) {
   if (G.mode !== 'edit') return;
   if (!G.layout.length && !G.gadgets.length) { toast('Lay some dominoes first.'); return; }
-  setMiss(null); $('missBar').hidden = true; $('resultCard').hidden = true; $('colorPop').hidden = true;
+  setMiss(null); $('missBar').hidden = true; $('resultCard').hidden = true; $('colorPop').hidden = true; WRECK.reset(); G.shown = 0;
   G.sim = makeSim(G.W, G.layout, G.props, G.gadgets); G.fromPart = fromGad != null || fromIdx != null;
   if (fromGad != null) fireGadget(G.sim, G.sim.gad[fromGad]);
   else if (fromIdx != null) topple(G.sim, fromIdx, 1, 3);
   else { startRun(G.sim); Sfx.s('click', .4, .8); }
   G.mode = mode; G.acc = 0; G.doneFor = 0; G.evp = 0; G.warp = 1; G.later = null;
-  G.sel.clear(); G.selProp = -1; G.selGad = -1; G.gadVer++; updateSelBar();
-  $('playTxt').textContent = mode === 'preview' ? 'Quick test' : 'Show score';
+  G.sel.clear(); G.selProp = -1; G.selGad = -1; G.gadVer++; updateSelBar(); endFly(); G.pace = null; G.lastH = 0; G.stop = 0; const first = G.W.wide && (() => { if (G.pre && fromGad == null && fromIdx == null) return G.pre; const q = makeSim(G.W, G.layout, G.props, G.gadgets); if (fromGad != null) fireGadget(q, q.gad[fromGad]); else if (fromIdx != null) topple(q, fromIdx, 1, 3); else startRun(q); return runToEnd(q, STEP); })(); if (first && mode !== 'run') FOLK.brief(first, paceOf(20 * G.W.k0));
+  $('playTxt').textContent = mode === 'preview' ? 'Quick test' : G.cash ? 'Damage' : 'Show score';
   $('slowBtn').textContent = SAVE.settings.slow ? 'Full speed' : 'Slow motion'; $('slowBtn').hidden = mode === 'preview';
   $('playBar').hidden = false; $('spillBar').hidden = true;
-  G.dir = mode === 'run' && SAVE.settings.follow && !REDUCE ? { t: 0, vx: 0, vz: 0, az0: cam.az, user: false } : null;
+  G.dir = mode === 'run' && SAVE.settings.follow && !REDUCE ? { t: 0, vx: 0, vz: 0, az0: cam.az, user: false } : null; if (G.dir && first) G.dir.shots = planShots(first); if (first && mode === 'run') FOLK.brief(first, paceOf(20 * G.W.k0), G.dir ? G.dir.shots : []);
   Music.setMood('run'); updateHud();
 }
 function stopPlayback() {
@@ -1036,7 +1176,7 @@ function stopPlayback() {
 }
 function restand() {
   $('spillBar').hidden = true; $('resultCard').hidden = true; $('missBar').hidden = true;
-  if (G.sim && !REDUCE) { startRewind(); $('playBar').hidden = false; } else { G.mode = 'edit'; G.sim = null; G.dir = null; G.lastHits = null; Music.setMood('build'); }
+  if (G.sim && !REDUCE) { startRewind(); $('playBar').hidden = false; } else { G.mode = 'edit'; G.sim = null; G.dir = null; G.lastHits = null; WRECK.reset(); FOLK.calm(); lens(FOV0, 1); Music.setMood('build'); }
   updateHud();
 }
 function toWide() { if (G.dir) { G.dir.user = false; G.dir.focus = null; G.dir.out = { ...G.home, k: 2.4 }; } }
@@ -1053,15 +1193,16 @@ function evaluate() {
   const W = G.W, hits = G.sim.hits, L = G.L;
   const missing = W.targets.filter(t => !hits.find(h => h.id === t.id));
   let ok = !missing.length, why = '';
+  if (G.sim.oops) { ok = false; why = diagnose(G.sim).text; }
   const wrong = ok && orderProblem(hits);
   if (wrong) { ok = false; why = `The ${wrong.b.t.label.toLowerCase()} went off before the ${wrong.a.t.label.toLowerCase()}. Give it a longer line so it arrives later.`; }
   const used = G.layout.length, fell = G.sim.nFell;
-  return { ok, why, missing, used, fell, all: ok && fell === used && used > 0, bonus: ok && G.sim.trickSet.has(L.bonus) };
+  return { ok, why, missing, used, fell, all: ok && fell >= L.chain, bonus: ok && G.sim.trickSet.has(L.bonus) };
 }
 function showResult() {
   if (G.sandbox) {
-    G.mode = 'spilled'; toWide(); const s = scoreOf(G.sim), was = SAVE.chain[G.id] || 0, rec = G.sim.nFell > was; SAVE.best[G.id] = Math.max(SAVE.best[G.id] || 0, s); if (rec) SAVE.chain[G.id] = G.sim.nFell; persist();
-    $('spillTxt').textContent = `${G.sim.nFell} of ${G.layout.length} fell. ${s.toLocaleString()} points${G.sim.tricks.length ? `, ${G.sim.tricks.length} trick${G.sim.tricks.length > 1 ? 's' : ''}` : ''}.${rec && was ? ' Your longest here!' : ''}`;
+    G.mode = 'spilled'; toWide(); const s = G.cash ? G.sim.damage : scoreOf(G.sim), was = SAVE.chain[G.id] || 0, rec = G.sim.nFell > was; SAVE.best[G.id] = Math.max(SAVE.best[G.id] || 0, s); if (rec) SAVE.chain[G.id] = G.sim.nFell; persist();
+    $('spillTxt').textContent = `${G.sim.nFell} of ${G.layout.length} fell. ${G.cash ? money(s) + ' of damage' : s.toLocaleString() + ' points'}${G.sim.tricks.length ? `, ${G.sim.tricks.length} trick${G.sim.tricks.length > 1 ? 's' : ''}` : ''}.${rec && was ? ' Your longest here!' : ''}`;
     if (rec && was) Sfx.s('star', .3);
     if (!G.sim.nFell && G.layout.length) $('spillTxt').textContent = 'The marble missed the line. Start one right in front of it.';
     $('spillBar').hidden = false; Music.jingle(G.sim.nFell > 0); return;
@@ -1070,18 +1211,18 @@ function showResult() {
   if (!r.ok) { // no scolding card: go to the spot where it stopped and say why
     G.mode = 'miss'; const d = r.why ? { ...diagnose(G.sim), text: r.why } : diagnose(G.sim); setMiss(d);
     if (G.dir) { G.dir.focus = null; G.dir.out = { tx: d.x, ty: Math.max(0, d.z) + 6, tz: d.y, dist: Math.min(G.home.dist, 190 * (camera.aspect < 1 ? 1.5 : 1)), az: G.dir.az0, el: .8, k: 3 }; }
-    $('missTxt').textContent = r.missing.length === G.W.targets.length ? 'Not this time' : r.missing.length ? `${G.W.targets.length - r.missing.length} of ${G.W.targets.length} done` : 'Wrong order'; $('missBar').hidden = false; Music.jingle(false); return;
+    $('missTxt').textContent = G.sim.oops ? 'Oh no' : r.missing.length === G.W.targets.length ? 'Not this time' : r.missing.length ? `${G.W.targets.length - r.missing.length} of ${G.W.targets.length} done` : 'Wrong order'; $('missBar').hidden = false; Music.jingle(false); return;
   }
   G.mode = 'done'; toWide(); if (G.dir) { const a = clearArea(); if (CW > 900) a[1] = 1 - 2 * 450 / CW; else if (CW > CH) { a[0] = -.98; a[1] = 1 - 2 * 400 / CW; } else a[2] = 0; G.dir.out = { ...fitPose(roomPoints().slice(0, 8), G.dir.az0, G.home.el, G.home.ty, a), k: 2.4 }; }
-  const m = SAVE.marks[G.id] || (SAVE.marks[G.id] = {}), before = { ...m }, sc = scoreOf(G.sim), rec = sc > (SAVE.best[G.id] || 0);
+  const m = SAVE.marks[G.id] || (SAVE.marks[G.id] = {}), before = { ...m }, sc = G.cash ? G.sim.damage : scoreOf(G.sim), rec = sc > (SAVE.best[G.id] || 0);
   m.job = 1; if (r.all) m.all = 1; if (r.bonus) m.bonus = 1; if (rec) SAVE.best[G.id] = sc; persist();
-  $('resBig').textContent = SUCCESS[G.id]; $('resScore').textContent = sc.toLocaleString(); $('resBest').textContent = rec ? 'Your best show here' : `Best ${SAVE.best[G.id].toLocaleString()}`;
+  $('resBig').textContent = SUCCESS[G.id]; $('resScore').textContent = G.cash ? money(sc) : sc.toLocaleString(); $('resBest').textContent = rec ? (G.cash ? 'of damage, your best here' : 'Your best show here') : `Best ${G.cash ? money(SAVE.best[G.id]) : SAVE.best[G.id].toLocaleString()}`;
   const key = $('resKey'); key.innerHTML = '';
-  [['job', 'Finish the job', L.goal], ['all', 'Every domino falls', m.all ? '' : `${r.used - r.fell} still standing`], ['bonus', TRICKS[L.bonus].name, m.bonus ? '' : TRICKS[L.bonus].how]].forEach(([k, a, b], i) => {
+  [['job', 'Finish the job', L.goal], ['all', `Topple ${L.chain} in one run`, m.all ? '' : `${r.fell} went down this time`], ['bonus', TRICKS[L.bonus].name, m.bonus ? '' : TRICKS[L.bonus].how]].forEach(([k, a, b], i) => {
     const li = document.createElement('li'); li.className = (m[k] ? 'on' : '') + (m[k] && !before[k] ? ' new' : ''); li.style.setProperty('--i', i); li.innerHTML = '<b></b><div><strong></strong><span></span></div>'; li.querySelector('strong').textContent = a; if (!m[k]) li.querySelector('span').textContent = b; key.append(li);
   });
   const tr = $('resTricks'); tr.innerHTML = ''; for (const t of G.sim.tricks) { const s = document.createElement('span'); s.textContent = TRICKS[t.id].name; tr.append(s); } tr.hidden = !G.sim.tricks.length;
-  const idx = LEVELS.findIndex(l => l.id === G.id); $('resNext').textContent = idx === LEVELS.length - 1 ? 'Open the whole house' : houseOf(G.id) !== houseOf(LEVELS[idx + 1].id) ? 'Go next door' : 'Next room';
+  const idx = LEVELS.findIndex(l => l.id === G.id); $('resNext').textContent = idx === LEVELS.length - 1 ? 'Back to the start' : houseOf(G.id) !== houseOf(LEVELS[idx + 1].id) ? 'Go ' + WORLDS[houseOf(LEVELS[idx + 1].id)].name.toLowerCase() : G.town ? 'Next' : 'Next room';
   Music.jingle(true);
   setTimeout(() => { if (G && G.mode === 'done') { $('resultCard').hidden = false; m.job && Sfx.s('star', .3); } }, REDUCE ? 200 : 1500);
 }
@@ -1121,7 +1262,7 @@ function lessonFor(id) {
   return roomOf(id) !== id && !SAVE.learned.free && !Object.keys(SAVE.chain).length ? 'free' : null;
 }
 // replaying a lesson borrows the room: whatever was standing there is put aside and comes back afterwards
-const PARTS = ['', ':gad', ':props'];
+const PARTS = ['', ':gad', ':props', ':aim'];
 function stash(id) { if (!isEmpty(id) || SAVE.layouts[id + ':props']) SAVE.stash = { id, was: PARTS.map(k => SAVE.layouts[id + k] || null) }; for (const k of PARTS) delete SAVE.layouts[id + k]; persist(); }
 function unstash() { const t = SAVE.stash; if (!t) return; PARTS.forEach((k, i) => { if (t.was[i]) SAVE.layouts[t.id + k] = t.was[i]; else delete SAVE.layouts[t.id + k]; }); delete SAVE.stash; persist(); }
 function beginLesson(kind) { $('stack').classList.add('teach'); $('hintBtn').hidden = true; const p = starter(); Object.assign(LESSON, { on: kind, at: 0, seen: {}, cam: null, key: '', out: false, from: p && [p.x, p.y, p.L || 'g'] }); if (kind === 'free') SAVE.settings.marbleTip = 1; }
@@ -1163,53 +1304,58 @@ const MENU = { on: false, house: 'house', veils: [], W: null, home: null, t: 0, 
 function openMenu() {
   stopLesson(); unstash();
   $('menu').hidden = false;
-  const W = buildWorld(HOUSES[MENU.house], true); MENU.W = W; MENU.on = true; resize();
+  resize(); if (TOWN_MENU()) arrangeTown(MENU.house, CW < CH ? 3 : 4); // the boards side by side, more to a row on a wide screen
+  const W = buildWorld(HOUSES[MENU.house], true); MENU.W = W; MENU.on = true;
   buildRoom3D(W, MENU.house); R.topOutlines.visible = false; R.handle.visible = R.handleLine.visible = R.erase.visible = false;
   // your builds are standing in their rooms, and rooms you haven't finished are still dark
-  const doms = [], K0 = R.group, free = SAVE.settings.free, pre = free ? FREE : ''; MENU.veils = [];
+  const doms = [], K0 = R.group, free = SAVE.settings.free, pre = free ? FREE : '', next = nextUp(); MENU.veils = [];
   for (const r of W.rooms) {
     const [ox, oy] = HOUSE_OFFSETS[r.id];
-    for (const d of unpackLayout(SAVE.layouts[pre + r.id])) { const L = d.L === 'g' ? 'g' : r.id + ':' + d.L, x = d.x + ox, y = d.y + oy; doms.push({ ...d, x, y, L, z: layerZ(W, L, x, y) }); }
+    for (const d of heavy(unpackLayout(SAVE.layouts[pre + r.id]), levelDef(r.id).skin)) { const L = d.L === 'g' ? 'g' : r.id + ':' + d.L, x = d.x + ox, y = d.y + oy; doms.push({ ...d, x, y, L, z: layerZ(W, L, x, y) }); }
     for (const g of unpackGad(SAVE.layouts[pre + r.id + ':gad'])) { const o = buildGadgetMesh(g), x = g.x + ox, y = g.y + oy; o.grp.position.set(x, layerZ(W, g.L === 'g' ? 'g' : r.id + ':' + g.L, x, y), y); o.grp.rotation.y = -g.a; K0.add(o.grp); }
-    const lit = free || !!marksOf(r.id).job, st = W.stairs.find(s => s.x >= r.x && s.x < r.x + r.w && s.y >= r.y && s.y < r.y + r.h), e = st ? 0 : r.elev, H = st ? 128 : MENU.house === 'nextdoor' ? 92 : 64;
-    const v = new T3.Mesh(new T3.BoxGeometry(r.w - 1, H, r.h - 1), new T3.MeshBasicMaterial({ color: lin(THEME[MENU.house].bg), transparent: true, opacity: lit ? 0 : .62, depthWrite: false, toneMapped: false })); v.position.set(r.x + r.w / 2, e + H / 2, r.y + r.h / 2); v.renderOrder = 8; v.userData = { id: r.id, base: lit ? 0 : .62 }; K0.add(v); MENU.veils.push(v);
+    const lit = free || !!marksOf(r.id).job, st = W.stairs.find(s => s.x >= r.x && s.x < r.x + r.w && s.y >= r.y && s.y < r.y + r.h), e = st ? 0 : r.elev, H = st ? 128 : MENU.house === 'nextdoor' ? 92 : TOWN.has(r.id) ? 70 : 64, dim = lit ? 0 : next && next.id === r.id ? .1 : TOWN.has(r.id) ? .28 : .56;
+    const v = new T3.Mesh(new T3.BoxGeometry(r.w - 1, H, r.h - 1), new T3.MeshBasicMaterial({ color: lin(THEME[MENU.house].bg), transparent: true, opacity: dim, depthWrite: false, toneMapped: false })); v.position.set(r.x + r.w / 2, e + H / 2, r.y + r.h / 2); v.renderOrder = 8; v.userData = { id: r.id, base: dim }; K0.add(v); MENU.veils.push(v);
     if (lit) glowDisc(K0, r.x + r.w / 2, (st ? 0 : r.elev) + 1.4, r.y + r.h / 2, Math.min(r.w, r.h) * .62, '#ffcf80', .22);
   }
+  for (const p of W.props) if (p.k === 'wheel') { const o = makeBallMesh('wheel', p.r, p.look); o.grp.position.set(p.x, p.r, p.y); o.grp.rotation.y = -p.a; }
   syncDominoes(doms, null, false, null); renderMenu(); fitMenu(); MENU.t = 0;
 }
+const TOWN_MENU = () => MENU.house === 'street' || MENU.house === 'city';
 function fitMenu() {
-  const [x0, y0, x1, y1] = MENU.W.bounds, P = []; for (const x of [x0, x1]) for (const y of [y0, y1]) P.push([x, 0, y], [x, y < y1 / 2 ? 105 : 40, y]);
-  const wide = CW > CH * 1.1, area = clearArea(); if (wide) { area[0] = -.42; area[1] = .97; area[3] = .93; } MENU.home = fitPose(P, wide ? -.42 : -.3, wide ? .74 : .86, 20, area); Object.assign(cam, MENU.home); applyCamera();
+  const [x0, y0, x1, y1] = MENU.W.bounds, P = []; for (const x of [x0, x1]) for (const y of [y0, y1]) P.push([x, 0, y], [x, y < y1 / 2 ? (TOWN_MENU() ? 70 : 105) : 40, y]);
+  const wide = CW > CH * 1.1, area = clearArea(); if (wide) { area[0] = TOWN_MENU() ? -.33 : -.42; area[1] = .97; area[3] = .93; } MENU.home = fitPose(P, wide ? -.42 : -.3, wide ? .74 : .86, 20, area); Object.assign(cam, MENU.home); camera.near = cam.dist * .15; camera.far = cam.dist * 6; camera.updateProjectionMatrix(); applyCamera();
 }
 function menuFrame(dt) {
   MENU.t += dt; if (!REDUCE) { cam.az = MENU.home.az + Math.sin(MENU.t * .22) * .09; applyCamera(); }
   for (const v of MENU.veils) { const want = MENU.hover === v.userData.id ? 0 : v.userData.base; v.material.opacity += (want - v.material.opacity) * Math.min(1, dt * 8); v.visible = true; }
-  updateTargets(null, false); FX.step(dt);
+  updateTargets(null, false); FX.step(dt); WRECK.frame(dt, MENU.t, false, false, R.mood.lit);
 }
 function menuPick(sx, sy) { const h = rayFrom(sx, sy).intersectObjects(MENU.veils)[0]; return h ? h.object.userData.id : null; }
 const pipsHtml = id => { const m = marksOf(id); return ['job', 'all', 'bonus'].map(k => `<b class="${m[k] ? 'on' : ''}"></b>`).join(''); };
 function hopTo(h) { Sfx.s('click', .3); wipe(THEME[h].bg, () => { MENU.house = h; openMenu(); }); }
 const isLight = hex => { const c = lin(hex); return c.r * .2126 + c.g * .7152 + c.b * .0722 > .24; };
+const nextUp = () => !SAVE.settings.free && (LEVELS.find(l => HOUSES[MENU.house].includes(l.id) && !marksOf(l.id).job) || LEVELS.find(l => !marksOf(l.id).job)); // carry on in the world you're looking at
+const tallest = L => fmtSize(L.tallest || (L.kmax || L.k0 || 1) * DH * L.unit, false); // the biggest domino you get to stand there
 function renderMenu() {
-  const free = SAVE.settings.free, host = $('strip'); host.innerHTML = ''; const next = !free && LEVELS.find(l => !marksOf(l.id).job);
+  const free = SAVE.settings.free, host = $('strip'); host.innerHTML = ''; const next = nextUp();
   document.querySelectorAll('#menuMode button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.free === '1') === free)));
-  const nd = MENU.house === 'nextdoor', RM = HOUSES[MENU.house];
-  $('menuTxt').textContent = nd && !free ? 'Next door has louder toys: trucks, firecrackers, and a rocket on the roof.' : free ? 'No goals and no limits. Pick a room and build the best chain you can.' : 'Line up dominoes through every room, then knock it all down. Finished rooms light up.';
-  for (const id of [...LEVELS.map(l => l.id).filter(id => RM.includes(id)), MENU.house]) {
-    const sb = isHouse(id), L = sb ? null : levelDef(id), b = document.createElement('button'); b.className = 'card' + (next && next.id === id ? ' next' : ''); b.style.setProperty('--c', sb ? '#fff8ea' : THEME[id].bg); if (sb || isLight(THEME[id].bg)) b.classList.add('light');
+  const RM = HOUSES[MENU.house], town = TOWN_MENU();
+  $('menuTxt').textContent = free ? 'No goals and no limits. Pick a room and build the best chain you can.' : WORLDS[MENU.house].txt;
+  for (const id of [...LEVELS.map(l => l.id).filter(id => RM.includes(id)), ...(town ? [] : [MENU.house])]) {
+    const sb = isHouse(id), L = sb ? null : levelDef(id), b = document.createElement('button'); b.dataset.id = id; b.className = 'card' + (next && next.id === id ? ' next' : ''); b.style.setProperty('--c', sb ? '#fff8ea' : THEME[id].bg); if (sb || isLight(THEME[id].bg)) b.classList.add('light');
     const key = free && !sb ? FREE + id : id, n = (SAVE.layouts[key] || []).length;
-    b.innerHTML = `<strong></strong><span></span><em>${sb || free ? '' : pipsHtml(id)}</em>`; b.children[0].textContent = sb ? 'Whole house' : L.name; b.children[1].textContent = free ? (n ? `${n.toLocaleString()} standing` : 'Empty') + (SAVE.chain[key] ? `. Best ${SAVE.chain[key].toLocaleString()}` : '') : sb ? (n ? `Sandbox, ${n} out` : 'Sandbox') : L.mission;
+    b.innerHTML = `<strong></strong><span></span><em>${sb || free ? '' : pipsHtml(id)}${town ? `<i>${tallest(L)}</i>` : ''}</em>`; b.children[0].textContent = sb ? 'Whole house' : L.name; b.children[1].textContent = free ? (n ? `${n.toLocaleString()} standing` : 'Empty') + (SAVE.chain[key] ? `. Best ${SAVE.chain[key].toLocaleString()}` : '') : sb ? (n ? `Sandbox, ${n} out` : 'Sandbox') : L.mission;
     b.setAttribute('aria-label', sb ? 'Whole house sandbox' : free ? `${L.name}, freestyle` : `${L.name}: ${L.mission}. ${nMarks(id)} of 3.`);
     b.addEventListener('click', () => goRoom(key)); b.addEventListener('pointerenter', () => { MENU.hover = id; }); b.addEventListener('pointerleave', () => { MENU.hover = null; }); host.append(b);
   }
-  { const to = nd ? 'house' : 'nextdoor', left = HOUSES[to].filter(id => !marksOf(id).job).length, b = $('hopBtn'); // the way across to the other house
-    b.classList.toggle('back', nd); b.firstChild.textContent = nd ? 'First house' : 'Next door'; b.setAttribute('aria-label', `${nd ? 'Back to the first house' : 'Go next door'}. ${HOUSES[to].length} rooms${left ? `, ${left} to finish` : ''}.`); b.style.setProperty('--c', THEME[to].bg); b.onclick = () => hopTo(to); }
+  { const ids = Object.keys(WORLDS), at = ids.indexOf(MENU.house); // the way on to the next world, and back to the one before
+    for (const [b, to, on] of [[$('hopBack'), ids[at - 1], 0], [$('hopBtn'), ids[at + 1], 1]]) { b.hidden = !to; if (!to) continue; const left = HOUSES[to].filter(id => !marksOf(id).job).length; if (on) b.firstChild.textContent = WORLDS[to].name; b.setAttribute('aria-label', `${WORLDS[to].go}. ${HOUSES[to].length} to play${left ? `, ${left} to finish` : ''}.`); b.style.setProperty('--c', THEME[to].bg); b.onclick = () => hopTo(to); } }
   if (next && RM.includes(next.id)) { const c = host.querySelector('.next'); host.scrollLeft = Math.max(0, c.offsetLeft - 40); } else host.scrollLeft = 0;
-  if (next) { $('playNext').textContent = LEVELS.indexOf(next) === 0 && !nMarks(next.id) ? 'Start in the playroom' : `Next: ${next.name}`; } else $('playNext').textContent = 'Open the whole house';
-  const first = free && lessonFor(FREE + 'playroom'); if (first) $('playNext').textContent = 'Start in the playroom'; // the lesson is easier to follow in one room than in seven
-  $('playNext').onclick = () => goRoom(next ? next.id : first ? FREE + 'playroom' : MENU.house);
-  if (!next && !first) $('playNext').textContent = 'Open the whole house';
-  if (free) { const all = LEVELS.map(l => FREE + l.id).concat(Object.keys(HOUSES)), top = Math.max(0, ...all.map(k => SAVE.chain[k] || 0)); $('tally').textContent = top ? `Longest chain so far: ${top.toLocaleString()} dominoes` : ''; return; }
+  if (next) { $('playNext').textContent = LEVELS.indexOf(next) === 0 && !nMarks(next.id) ? 'Start in the playroom' : `${HOUSES[houseOf(next.id)].some(id => marksOf(id).job) ? 'Next' : 'Start'}: ${next.name}`; } else $('playNext').textContent = 'Open the whole house';
+  const sand = town ? 'house' : MENU.house, first = free && lessonFor(FREE + 'playroom'); if (first) $('playNext').textContent = 'Start in the playroom'; // the lesson is easier to follow in one room than in seven
+  $('playNext').onclick = () => goRoom(next ? next.id : first ? FREE + 'playroom' : free && town ? FREE + RM[0] : sand);
+  if (!next && !first) $('playNext').textContent = free && town ? `Play in the ${levelDef(RM[0]).name.toLowerCase()}` : 'Open the whole house';
+  if (free) { const all = LEVELS.map(l => FREE + l.id).concat(['house', 'nextdoor']), top = Math.max(0, ...all.map(k => SAVE.chain[k] || 0)); $('tally').textContent = top ? `Longest chain so far: ${top.toLocaleString()} dominoes` : ''; return; }
   const tot = LEVELS.reduce((s, l) => s + nMarks(l.id), 0); $('tally').textContent = `${tot} of ${LEVELS.length * 3} dominoes earned, ${Object.keys(SAVE.tricks).length} of ${Object.keys(TRICKS).length} tricks found`;
 }
 function renderTricks() { const u = $('trickList'); u.innerHTML = ''; for (const k in TRICKS) { const li = document.createElement('li'); li.className = SAVE.tricks[k] ? 'on' : ''; li.innerHTML = '<b></b><div><strong></strong><span></span></div>'; li.querySelector('strong').textContent = TRICKS[k].name; li.querySelector('span').textContent = TRICKS[k].how; u.append(li); } }
@@ -1230,7 +1376,7 @@ function nearestByScreen(list, sx, sy, radius, heightOf) {
   });
   return best;
 }
-function pickDomino(sx, sy) { return nearestByScreen(G.layout, sx, sy, 26, d => layerZ(G.W, d.L, d.x, d.y) + DH / 2); }
+function pickDomino(sx, sy) { return nearestByScreen(G.layout, sx, sy, Math.max(26, 13 * (G.W.k0 || 1)), d => layerZ(G.W, d.L, d.x, d.y) + hOf(d) / 2); }
 function pickProp(sx, sy) { if (!G.sandbox) return -1; return nearestByScreen(G.props, sx, sy, 26, p => layerZ(G.W, p.L || 'g', p.x, p.y) + p.r); }
 function pickGadget(sx, sy) { return nearestByScreen(G.gadgets, sx, sy, 34, g => layerZ(G.W, g.L, g.x, g.y) + GADGETS[g.k].base + 3); }
 function selZ() {
@@ -1239,6 +1385,7 @@ function selZ() {
   const [cx, cy] = selCentroid(); const d = G.layout[[...G.sel][0]];
   return layerZ(G.W, d ? d.L : 'g', cx, cy);
 }
+function selE() { let h = 9; for (const i of G.sel) h = Math.max(h, hOf(G.layout[i])); return selZ() + h + 3; }
 function selCentroid() {
   if (G.selGad >= 0) { const g = G.gadgets[G.selGad]; return [g.x, g.y]; }
   if (G.selProp >= 0) { const p = G.props[G.selProp]; return [p.x, p.y]; }
@@ -1247,7 +1394,7 @@ function selCentroid() {
 }
 function handlePos() {
   const [cx, cy] = selCentroid();
-  const e = selZ() + 12;
+  const e = selE();
   const px = handleRadiusWorld(cx, e, cy) / 9; // cm per pixel
   let rad = 34 * px;
   if (G.selGad >= 0) { const g = G.gadgets[G.selGad]; if (isLauncher(g)) return null; rad = Math.max(rad, GADGETS[g.k].len / 2 + 12 * px); return [cx + Math.cos(g.a) * rad, cy + Math.sin(g.a) * rad, cx, cy]; }
@@ -1257,7 +1404,7 @@ function handlePos() {
   return [cx + Math.cos(hang) * rad, cy + Math.sin(hang) * rad, cx, cy];
 }
 function selectionValid(skip) {
-  for (const i of G.sel) { const d = G.layout[i]; if (placeProblem(G.W, G.layout, d.x, d.y, d.a, skip, G.props, d.L, G.gadgets)) return false; }
+  for (const i of G.sel) { const d = G.layout[i]; if (placeProblem(G.W, G.layout, d.x, d.y, d.a, skip, G.props, d.L, G.gadgets, d.k)) return false; }
   return true;
 }
 function propValid(p) {
@@ -1276,6 +1423,7 @@ function localXY(e) { const r = cv.getBoundingClientRect(); return [e.clientX - 
 
 function onDown(e) {
   if (!G) return;
+  if (G.fly) { endFly(); return; } // a touch skips the fly-in
   $('colorPop').hidden = true;
   if (G.mode === 'preview') { stopPlayback(); return; }
   if (G.mode === 'miss') { restand(); return; }
@@ -1300,19 +1448,19 @@ function onDown(e) {
     if (pickReticle(sx, sy) >= 0 || touchGadget(sx, sy) >= 0) { setTool('move', true); onDownMove(sx, sy); return; }
     let fp = floorPoint(sx, sy);
     const hd = rayFrom(sx, sy).intersectObject(R.dom)[0]; // a finger on a domino means that domino, not the floor behind it
-    const nd = !hd && e.pointerType === 'touch' ? nearestByScreen(G.layout, sx, sy, 15, d => layerZ(G.W, d.L, d.x, d.y) + DH / 2) : -1, onDom = hd ? hd.instanceId : nd;
-    if (onDom >= 0 && G.layout[onDom]) { const d = G.layout[onDom]; fp = [d.x, d.y, layerZ(G.W, d.L, d.x, d.y), d.L || 'g']; }
+    const nd = !hd && e.pointerType === 'touch' ? nearestByScreen(G.layout, sx, sy, 15, d => layerZ(G.W, d.L, d.x, d.y) + hOf(d) / 2) : -1, onDom = hd ? hd.instanceId : nd;
+    let off = null; if (onDom >= 0 && G.layout[onDom]) { const d = G.layout[onDom]; fp = [d.x, d.y, layerZ(G.W, d.L, d.x, d.y), d.L || 'g']; const b = toScreen(d.x, fp[2], d.y); if (Math.hypot(b[0] - sx, b[1] - sy) > 5) off = [b[0] - sx, b[1] - sy]; } // touched partway up a tall one: the line sets off from its foot
     if (!fp) { gesture = { type: 'orbit', last: [sx, sy] }; return; }
     pushUndo();
     const before = G.layout.length, gid = G.nextG++;
-    const g = { type: 'stroke', before, full: false, L: fp[3], z: fp[2], sx, sy, wasHolding };
+    const g = { type: 'stroke', before, full: false, L: fp[3], z: fp[2], sx, sy, off, wasHolding };
     g.stroke = makeStroke(G.W, G.layout, SAVE.settings.spacing, SAVE.settings.smart, i => onPlaced(i, g, gid), fp[3], G.gadgets, G.props);
     gesture = g;
     if (G.W.noPlace.some(n => pointInPoly(fp[0], fp[1], n.poly))) toast('Too slippery to build on the bath mat.');
     // starting next to the marble: the first domino squares itself up in its path
-    const m = G.props.find(p => p.start && (p.L || 'g') === fp[3] && Math.hypot(p.x - fp[0], p.y - fp[1]) < 17);
-    const mx = m && m.x + Math.cos(m.a) * 8, my = m && m.y + Math.sin(m.a) * 8;
-    if (onDom >= 0 || !(m && !G.layout.some(d => Math.hypot(d.x - mx, d.y - my) < 5) && g.stroke.startAt(mx, my, m.a))) g.stroke.start(fp[0], fp[1]);
+    const m = G.props.find(p => p.start && (p.L || 'g') === fp[3] && Math.hypot(p.x - fp[0], p.y - fp[1]) < Math.max(17, p.lead + 9 * G.W.k0));
+    const mx = m && m.x + Math.cos(m.a) * m.lead, my = m && m.y + Math.sin(m.a) * m.lead;
+    if (onDom >= 0 || !(m && !G.layout.some(d => Math.hypot(d.x - mx, d.y - my) < 5 * G.W.k0) && g.stroke.startAt(mx, my, m.a))) g.stroke.start(fp[0], fp[1]);
     updateHud();
   } else if (G.tool === 'gadget') {
     const fp = floorPoint(sx, sy);
@@ -1324,8 +1472,8 @@ function onDown(e) {
 }
 function overPiece(sx, sy) {
   if (pickReticle(sx, sy) >= 0 || touchGadget(sx, sy) >= 0) return true;
-  if ((G.sel.size || G.selProp >= 0 || G.selGad >= 0) && handlePos()) { const [hx, hy] = handlePos(), [px, py] = toScreen(hx, selZ() + 12, hy); if (Math.hypot(px - sx, py - sy) < 26) return true; }
-  return nearestByScreen(G.layout, sx, sy, 13, d => layerZ(G.W, d.L, d.x, d.y) + DH / 2) >= 0 || pickProp(sx, sy) >= 0;
+  if ((G.sel.size || G.selProp >= 0 || G.selGad >= 0) && handlePos()) { const [hx, hy] = handlePos(), [px, py] = toScreen(hx, selE(), hy); if (Math.hypot(px - sx, py - sy) < 26) return true; }
+  return nearestByScreen(G.layout, sx, sy, 13, d => layerZ(G.W, d.L, d.x, d.y) + hOf(d) / 2) >= 0 || pickProp(sx, sy) >= 0;
 }
 function pickReticle(sx, sy) {
   const order = G.gadgets.map((g, i) => i).sort((a, b) => (b === G.selGad) - (a === G.selGad));
@@ -1340,7 +1488,7 @@ function touchGadget(sx, sy) { // the gadget actually under the finger
 function onDownMove(sx, sy) {
   { const i = pickReticle(sx, sy); if (i >= 0) { pushUndo(); G.sel.clear(); G.selProp = -1; G.selGad = i; G.gadVer++; updateSelBar(); gesture = { type: 'aim', gi: i, moved: false, orig: snapshotSel() }; return; } }
     if ((G.sel.size || G.selProp >= 0 || G.selGad >= 0) && handlePos()) {
-      const [hx, hy, cx, cy] = handlePos(), he = selZ() + 12;
+      const [hx, hy, cx, cy] = handlePos(), he = selE();
       const [px, py] = toScreen(hx, he, hy);
       if (Math.hypot(px - sx, py - sy) < 26) {
         pushUndo();
@@ -1368,12 +1516,13 @@ function onDownMove(sx, sy) {
 // they twist, like turning a real domino between finger and thumb. On a trackpad (Safari's rotate gesture),
 // with option-scroll, or with [ and ], the piece under the pointer (or the selection) turns in place.
 function pickAny(sx, sy) {
-  const gi = pickGadget(sx, sy); if (gi >= 0) return { gi };
+  const gi = pickGadget(sx, sy); if (gi >= 0) return G.gadgets[gi].lock ? null : { gi };
   const pi = pickProp(sx, sy); if (pi >= 0) return { pi };
   const di = pickDomino(sx, sy); if (di >= 0) return { di };
   return null;
 }
 function selHit(sx, sy) {
+  if (G.selGad >= 0 && G.gadgets[G.selGad].lock) return false;
   if (G.selGad >= 0) return pickGadget(sx, sy) === G.selGad;
   if (G.selProp >= 0) return pickProp(sx, sy) === G.selProp;
   if (!G.sel.size) return false;
@@ -1542,7 +1691,7 @@ function onPlaced(i, g, gid) {
     return;
   }
   const d = G.layout[i], sc = SAVE.settings.color; d.c = sc >= 0 ? sc : i % PAL.length; d.g = gid; d.born = performance.now();
-  Sfx.place(d.c); buzz(5);
+  Sfx.place(d.c, R.skin); buzz(5); FOLK.near(d); if (G.W.extras.length && G.layout.length < 400) { settleExtras(G.W, G.layout, G.gadgets); WRECK.aside(); }
   updateHud();
   if (SAVE.settings.shaky && Math.random() < 0.014) {
     const near = G.layout.some((o, j) => j !== i && Math.hypot(o.x - d.x, o.y - d.y) < DH + 1);
@@ -1552,7 +1701,7 @@ function onPlaced(i, g, gid) {
 function eraseAt(sx, sy) {
   let n = 0;
   for (let i = G.layout.length - 1; i >= 0; i--) {
-    const d = G.layout[i], [px, py, z] = toScreen(d.x, layerZ(G.W, d.L, d.x, d.y) + DH / 2, d.y);
+    const d = G.layout[i], [px, py, z] = toScreen(d.x, layerZ(G.W, d.L, d.x, d.y) + hOf(d) / 2, d.y);
     if (z < 1 && Math.hypot(px - sx, py - sy) < 22) { G.layout.splice(i, 1); n++; }
   }
   const fp = floorPoint(sx, sy);
@@ -1643,7 +1792,7 @@ function moveTo(sx, sy, e) {
     for (const ev of events) {
       if (gesture.full) break;
       if (Math.hypot(sx - gesture.sx, sy - gesture.sy) > 8) gesture.moved = true;
-      const [ex, ey] = ev ? localXY(ev) : [sx, sy];
+      let [ex, ey] = ev ? localXY(ev) : [sx, sy]; if (gesture.off) { const [ox, oy] = gesture.off, w = 1 - Math.hypot(ex - gesture.sx, ey - gesture.sy) / (Math.hypot(ox, oy) * 3.5); if (w > 0) { ex += ox * w; ey += oy * w; } } // the foot and the finger come together as it moves away
       // follow the finger on the stroke's own surface (a tabletop, or the floor under it)
       let q = null;
       if (gesture.L !== 'g') q = planeAt(ex, ey, gesture.z);
@@ -1658,6 +1807,7 @@ function moveTo(sx, sy, e) {
   } else if (gesture.type === 'tap') {
     if (Math.hypot(sx - gesture.sx, sy - gesture.sy) > 6) {
       gesture.moved = true; clearTimeout(gesture.lp);
+      if (gesture.gi >= 0 && G.gadgets[gesture.gi].lock) { G.sel.clear(); G.selProp = -1; G.selGad = gesture.gi; G.gadVer++; updateSelBar(); gesture = null; toast(BOLTED); return; }
       if (gesture.gi >= 0) { G.sel.clear(); G.selProp = -1; G.selGad = gesture.gi; }
       else if (gesture.pi >= 0) { G.sel.clear(); G.selGad = -1; G.selProp = gesture.pi; }
       else if (gesture.di >= 0) { G.selGad = -1; if (!G.sel.has(gesture.di)) { G.sel.clear(); G.selProp = -1; G.sel.add(gesture.di); } }
@@ -1757,7 +1907,7 @@ function buildPropsIfMoved() { /* props are drawn from G.props each frame */ }
 function triggerSpill(i) {
   gesture = null; pointers.clear();
   changed();
-  G.sim = makeSim(G.W, G.layout, G.props, G.gadgets);
+  WRECK.reset(); endFly(); G.pace = null; G.lastH = 0; G.stop = 0; G.sim = makeSim(G.W, G.layout, G.props, G.gadgets);
   const d = G.layout[i]; let best = null, bd = 1e9;
   G.layout.forEach((o, j) => { if (j === i) return; const dd = Math.hypot(o.x - d.x, o.y - d.y); if (dd < bd) { bd = dd; best = o; } });
   const s = best && ((best.x - d.x) * Math.cos(d.a) + (best.y - d.y) * Math.sin(d.a)) < 0 ? -1 : 1;
@@ -1775,7 +1925,9 @@ function flipSel() {
   if (G.dragBad) { applySel(orig, (x, y, a) => [x, y, a]); G.undo.pop(); toast('No room to turn it around here.'); }
   G.dragBad = false; changed();
 }
+const BOLTED = 'That one\'s bolted to the floor. Drag its ring to aim it.';
 function deleteSel() {
+  if (G.selGad >= 0 && G.gadgets[G.selGad].lock) { toast(BOLTED); return; }
   pushUndo();
   if (G.selGad >= 0) { G.gadgets.splice(G.selGad, 1); G.selGad = -1; changed(); return; }
   const idx = [...G.sel].sort((a, b) => b - a); for (const i of idx) G.layout.splice(i, 1);
@@ -1843,7 +1995,7 @@ $('restandBtn').addEventListener('click', () => { restand(); toWide(); });
 $('fixBtn').addEventListener('click', restand);
 $('resBack').addEventListener('click', () => { if (SAVE.stash) { goRoom(G.id); return; } $('resNote').hidden = true; restand(); toWide(); });
 $('resAgain').addEventListener('click', () => { $('resultCard').hidden = true; G.mode = 'edit'; G.sim = null; G.lastHits = null; FX.clear(); setDone(false, true); play('run'); });
-$('resNext').addEventListener('click', () => { const idx = LEVELS.findIndex(l => l.id === G.id); saveLayout(); goRoom(idx < LEVELS.length - 1 ? LEVELS[idx + 1].id : 'nextdoor'); });
+$('resNext').addEventListener('click', () => { const idx = LEVELS.findIndex(l => l.id === G.id); saveLayout(); if (idx < LEVELS.length - 1) goRoom(LEVELS[idx + 1].id); else { MENU.house = 'house'; closeRoom(true); } });
 $('flipBtn').addEventListener('click', () => { pushUndo(); flipSel(); });
 function nudgePower(d) {
   if (G.selGad < 0) return;
@@ -1866,7 +2018,7 @@ $('testBtn').addEventListener('click', () => {
 $('lesSkip').addEventListener('click', endLesson);
 $('lesNext').addEventListener('click', () => { if (LESSON.out) endLesson(); else { LESSON.at++; LESSON.key = ''; } });
 $('learnMission').addEventListener('click', () => replayLesson('mission')); $('learnFree').addEventListener('click', () => replayLesson('free'));
-$('viewBtn').addEventListener('click', () => { cam.view = (cam.view + 1) % CAMV.length; cam.el = CAMV[cam.view].el; if (G.dir) G.dir.user = true; fitCamera(true); toast(CAMV[cam.view].name + ' view'); });
+$('viewBtn').addEventListener('click', () => { cam.view = (cam.view + 1) % CAMV.length; cam.el = G.W.wide ? [1.3, .76, .36][cam.view] : CAMV[cam.view].el; if (G.dir) G.dir.user = true; fitCamera(true); toast(CAMV[cam.view].name + ' view'); });
 $('fitBtn').addEventListener('click', () => { if (G.dir) G.dir.user = true; fitCamera(false); });
 $('hintBtn').addEventListener('click', () => { const h = HINTS[G.id]; if (!h) return; $('hintTxt').textContent = h[G.hint % h.length]; $('hintNo').textContent = `Hint ${G.hint % h.length + 1} of ${h.length}`; $('hintBox').hidden = false; });
 $('hintMore').addEventListener('click', () => { G.hint++; $('hintBtn').click(); });
@@ -1874,6 +2026,7 @@ $('hintClose').addEventListener('click', () => { G.hint++; $('hintBox').hidden =
 // domino colours: each one is a note
 function syncColor() { const c = SAVE.settings.color; $('colorBtn').style.setProperty('--sw', c < 0 ? `conic-gradient(${PAL.map((p, i) => `${p} ${i * 60}deg ${(i + 1) * 60}deg`).join(',')})` : PAL[c]); document.querySelectorAll('#colorPop button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.c === c))); }
 for (let c = -1; c < PAL.length; c++) { const b = document.createElement('button'); b.dataset.c = c; b.setAttribute('aria-label', c < 0 ? 'Every colour in turn' : NAMES[c]); b.style.background = c < 0 ? `conic-gradient(${PAL.map((p, i) => `${p} ${i * 60}deg ${(i + 1) * 60}deg`).join(',')})` : PAL[c]; b.addEventListener('click', () => { SAVE.settings.color = c; persist(); if (c >= 0) Sfx.s && Sfx.domino(c, 0, .4); syncColor(); $('colorPop').hidden = true; if (G && G.sel.size) { pushUndo(); let k = 0; for (const i of G.sel) G.layout[i].c = c < 0 ? k++ % PAL.length : c; saveLayout(); } else if (G && G.mode === 'edit') setTool('build'); }); $('colorPop').append(b); }
+$('growBtn').addEventListener('click', () => { const g = G && G.W.grow; if (!g || G.mode !== 'edit') return; g.on = !g.on; Sfx.s('click', .3, g.on ? 1.3 : .9); buzz(8); if (G.tool !== 'build') setTool('build'); toast(g.on ? 'Each domino is bigger than the last again.' : 'New dominoes stay the size of the one they follow.'); updateHud(); });
 $('colorBtn').addEventListener('click', () => { $('colorPop').hidden = !$('colorPop').hidden; });
 
 // ---------- settings ----------
@@ -1901,15 +2054,15 @@ function firstGesture() { Sfx.start(); Music.wake(); if (!armed) return; armed =
 for (const ev of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(ev, firstGesture, true);
 // Clear: one tap empties the room, and Undo brings it all back. Works from a finished or missed run too.
 const RUNNING = ['preview', 'run', 'rewind', 'spill'];
-const nothingOut = () => !G.layout.length && !G.gadgets.length && !(G.sandbox && G.props.some((p, i) => { const q = G.W.props[i]; return Math.hypot(p.x - q.x, p.y - q.y) > .2 || (p.L || 'g') !== (q.L || 'g'); }));
+const nothingOut = () => !G.layout.length && !G.gadgets.some(g => !g.lock) && !(G.sandbox && G.props.some((p, i) => { const q = G.W.props[i]; return Math.hypot(p.x - q.x, p.y - q.y) > .2 || (p.L || 'g') !== (q.L || 'g'); }));
 $('clearBtn').addEventListener('click', () => {
   if (!G || RUNNING.includes(G.mode) || nothingOut()) return;
   if (G.mode !== 'edit') { // back from the result first
     for (const id of ['spillBar', 'resultCard', 'missBar', 'playBar']) $(id).hidden = true;
-    G.mode = 'edit'; G.sim = null; G.dir = null; G.lastHits = null; G.warp = 1; $('resNote').hidden = true; FX.clear(); setDone(false, true); Music.setMood('build'); fitCamera(false);
+    G.mode = 'edit'; G.sim = null; G.dir = null; G.lastHits = null; G.warp = 1; WRECK.reset(); FOLK.calm(); lens(FOV0, 1); $('resNote').hidden = true; FX.clear(); setDone(false, true); Music.setMood('build'); fitCamera(false);
   }
   const step = Math.ceil(G.layout.length / 40); G.layout.forEach((d, i) => { if (i % step === 0) FX.dust(d.x, layerZ(G.W, d.L, d.x, d.y) + 2, d.y); });
-  pushUndo(); G.layout = []; G.gadgets = []; if (G.sandbox) G.props = G.W.props.map(p => ({ ...p })); G.selProp = -1; G.sel.clear(); G.selGad = -1; changed(); setTool('build');
+  pushUndo(); G.layout = []; G.gadgets = G.gadgets.filter(g => g.lock); if (G.sandbox) G.props = G.W.props.map(p => ({ ...p })); G.selProp = -1; G.sel.clear(); G.selGad = -1; changed(); setTool('build');
   $('hintBox').hidden = true; $('colorPop').hidden = true; Sfx.s('blocks', .4, 1.25); buzz(12); toast('Cleared. Undo brings it all back.');
 });
 let resetTimer = 0;
@@ -1920,7 +2073,7 @@ $('resetAll').addEventListener('click', () => {
   SAVE.layouts = {}; SAVE.marks = {}; SAVE.best = {}; SAVE.tricks = {}; SAVE.chain = {}; SAVE.learned = {}; delete SAVE.stash;
   store(); try { localStorage.removeItem(OLDKEY); } catch (e) { /* storage unavailable */ }
   b.classList.remove('armed'); b.textContent = 'Reset all rooms'; $('settings').hidden = true;
-  if (G) { G.layout = []; G.gadgets = []; G.undo = []; changed(); setTool('build'); toast('Every room is back to empty.'); } else openMenu();
+  if (G) { G.layout = []; G.gadgets = G.gadgets.filter(g => g.lock); G.undo = []; changed(); setTool('build'); toast('Every room is back to empty.'); } else openMenu();
 });
 
 // tapping a room in the model opens it
@@ -1928,7 +2081,7 @@ let menuDown = null;
 document.querySelectorAll('#menuMode button').forEach(b => b.addEventListener('click', () => { const f = b.dataset.free === '1'; if (f === SAVE.settings.free) return; SAVE.settings.free = f; persist(); Sfx.s('click', .3); wipe(f ? THEME.playroom.bg : THEME.house.bg, openMenu); }));
 cv.addEventListener('pointerdown', e => { if (!G) menuDown = localXY(e); });
 cv.addEventListener('pointerup', e => { if (G || !menuDown) return; const [x, y] = localXY(e), d = Math.hypot(x - menuDown[0], y - menuDown[1]); menuDown = null; const id = d < 12 && menuPick(x, y); if (id) goRoom(SAVE.settings.free ? FREE + id : id); });
-cv.addEventListener('pointermove', e => { if (G || e.pointerType !== 'mouse' || !MENU.on) return; const [x, y] = localXY(e); MENU.hover = menuPick(x, y); cv.style.cursor = MENU.hover ? 'pointer' : ''; document.querySelectorAll('#strip .card').forEach((c, i) => c.classList.toggle('hot', !!MENU.hover && LEVELS[i] && LEVELS[i].id === MENU.hover)); });
+cv.addEventListener('pointermove', e => { if (G || e.pointerType !== 'mouse' || !MENU.on) return; const [x, y] = localXY(e); MENU.hover = menuPick(x, y); cv.style.cursor = MENU.hover ? 'pointer' : ''; document.querySelectorAll('#strip .card').forEach(c => c.classList.toggle('hot', !!MENU.hover && c.dataset.id === MENU.hover)); });
 
 // ---------- living inside Safari ----------
 // no page zoom, no swipe-back from the edge mid-drag, no text loupe or callouts

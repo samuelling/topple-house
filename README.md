@@ -1,6 +1,8 @@
 # Topple House
 
-A 3D domino-toppling game set in a model house. Each room is a puzzle with a job to do: lay lines of dominoes across the floor and up on the furniture, drop them off table edges, and send marbles around with catapults, trebuchets, ramps, pulley lifts, trampolines, a wind-up toy truck and firecrackers. The menu is the house itself: finished rooms light up with your builds standing in them. There are two houses, and each is also a sandbox with every door open.
+A 3D domino-toppling game that starts in a model house and ends with a marble slab 4.9 km tall coming down on a city. Each board is a puzzle with a job to do. Indoors, you lay lines of dominoes across the floor and up on the furniture, drop them off table edges, and send marbles around with catapults, trebuchets, ramps, pulley lifts, trampolines, a wind-up toy truck and firecrackers. Then the lab leaks into the domino box: from there every domino is bigger than the last, and the game moves out through the playroom wall into yards, streets, fields and a city, where the dominoes flatten things and people run.
+
+The menu is the place itself: finished rooms light up with your builds standing in them. There are two houses (each also a sandbox with every door open) and two worlds outside them, 28 boards in all.
 
 Play it at **https://linglab.org/topple-house/**, or open `index.html` directly in a browser. It's touch-first and works on a phone.
 
@@ -9,11 +11,11 @@ Play it at **https://linglab.org/topple-house/**, or open `index.html` directly 
 | Room | Job | Bonus trick | When it's done |
 | --- | --- | --- | --- |
 | Playroom | Knock over the block tower | Double act: two lines falling at once | The tower comes down |
-| Bedroom | Ring the bell on the nightstand | Bounce: use the trampoline | Dawn breaks |
+| Bedroom | Ring the bell on the nightstand with the catapult that's bolted down across the room | Bounce: use the trampoline | Dawn breaks |
 | Living room | Flip the lamp switch and knock the remote off the coffee table | High ground: 8 dominoes on furniture | The lamp goes out, the TV comes on |
 | Kitchen | Tip the cereal, then ring the spoon chime | Contraption: two different gadgets | Cereal everywhere |
-| Bathroom | Knock the duck off the rim of the tub | Lift-off: use the catapult | Splash |
-| Hallway & stairs | Press the doorbell on the front door | Marathon: 60 in one run | Ding-dong |
+| Bathroom | Knock the duck off the rim of the tub, and flush | Lift-off: use the catapult | Splash |
+| Hallway & stairs | Press the doorbell with the catapult bolted at the foot of the stairs | Soft landing: one falls off the bench onto another | Ding-dong |
 | Study | Knock the trophy off the top shelf | Contraption | The room brightens |
 | Whole house | Sandbox | | |
 
@@ -29,9 +31,36 @@ Play it at **https://linglab.org/topple-house/**, or open `index.html` directly 
 | Rooftop | Open the valve and release the clamp (either order), then hit the rocket across the gap | Domino effect: 120 in one run | Liftoff |
 | Whole house | Sandbox | | |
 
+**Outside** is seven boards where each domino you lay is bigger than the one before. Labels say how big a domino each thing takes.
+
+| Board | Biggest domino | Job | Bonus trick |
+| --- | --- | --- | --- |
+| Playroom again | 56 cm | Break down the wall | Growth spurt: sizes five times apart in one run |
+| Front yard | 1.4 m | Flatten the doghouse and the lemonade stand | Flamingo dance: six flamingos in one run |
+| Back yard | 2.8 m | Flatten the greenhouse and the shed | Timber: drop the tree on something |
+| Parking lot | 5.7 m | Squash four cars and the bus, not the ice cream truck | Stunt jump |
+| Stone circle | 7.2 m | Topple the circle, and bring the tall stone down on the gift shop | Counting sheep |
+| Roadside | 8.4 m | Flatten the motel, the diner and the gas station (it blows up) | Hole in one: set the giant donut rolling |
+| The first house | 11 m | Flatten the house, not the one next door | Two for one |
+
+**Far out** goes on from there, in concrete and then in marble.
+
+| Board | Biggest domino | Job | Bonus trick |
+| --- | --- | --- | --- |
+| County fair | 16 m | Haunted house, tea cups, giant slide | Loose wheel: set the Ferris wheel rolling |
+| Row houses | 17 m | All ten | Bull in a china shop |
+| Main Street | 18 m | Bank, theater and parking garage, not the bakery | Urban renewal: eight buildings |
+| Power plant | 34 m | Drop the chimneys on the cooling towers | Double act |
+| Wind farm | 96 m | Ten turbines, each taking the next | Double act |
+| Harbor | 108 m | Sink the cruise ship, flatten both warehouses | Tidal wave |
+| Skyline | 179 m | Seven towers, round two corners | Timber |
+| The last domino | 4.9 km | Everything | Double act |
+
+`tools/bigger.js` plays at least two different solutions through each of these.
+
 **Freestyle**, the switch above the room list, opens any of these with no goal, every part and up to 3,000 dominoes. The starting marble moves too: tap it, then drag it anywhere, furniture included. Freestyle builds are saved separately from missions, and each room remembers its longest chain.
 
-Each room has three dominoes to earn, in any order and over as many runs as you like: finish the job, make every domino fall, and pull off the bonus trick. There's no prize for using fewer. Runs score 10 a domino, 250 a trick and 500 a target, and the 18 tricks fill a trick book.
+Each board has three dominoes to earn, in any order and over as many runs as you like: finish the job, topple a set number in one run (`chain` in `LEVELS`), and pull off the bonus trick. Small things stand around to break, and shuffle aside when you build where they are. Indoors a run scores 10 a domino, 250 a trick and 500 a target; outside it's counted in damage. The 29 tricks fill a trick book.
 
 ## Controls
 
@@ -42,6 +71,9 @@ Each room has three dominoes to earn, in any order and over as many runs as you 
 - **Clear**, under the Home button, empties the room in one tap, from a finished or missed run too. Undo brings it all back, and dominoes you've earned stay earned.
 - **Turn a piece**: two fingers on it and twist; on a computer `[` / `]`, option-scroll, or a trackpad twist in Safari.
 - **Preview** is a double-speed test. **Topple** is the show: the camera rides along (touch to take over), hits play in slow motion, and it counts. After a miss the camera goes to where the run stopped and says why.
+- **Branching**: start on any standing domino and the new line sets off toward your finger from the nearest spot its fall will reach.
+- **Growing**, on the boards outside: each domino is bigger than the last. Tap it to carry on at one size.
+- **Bolted down**: some catapults are fixed to the floor. Drag the ring to aim them.
 - **Colours**: every domino colour is a note, so the order you lay them is the tune the line plays.
 - **Camera**: two fingers pan, pinch and turn; drag empty space to orbit. On a computer, right-drag and scroll.
 - The cardboard **parts box** beside each room holds what's left; tap a part to pick it up.
@@ -87,6 +119,8 @@ Music starts on your first tap (browsers block sound before that). The note butt
 src/engine.js   physics, rooms, gadgets, tricks, line drawing, the silent check: plain JS, no DOM
 src/art.js      the look: themes, textures, furniture, walls, light and particles (three.js r128)
 src/nextdoor.js the look of the six rooms next door
+src/town.js     the boards outside: buildings, stone and marble, and how things come apart
+src/world.js    everything around those boards: land, sky, water, scenery, traffic and people
 src/ui.js       game flow, camera, touch input, menu
 src/music.js    the soundtrack
 src/sfx.js      sound effects
@@ -108,6 +142,13 @@ Units are centimetres and seconds. Dominoes are 8 × 4 × 1.2 cm.
 - Marbles and the toilet roll are full 3D balls: gravity, bouncing landings, rolling friction, falling off ledges and down stairs, and full-height walls (the walls are only drawn cut away).
 - Catapults and trebuchets (launching from 9 and 46 cm up) fire when any falling domino or ball hits them. Each throw is solved from the aim point: the launcher faces it and picks the arc (from a preferred list of angles) whose parabola lands the marble there without clipping walls or furniture, then the marble flies with the normal ball physics. Ramps are sloped support surfaces with a rolling-ball acceleration of 5/7·g·sinθ·cosθ. Lifts rise at 55 cm/s and push their marble off at 70 cm/s. Trampolines relaunch a landing marble at 66°, at full spring the first time and 60% as much each time the same marble comes back, so nothing bounces for ever. The truck is a ball with a motor: it holds 125 cm/s for as far as it's wound, carries a ramp's slope into a jump, and stops against anything solid. A firecracker burns for 0.8 s, then topples, pushes and triggers everything inside its radius, measured in 3D. Every arc preview runs the same ball physics.
 
+### Outside
+
+- A board's `unit` is how many centimetres one of its units stands for, so the same physics runs from a 56 cm domino to a 4.9 km one. `grow` is how much bigger each domino gets and `kmax` the most; `pace` slows time as things get bigger, because big things fall slowly.
+- A domino tips anything up to 2.05 times its own height (`TIP`). Buildings (`blocks`) have a `need`: a shorter domino just leans on them. Trees, chimneys, towers and the Ferris wheel (`giants`, `props`) fall and roll by the same rules. `boom` makes a building go up a moment after it's hit.
+- A finished line is played through once in silence, so the camera can be in place before each big moment and people know which way to run. People only ever run: nobody gets hit.
+- Scenery past the edge of a board is instanced and sinks out of the way when it would block the view.
+
 ### Adding a gadget
 
 Gadgets live in the `GADGETS` registry in `src/engine.js`: footprint, base height, one adjustable setting (`pmin`/`pmax`/`pstep`, a `label` and a `fmt`) and a `kind`. Behaviour hangs off the kind in four places:
@@ -122,8 +163,9 @@ In `ui.js`, `buildGadgetMesh` builds the model and `animateGadget` moves it duri
 ### Tools
 
 ```
-node tools/solve.js   # plays a full solution (job, everything falls, bonus) through every room
+node tools/solve.js   # proves the job, the count and the bonus can all be done in each of the first seven rooms
 node tools/nextdoor.js # the same next door, with at least two different ways to win each room (add a room's name to check just that one)
+node tools/bigger.js  # the same for the 15 boards outside
 node tools/bounce.js  # drops marbles on trampolines all over every room and checks that none gets stuck
 node tools/aim.js     # from every floor spot, aim each launcher at each goal and count hits
 ```

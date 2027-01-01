@@ -72,25 +72,30 @@ const SOLUTIONS = {
       gadgets: W => [{ k: 'lift', x: 95, y: 258, a: left, power: 90 }, { k: 'catapult', x: 126, y: 292, aim: target(W, 'clamp') }, { k: 'trebuchet', x: 208, y: 244, aim: [168 * S, 142 * S, 4] }] },
   },
 };
+// enough of them in one run for the second domino: a solution from above, with a detour on the end
+const more = (id, n, name, ...strokes) => { const k = Object.keys(SOLUTIONS[id])[n], p = SOLUTIONS[id][k]; SOLUTIONS[id][name] = { ...p, strokes: [...p.strokes, ...strokes.map(pts => ({ pts }))] }; };
+more('party', 1, 'the same, and once round the dance floor', [[86, 367], [84, 340], [70, 312], [60, 290], [60, 200], [60, 130], [60, 84], [100, 76], [140, 80]]);
+more('lab', 1, 'the same, and up past the machine', [[243, 245], [262, 238], [284, 214], [286, 160], [262, 130], [230, 108], [196, 104], [190, 60], [188, 26]]);
+more('roof', 2, 'the grand tour, with two spare lines', [[150, 351], [164, 336], [180, 326], [250, 324], [262, 336]], [[150, 134], [120, 146], [30, 148]]);
 module.exports = { SOLUTIONS };
 if (require.main === module) {
 const only = process.argv[2];
 let bad = 0;
 for (const id in SOLUTIONS) {
   if (only && only !== id && only[0] !== '-') continue;
-  const L = E.LEVELS.find(l => l.id === id), wins = new Set(); let bonus = false;
+  const L = E.LEVELS.find(l => l.id === id), wins = new Set(); let bonus = false, most = 0;
   for (const name in SOLUTIONS[id]) {
     const { W, doms, sim, gadgets } = play(id, SOLUTIONS[id][name]), at = t => (sim.hits.find(h => h.id === t.id) || {}).t;
     let ok = sim.hits.length === L.targets.length && doms.length <= L.budget;
     if (ok && L.ordered) for (const a of L.targets) for (const b of L.targets) if (a.order < b.order && at(a) >= at(b)) ok = false;
     const counts = {}; for (const g of gadgets) counts[g.k] = (counts[g.k] || 0) + 1; for (const g in counts) if (counts[g] > (L.toolbox[g] || 0)) { ok = false; console.log('  too many', g); }
-    if (ok) { wins.add(sim.hits.map(h => h.id + ' by ' + h.by).sort().join(', ')); bonus = bonus || sim.trickSet.has(L.bonus) && doms.length === sim.nFell; }
+    if (ok) { wins.add(sim.hits.map(h => h.id + ' by ' + h.by).sort().join(', ')); bonus = bonus || sim.trickSet.has(L.bonus); most = Math.max(most, sim.nFell); }
     console.log(`${ok ? 'WIN ' : 'fail'} ${id.padEnd(7)} ${name}\n       ${doms.length}/${L.budget} dominoes, ${doms.length - sim.nFell} standing, ${sim.t.toFixed(1)} s, ${L.targets.map(t => t.id + '@' + (at(t) == null ? '–' : at(t).toFixed(1))).join(' ')} | ${[...sim.trickSet].join(' ')}\n       ${sim.hits.map(h => h.id + ' by ' + h.by).sort().join(', ')}`);
     for (const g of gadgets) if (g.aim && sim.gad[gadgets.indexOf(g)].plan && (sim.gad[gadgets.indexOf(g)].plan.blocked || sim.gad[gadgets.indexOf(g)].plan.clamped)) console.log('        blocked throw:', g.k);
     if (!ok) { const d = E.diagnose(sim); console.log('       ', (d.x / S).toFixed(0), (d.y / S).toFixed(0), d.text); }
   }
-  const fine = wins.size >= 2 && bonus; if (!fine) bad++;
-  console.log(`${fine ? 'ok  ' : 'NOT YET'} ${id}: ${wins.size} different ways, all three dominoes ${bonus ? 'possible' : 'not shown'}\n`);
+  const fine = wins.size >= 2 && bonus && most >= L.chain; if (!fine) bad++;
+  console.log(`${fine ? 'ok  ' : 'NOT YET'} ${id}: ${wins.size} different ways, bonus ${bonus ? 'possible' : 'not shown'}, longest run ${most} of the ${L.chain} asked for\n`);
 }
 process.exitCode = bad ? 1 : 0;
 }

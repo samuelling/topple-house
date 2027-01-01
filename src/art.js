@@ -107,7 +107,8 @@ const FLOORTEX = {
     for (let j = -1; j <= 6; j++) for (let i = -1; i <= n; i++) { const jj = (j + 6) % 6, ii = (i + n) % n, dark = jj % 3 === 0 && ii % 3 === (jj ? 1 : 0); c.fillStyle = dark ? '#3f8f95' : tint('#fffaf4', -((ii * 7 + jj * 13) % 5) * .012); c.beginPath(); c.arc((i + (jj % 2 ? .5 : 0)) * d + d / 2, (j + .5) * rh, d * .45, 0, 7); c.fill(); } } },
 };
 FLOORTEX.oak = FLOORTEX.darkwood;
-function floorMat(type, w, h) {
+function floorMat(type, w, h, id, small) {
+  if (type === 'map') return mapMat(id, w, h, small);
   const F = FLOORTEX[type] || FLOORTEX.wood, base = canvasTex('floor-' + type, 512, 512, F.draw);
   const t = base.clone(); t.needsUpdate = true; t.repeat.set(w / F.per, h / F.per);
   return withEnv(new T3.MeshStandardMaterial({ map: t, roughness: F.rough }), F.rough < .5 ? .8 : .5);
@@ -544,6 +545,7 @@ function buildWalls(g, W, L) {
   const th = THEME[L.id], room = W.rooms[0], w = room.w, h = room.h, paper = paperTex(L.id), st = W.stairs[0], TALL = L.wall || TALL_IN;
   const own = m => { const c = m.clone(); c.envMap = m.envMap; c.userData = { ...m.userData }; ENVMATS.add(c); R.mats.push(c); return c; };
   for (const side of ['T', 'B', 'L', 'R']) {
+    if (L.skip === side) continue;
     const horiz = side === 'T' || side === 'B', len = horiz ? w : h, nx = side === 'L' ? 1 : side === 'R' ? -1 : 0, nz = side === 'T' ? 1 : side === 'B' ? -1 : 0;
     const G2 = new T3.Group(); g.add(G2);
     // local frame: u runs along the wall, v up, and +n points into the room
@@ -600,11 +602,11 @@ function updateWalls(dt) {
 }
 
 // ---------- light and mood ----------
-const MKEYS = ['bg', 'sun', 'sky', 'ground', 'pool'], MNUM = ['sunI', 'hemi', 'env', 'poolA'];
-function moodOf(id, done) { const t = THEME[id] || THEME.house; return done && t.after ? { ...t, ...t.after } : t; }
+const MKEYS = ['bg', 'sun', 'sky', 'ground', 'pool', 'top', 'hor'], MNUM = ['sunI', 'hemi', 'env', 'poolA', 'lit'];
+function moodOf(id, done) { const t = { pool: '#fff', ...(THEME[id] || THEME.house) }; if (done && t.after) Object.assign(t, t.after); t.top = t.top || t.bg; t.hor = t.hor || t.bg; return t; }
 function initMood(id) {
   const m = moodOf(id, false); R.themeId = id; R.done = false;
-  R.mood = {}; for (const k of MKEYS) R.mood[k] = new T3.Color(m[k]); for (const k of MNUM) R.mood[k] = m[k]; R.mood.g0 = new T3.Color((m.glass || ['#fff', '#fff'])[0]); R.mood.g1 = new T3.Color((m.glass || ['#fff', '#fff'])[1]); R.moodT = 0; applyMood();
+  R.mood = {}; for (const k of MKEYS) R.mood[k] = new T3.Color(m[k]); for (const k of MNUM) R.mood[k] = m[k] || 0; R.mood.g0 = new T3.Color((m.glass || ['#fff', '#fff'])[0]); R.mood.g1 = new T3.Color((m.glass || ['#fff', '#fff'])[1]); R.moodT = 0; applyMood();
 }
 const _mc = new T3.Color();
 function applyMood() {
@@ -613,11 +615,12 @@ function applyMood() {
   for (const x of ENVMATS) x.envMapIntensity = m.env * (x.userData.env || 1);
   for (const p of R.pools) { p.material.color.copy(m.pool).convertSRGBToLinear(); p.material.opacity = m.poolA; }
   for (const gl of R.glass) gl.draw('#' + m.g0.getHexString(), '#' + m.g1.getHexString());
+  WORLD.mood(m);
 }
 function setDone(done, now) { if (!R || R.done === done) return; R.done = done; R.moodT = now ? 0 : 1.6; if (now) stepMood(9); }
 function stepMood(dt) {
   if (!R.mood || (R.moodT <= 0 && dt < 5)) return; R.moodT -= dt; const m = moodOf(R.themeId, R.done), k = R.moodT <= 0 ? 1 : 1 - Math.exp(-dt * 3.2);
-  for (const c of MKEYS) R.mood[c].lerp(_mc.set(m[c]), k); for (const n of MNUM) R.mood[n] += (m[n] - R.mood[n]) * k;
+  for (const c of MKEYS) R.mood[c].lerp(_mc.set(m[c]), k); for (const n of MNUM) R.mood[n] += ((m[n] || 0) - R.mood[n]) * k;
   if (m.glass) { R.mood.g0.lerp(_mc.set(m.glass[0]), k); R.mood.g1.lerp(_mc.set(m.glass[1]), k); } applyMood();
 }
 function drawTv(T, t) {
@@ -627,14 +630,15 @@ function drawTv(T, t) {
 
 // ---------- particles ----------
 const FX = (() => {
-  const N = 360, P = [], NP = 110, Q = []; let mesh = null, next = 0, puffs = null, nq = 0; const blasts = []; const m4 = new T3.Matrix4(), q = new T3.Quaternion(), eu = new T3.Euler(), s = new T3.Vector3(), v = new T3.Vector3();
+  const N = 620, P = [], NP = 320, Q = []; let mesh = null, next = 0, puffs = null, nq = 0; const blasts = []; const m4 = new T3.Matrix4(), q = new T3.Quaternion(), eu = new T3.Euler(), s = new T3.Vector3(), v = new T3.Vector3();
   function make() { const m = new T3.InstancedMesh(new T3.BoxGeometry(1, 1, 1), new T3.MeshStandardMaterial({ roughness: .5, side: T3.DoubleSide }), N); m.setColorAt(0, new T3.Color(1, 1, 1)); m.frustumCulled = false; m.castShadow = false; for (let i = 0; i < N; i++) { P[i] = { life: 0 }; m.setMatrixAt(i, m4.makeScale(0, 0, 0)); } return m; }
   const emit = (n, f) => { for (let k = 0; k < n; k++) { const i = next++ % N, p = P[i]; Object.assign(p, { r: [Math.random() * 6, Math.random() * 6, Math.random() * 6], w: [(Math.random() - .5) * 14, (Math.random() - .5) * 14, (Math.random() - .5) * 14], g: 260, drag: 1.4, floor: -99, max: 2.6 }, f(k)); p.life = p.max; mesh.setColorAt(i, lin(p.c)); } mesh.instanceColor.needsUpdate = true; };
   const R1 = a => (Math.random() - .5) * 2 * a;
   return {
     attach(g) {
       mesh = make(); mesh.visible = false; g.add(mesh); blasts.length = 0;
-      puffs = new T3.InstancedMesh(new T3.SphereGeometry(1, 12, 9), new T3.MeshStandardMaterial({ roughness: 1 }), NP); puffs.setColorAt(0, new T3.Color(1, 1, 1)); puffs.frustumCulled = false; puffs.visible = false; for (let i = 0; i < NP; i++) { Q[i] = { life: 0 }; puffs.setMatrixAt(i, m4.makeScale(0, 0, 0)); } g.add(puffs);
+      const pm = new T3.MeshStandardMaterial({ roughness: 1, transparent: true, depthWrite: false }); pm.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\ndiffuseColor.a *= .9 * smoothstep( .05, .8, dot( normalize( normal ), normalize( vViewPosition ) ) );'); }; // soft at the edges, like dust
+      puffs = new T3.InstancedMesh(new T3.SphereGeometry(1, 14, 10), pm, NP); puffs.renderOrder = 7; puffs.setColorAt(0, new T3.Color(1, 1, 1)); puffs.frustumCulled = false; puffs.visible = false; for (let i = 0; i < NP; i++) { Q[i] = { life: 0 }; puffs.setMatrixAt(i, m4.makeScale(0, 0, 0)); } g.add(puffs);
       const ball = new T3.Mesh(new T3.SphereGeometry(1, 24, 14), new T3.MeshBasicMaterial({ color: lin('#ffe9a8'), transparent: true, blending: T3.AdditiveBlending, depthWrite: false })), ring = new T3.Mesh(new T3.RingGeometry(.86, 1, 48), new T3.MeshBasicMaterial({ color: lin('#fff3d0'), transparent: true, depthWrite: false, side: T3.DoubleSide }));
       for (let k = 0; k < 3; k++) { const b = ball.clone(), r = ring.clone(); b.material = ball.material.clone(); r.material = ring.material.clone(); r.rotation.x = -Math.PI / 2; b.visible = r.visible = false; g.add(b, r); blasts.push({ b, r, t: 9, R: 1 }); }
     },
@@ -643,13 +647,16 @@ const FX = (() => {
     hoops(x, y, z, dx, dz) { emit(70, () => ({ x: x + dx * 12, y: y + 4 + Math.random() * 4, z: z + dz * 12, vx: dx * (30 + Math.random() * 90) + R1(40), vy: Math.random() * 60, vz: dz * (30 + Math.random() * 90) + R1(40), s: [1.7, .7, 1.7], c: Math.random() < .5 ? '#e39a40' : '#f1b560', g: 500, drag: .9, max: 6, floor: y + .4, stick: true })); },
     spark(x, y, z, c = '#ffe08a', n = 14) { emit(n, () => ({ x, y, z, vx: R1(70), vy: 30 + Math.random() * 80, vz: R1(70), s: [1, 1, 1], c, g: 160, drag: 2.5, max: .8 })); },
     dust(x, y, z) { emit(4, () => ({ x: x + R1(2), y: y + .5, z: z + R1(2), vx: R1(22), vy: 8 + Math.random() * 14, vz: R1(22), s: [.9, .9, .9], c: '#fff3dc', g: 20, drag: 3, max: .5 })); },
-    smoke(x, y, z, n = 3, v = 30, c = '#f1ece6', s = 3) { for (let k = 0; k < n; k++) { const i = nq++ % NP, a = Math.random() * 6.3, q = v * (.3 + Math.random() * .7); Q[i] = { x: x + R1(2), y: y + Math.random() * 2, z: z + R1(2), vx: Math.cos(a) * q, vy: 6 + Math.random() * v * .5, vz: Math.sin(a) * q, s: s * (.6 + Math.random() * .8), life: 0, max: .9 + Math.random() * .7, on: true }; Q[i].life = Q[i].max; puffs.setColorAt(i, lin(c)); } puffs.instanceColor.needsUpdate = true; },
+    smoke(x, y, z, n = 3, v = 30, c = '#f1ece6', s = 3, life = .9, up = 1) { for (let k = 0; k < n; k++) { const i = nq++ % NP, a = Math.random() * 6.3, q = v * (.3 + Math.random() * .7); Q[i] = { x: x + R1(2), y: y + Math.random() * 2, z: z + R1(2), vx: Math.cos(a) * q, vy: (6 + Math.random() * v * .5) * up, up, vz: Math.sin(a) * q, s: s * (.6 + Math.random() * .8), life: 0, max: life * (1 + Math.random() * .8), on: true }; Q[i].life = Q[i].max; puffs.setColorAt(i, lin(c)); } puffs.instanceColor.needsUpdate = true; },
     boom(x, y, z, R) { const B = blasts[blasts.length ? next % blasts.length : 0]; if (B) { B.t = 0; B.R = R; B.b.position.set(x, y + 3, z); B.r.position.set(x, y + .8, z); } emit(46, () => { const a = Math.random() * 6.3, e = Math.random() * 1.4, q = R * (3 + Math.random() * 4); return { x, y: y + 2, z, vx: Math.cos(a) * Math.cos(e) * q, vy: Math.sin(e) * q, vz: Math.sin(a) * Math.cos(e) * q, s: [1.5, .6, .6], c: ['#fff3b0', '#ffc23d', '#ff7a2e', '#ff4a3a'][Math.floor(Math.random() * 4)], g: 200, drag: 3.2, max: .9 }; }); this.smoke(x, y + 4, z, 16, R * 2.2, '#e9e2dc', 5); emit(14, () => ({ x, y: y + 4, z, vx: R1(90), vy: 70 + Math.random() * 90, vz: R1(90), s: [2.4, .2, 1.6], c: '#e8402e', g: 170, drag: 2, max: 2.2, floor: y + .3 })); },
+    wave(x, y, z, H) { const s = Math.min(1, H / 70); for (let k = 0; k < 26; k++) { const a = k / 26 * 6.283, q = H * (.08 + Math.random() * .22); this.smoke(x + Math.cos(a) * q, y, z + Math.sin(a) * q, 1, 20 + H * .9, k % 3 ? '#f4fbff' : '#cfe8f4', 2 + s * 7, 1.5, 2.2 + Math.random() * 2.4); } emit(Math.round(50 + s * 70), () => ({ x: x + R1(H * .25), y, z: z + R1(H * .25), vx: R1(30 + H), vy: 90 + Math.random() * (110 + H * 1.5), vz: R1(30 + H), s: [1 + s * 1.4, 1 + s * 1.4, 1 + s * 1.4], c: Math.random() < .5 ? '#ffffff' : '#cfeef8', g: 330, drag: .5, max: 2.2, floor: y })); },
+    shards(x, y, z, cols, n, dx, dz, k = 1) { emit(n, i => ({ x: x + R1(2), y, z: z + R1(2), vx: dx * Math.random() + R1(55), vy: 40 + Math.random() * 120, vz: dz * Math.random() + R1(55), s: [(.6 + Math.random() * 1.6) * k, .35 * k, (.6 + Math.random() * 1.4) * k], c: cols[i % cols.length], g: 420, drag: .9, max: 3.2, floor: .3, stick: true })); },
+    fountain(x, y, z, k = 1) { emit(k < 1 ? 1 : 3, () => ({ x, y, z, vx: R1(26) * k, vy: (130 + Math.random() * 60) * (k < 1 ? .55 : 1), vz: R1(26) * k, s: [1, 1, 1], c: Math.random() < .5 ? '#bfeaf6' : '#ffffff', g: 330, drag: .3, max: 1.1, floor: .3 })); },
     sweets(x, y, z) { emit(80, () => ({ x: x + R1(6), y: y + R1(4), z: z + R1(6), vx: R1(75), vy: 20 + Math.random() * 90, vz: R1(75), s: Math.random() < .5 ? [2, 1.4, 1.4] : [2.2, .3, 1.4], c: PAL[Math.floor(Math.random() * PAL.length)], g: 330, drag: .7, max: 5, floor: .6, stick: true })); },
     clear() { for (const p of P) p.life = 0; for (const p of Q) p.life = 0; },
     step(dt) { if (!mesh) return; let any = false;
       for (const B of blasts) { B.t += dt; const u = B.t / .34, on = u < 1; B.b.visible = B.r.visible = on; if (!on) continue; const e = 1 - (1 - u) * (1 - u); B.b.scale.setScalar(B.R * (.25 + .6 * e)); B.b.material.opacity = (1 - u) * (1 - u) * .6; B.r.scale.setScalar(B.R * (.2 + .85 * e)); B.r.material.opacity = 1 - u; }
-      for (let i = 0; i < NP; i++) { const p = Q[i]; if (p.life <= 0) { if (p.on) { puffs.setMatrixAt(i, m4.makeScale(0, 0, 0)); p.on = false; any = true; } continue; } any = true; p.life -= dt; const k = Math.exp(-2.6 * dt); p.vx *= k; p.vz *= k; p.vy = p.vy * k + 16 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const a = 1 - p.life / p.max, f = p.s * (.5 + 1.4 * a) * Math.min(1, p.life / p.max * 2.4); m4.makeScale(f, f, f).setPosition(p.x, p.y, p.z); puffs.setMatrixAt(i, m4); } puffs.visible = any; if (any) puffs.instanceMatrix.needsUpdate = true; any = false;
+      for (let i = 0; i < NP; i++) { const p = Q[i]; if (p.life <= 0) { if (p.on) { puffs.setMatrixAt(i, m4.makeScale(0, 0, 0)); p.on = false; any = true; } continue; } any = true; p.life -= dt; const k = Math.exp(-2.6 * dt); p.vx *= k; p.vz *= k; p.vy = p.vy * k + 16 * p.up * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const a = 1 - p.life / p.max, f = p.s * (.5 + 1.4 * a) * Math.min(1, p.life / p.max * 2.4); m4.makeScale(f, f, f).setPosition(p.x, p.y, p.z); puffs.setMatrixAt(i, m4); } puffs.visible = any; if (any) puffs.instanceMatrix.needsUpdate = true; any = false;
  for (let i = 0; i < N; i++) { const p = P[i]; if (p.life <= 0) { if (p.on) { mesh.setMatrixAt(i, m4.makeScale(0, 0, 0)); p.on = false; any = true; } continue; } any = true; p.on = true; p.life -= dt; const k = Math.exp(-p.drag * dt); p.vx *= k; p.vz *= k; p.vy = p.vy * k - p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < p.floor) { p.y = p.floor; p.vy = 0; p.vx *= .8; p.vz *= .8; if (p.stick) p.w = [0, 0, 0], p.r[0] = p.r[2] = 0; } for (let a = 0; a < 3; a++) p.r[a] += p.w[a] * dt; const f = Math.min(1, p.life * 3); m4.compose(v.set(p.x, p.y, p.z), q.setFromEuler(eu.set(p.r[0], p.r[1], p.r[2])), s.set(p.s[0] * f, p.s[1] * f, p.s[2] * f)); mesh.setMatrixAt(i, m4); } mesh.visible = any; if (any) mesh.instanceMatrix.needsUpdate = true; },
   };
 })();
@@ -674,12 +681,14 @@ function mergeStatic(root, cellOf) {
 function buildRoom3D(W, id) {
   if (R && R.group) { scene.remove(R.group); R.group.traverse(n => { if (n.geometry) n.geometry.dispose(); }); for (const m of R.mats) { ENVMATS.delete(m); m.dispose(); }
     R.group.traverse(n => { for (const m of n.material ? (Array.isArray(n.material) ? n.material : [n.material]) : []) for (const k of ['map', 'emissiveMap']) if (m[k]) m[k].dispose(); }); // cached ones upload again if the next room needs them
-    for (const gl of R.glass) gl.t.dispose(); }
-  R = { group: new T3.Group(), pick: [], lamps: [], tvs: [], targets: [], props: [], labels: [], pools: [], glass: [], sides: [], mats: [], anim: [], hits: {}, age: {}, id };
+    for (const gl of R.glass) gl.t.dispose(); for (const f of R.free) f(); }
+  const wide = isWide(W), town = W.sandbox && TOWN.has(W.rooms[0].id); // wide: a board out in the world. town: a picture of several of them, for the menu
+  R = { free: [], group: new T3.Group(), pick: [], lamps: [], tvs: [], targets: [], props: [], labels: [], pools: [], glass: [], sides: [], mats: [], anim: [], hits: {}, age: {}, id };
   const g = R.group; scene.add(g);
   const [bx0, by0, bx1, by1] = W.bounds, L = levelDef(id), th = THEME[id] || THEME.house;
   // the seamless sweep only shows up as a shadow
-  const table = new T3.Mesh(new T3.PlaneGeometry(6000, 6000), new T3.ShadowMaterial({ opacity: .26 })); table.rotation.x = -Math.PI / 2; table.position.set((bx0 + bx1) / 2, -7.3, (by0 + by1) / 2); table.receiveShadow = true; g.add(table);
+  if (wide) WORLD.build(g, W, id); else WORLD.build(null, null);
+  const table = new T3.Mesh(new T3.PlaneGeometry(6000, 6000), new T3.ShadowMaterial({ opacity: .26 })); table.rotation.x = -Math.PI / 2; table.position.set((bx0 + bx1) / 2, -7.3, (by0 + by1) / 2); table.receiveShadow = true; if (!wide) g.add(table);
   // a drop you can fall down (the rooftop gap): cut it out of the floor, the base and the sweep
   const cutAt = (x0, y0, x1, y1) => { for (const [hx, hy, hw, hh] of W.holes) if (hx < x1 && hx + hw > x0 && hy > y0 && hy + hh < y1) return [[x0, y0, x1, hy], [x0, hy + hh, x1, y1]]; return [[x0, y0, x1, y1]]; };
   if (W.holes.length) { // hides everything under the sweep except through the hole
@@ -688,18 +697,19 @@ function buildRoom3D(W, id) {
   }
   // floors (rooms, landing, steps, doorways)
   const pieces = [], FT = { bedroom: 'carpet', living: 'wood', kitchen: 'tile', bathroom: 'bath', hallway: 'wood', study: 'darkwood', playroom: 'cork' };
-  for (const r of W.rooms) {
+  if (town) menuGround(g, W);
+  for (const r of wide || town ? [] : W.rooms) {
     const x0 = r.x + WT, y0 = r.y + WT, x1 = r.x + r.w - WT, y1 = r.y + r.h - WT, type = FT[r.id] || r.floor;
     const st = W.stairs.find(s => s.x >= r.x && s.x <= r.x + r.w && s.y >= r.y && s.y <= r.y + r.h);
     const o = W.sandbox ? 0 : 4.5; for (const [a, b, c, d] of cutAt(r.x - o, r.y - o, r.x + r.w + o, r.y + r.h + o)) slab(g, c - a, 6, d - b, (a + c) / 2, -7.2, (b + d) / 2, wood('honey', .5), W.sandbox || W.holes.length ? .2 : 1.6);
-    if (!st) { const cut = cutAt(x0, y0, x1, y1); cut.forEach(([a, b, c, d]) => pieces.push({ x0: a, y0: b, x1: c, y1: d, e: r.elev, type, open: cut.length > 1 && ((x, y) => b === y0 ? y > 0 && x < 0 : y < 0 && x < 0) })); continue; }
+    if (!st) { const cut = cutAt(x0, y0, x1, y1); cut.forEach(([a, b, c, d]) => pieces.push({ x0: a, y0: b, x1: c, y1: d, e: r.elev, type, room: r.id, open: cut.length > 1 && ((x, y) => b === y0 ? y > 0 && x < 0 : y < 0 && x < 0) })); continue; }
     pieces.push({ x0, y0, x1, y1: st.y, e: st.top, type }, { x0, y0: st.y + st.h, x1, y1, e: st.bottom, type });
     const sh = st.h / st.steps;
     for (let k = 0; k < st.steps; k++) pieces.push({ x0, y0: st.y + k * sh, x1, y1: st.y + (k + 1) * sh, e: st.top - (st.top - st.bottom) * (k + 1) / st.steps, type: 'stair', step: true });
   }
   for (const [x, y, w, h] of W.gaps) pieces.push({ x0: x, y0: y, x1: x + w, y1: y + h, e: floorAt(W, x + w / 2, y + h / 2), type: 'stair', gap: true });
   for (const p of pieces) {
-    const w = p.x1 - p.x0, h = p.y1 - p.y0, hh = Math.max(1.2, p.e + 1.2), fm = floorMat(p.type, w, h), side = p.step ? paint('#fff3dc', .5) : paint(tintHex(th.trim, -.04), .7); R.mats.push(fm);
+    const w = p.x1 - p.x0, h = p.y1 - p.y0, hh = Math.max(1.2, p.e + 1.2), fm = floorMat(p.type, w, h, p.room, W.sandbox), side = p.step ? paint('#fff3dc', .5) : paint(tintHex(th.trim, -.04), .7); R.mats.push(fm);
     const m = new T3.Mesh(p.step ? roundBoxGeo(w, hh, h + 1, .7) : new T3.BoxGeometry(w, hh, h), [side, side, fm, side, side, side]); m.position.set(p.x0 + w / 2, p.e - hh / 2, p.y0 + h / 2 + (p.step ? .5 : 0)); m.receiveShadow = true; m.castShadow = p.e > 0; m.userData.layer = 'g'; g.add(m); R.pick.push(m);
     if (!p.step && !p.gap) floorShade(g, W, p);
     if (p.step) { // pale nosing at the lip, shade where the next riser meets the tread
@@ -711,8 +721,9 @@ function buildRoom3D(W, id) {
   for (const d of W.decor) flat(d, d.k, .28, .1);
   for (const n of W.noPlace) ART2.noPlace[n.k] ? ART2.noPlace[n.k](g, n, W) : flat(n, 'mat', 1.3, .6);
   ART2.extras(g, W, id);
-  if (!W.sandbox) buildWalls(g, W, L);
-  else {
+  if (wide) { if (id === 'breakout') buildWalls(g, Object.assign(Object.create(W), { rooms: [{ ...W.rooms[0], w: 204 }], stairs: [], doors: [] }), { ...L, wall: 62, skip: 'R' }); }
+  else if (!W.sandbox) buildWalls(g, W, L);
+  else if (!town) {
     const shell = new T3.Group(); g.add(shell);
     const chunk = (x, y, w, h, m, extra = 0) => { const cx = x + w / 2, cy = y + h / 2, o = 11, f1 = floorAt(W, cx - (w < h ? o : 0), cy - (w < h ? 0 : o)), f2 = floorAt(W, cx + (w < h ? o : 0), cy + (w < h ? 0 : o)), H = Math.max(f1, f2) + 26 + extra; const b = new T3.Mesh(new T3.BoxGeometry(w, H + 1.2, h), m); b.position.set(cx, H / 2 - .6, cy); b.castShadow = b.receiveShadow = true; shell.add(b); const c = new T3.Mesh(new T3.BoxGeometry(w + (w < h ? .8 : 0), 1.4, h + (w < h ? 0 : .8)), paint(th.trim)); c.position.set(cx, H + .7, cy); c.receiveShadow = true; shell.add(c); };
     const roomAt = (x, y) => W.rooms.find(r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h), u = 22.5 * K;
@@ -724,6 +735,7 @@ function buildRoom3D(W, id) {
   for (const f of W.furniture) buildFurniture(R.furn, f, W);
   mergeStatic(R.furn, (x, y) => W.sandbox ? Math.floor(x / 130) + '_' + Math.floor(y / 130) : Math.floor(x / 80) + '_' + Math.floor(y / 80));
   for (const t of W.targets) R.targets.push(buildTarget(g, t, W));
+  WRECK.build(g, W, id); for (const p of W.props) if (p.k === 'wheel') (p.look === 'donut' ? donutStand : wheelLegs)(g, p);
   // buildable furniture tops: invisible pick planes, plus dashed outlines shown while building
   R.topOutlines = new T3.Group(); g.add(R.topOutlines);
   const pickM = new T3.MeshBasicMaterial({ visible: false });
@@ -738,7 +750,7 @@ function buildRoom3D(W, id) {
   R.balls = []; R.arrows = [];
   R.domGeo = roundBoxGeo(DT, DH, DW, .26, 2); { // pips only on the two big faces
     const uv = R.domGeo.attributes.uv, n = uv.count / 6; for (let i = n * 2; i < uv.count; i++) uv.setXY(i, 0, 0); }
-  R.domMat = domMaterial(); R.mats.push(R.domMat);
+  R.skin = W.skin; R.domMat = W.skin ? MARBLE.domino(W.skin) : domMaterial(); R.mats.push(R.domMat); if (W.skin) { const g2 = roundBoxGeo(DT, DH, DW, .14, 1); MARBLE.sides(g2); R.domGeo.dispose(); R.domGeo = g2; }
   R.cap = 0; ensureCap(256);
   const hm = o => new T3.MeshBasicMaterial(Object.assign({ color: 0xffffff, toneMapped: false }, o));
   R.handle = new T3.Mesh(new T3.SphereGeometry(1, 18, 12), hm()); R.handleLine = new T3.Line(new T3.BufferGeometry().setFromPoints([new T3.Vector3(), new T3.Vector3()]), new T3.LineBasicMaterial({ color: 0xffffff, toneMapped: false }));
@@ -746,8 +758,15 @@ function buildRoom3D(W, id) {
   g.add(R.handle, R.handleLine, R.erase); FX.attach(g);
   const cx = (bx0 + bx1) / 2, cz = (by0 + by1) / 2, rad = Math.hypot(bx1 - bx0, by1 - by0) / 2 + 75, az = th.az || 0;
   const ox = -rad * .62, oz = rad * .3; sun.position.set(cx + ox * Math.cos(az) + oz * Math.sin(az), 330 + rad * .5, cz + oz * Math.cos(az) - ox * Math.sin(az)); sun.target.position.set(cx, 0, cz); fill.target.position.set(cx, 0, cz); fill.position.set(cx + Math.sin(az) * 400 + Math.cos(az) * 120, 90, cz + Math.cos(az) * 400 - Math.sin(az) * 120);
+  if (wide) { const q = rad * 2.2; sun.position.set(cx + SUND.x * q, SUND.y * q, cz + SUND.z * q); fill.position.set(cx + 160, 190, cz + 420); }
   const sc = sun.shadow.camera; sc.left = -rad; sc.right = rad; sc.top = rad; sc.bottom = -rad; sc.near = 10; sc.far = 1800; sc.updateProjectionMatrix();
   shadeFor = 1; initMood(id);
+}
+function menuGround(g, W) { // each board is a tile cut out of its own ground
+  for (const r of W.rooms) {
+    const mt = mapMat(r.id); R.mats.push(mt); const b = new T3.Mesh(roundBoxGeo(r.w + 5, 6.4, r.h + 5, 1.5, 2), paint('#fffaf0', .8)); b.position.set(r.x + r.w / 2, -4.1, r.y + r.h / 2); b.castShadow = b.receiveShadow = true; g.add(b);
+    const f = new T3.Mesh(new T3.PlaneGeometry(r.w, r.h), mt); f.rotation.x = -Math.PI / 2; f.position.set(r.x + r.w / 2, 0, r.y + r.h / 2); f.receiveShadow = true; f.userData.layer = 'g'; g.add(f); R.pick.push(f);
+  }
 }
 // glossy domino: tinted body, ivory pips and centre line
 function domMaterial() {
